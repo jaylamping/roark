@@ -1,6 +1,10 @@
-# Fork front and fork rear: print settings and colour, for Joey's decision
+# Fork front and fork rear: print settings and colour
 
-**Status:** proposal, 2026-11-17. Nothing is decided and no part or print file was changed. Sources: the fork's strength
+**Decided (Joey, 2026-11-17): option B, both fork parts in white PETG, with the proposed settings below** (option 1,
+solid as the hub). Ring 3 (Ø52.1) is printed again in the same white PETG and settings, and the 6808 tried in it, before
+the fork rear prints. Recorded in [PRINT_NOTES.md](../cad-pass1/PRINT_NOTES.md), "Colours".
+
+**Proposal as written, 2026-11-17** (the text below is kept as it was put to the decision). Sources: the fork's strength
 record ([FORK_FRONT_FE.md](../checks/FORK_FRONT_FE.md), [A_HUB_LUGS.md](../checks/A_HUB_LUGS.md),
 [D_6808_FITS.md](../checks/D_6808_FITS.md)), the hub's print ([PRINT_NOTES.md](../cad-pass1/PRINT_NOTES.md), "Hub"), and
 the first-look slices of 2026-11-13 ([OPEN_ASSUMPTIONS.md](../checks/OPEN_ASSUMPTIONS.md), section 10).

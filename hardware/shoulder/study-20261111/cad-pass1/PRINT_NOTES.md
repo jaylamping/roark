@@ -10,7 +10,11 @@ still needs its pre-print gate
 - **Black for the under-exoskeleton:** the inner structural and joint parts, the hub included.
 - **White for the shell.**
 - **The shoulder's fixed cable cover band,** which shows through the shell's opening, is **black.**
-- The fork, the drum and the flange ring: **not decided.**
+- **Fork front and fork rear: WHITE PETG** (Joey, 2026-11-17, option B in
+  [fork-print-options](../fork-print-options/README.md)), with the solid settings proposed there: 0.20 mm layers,
+  6 walls, 100 % infill, 5 / 5 top and bottom, upright Y up, tree supports with blockers, 5 mm outer brim, Cool Plate
+  SuperTack 70 °C. Bearing seat ring 3 (Ø52.1) is printed again in the same white PETG and settings before the fork rear.
+- The drum, the flange ring and the rear cap: **not decided.**
 
 ## What can print now, and what waits
 
@@ -67,6 +71,7 @@ Material PETG throughout. "Not sliced" applies to every orientation and support 
 - **Orientation:** outer face down. Press-in, no screws.
 
 ### Fork front
+- **Print:** white PETG, 0.20 mm, 6 walls, 100 % infill (Colours, above).
 - **Orientation:** upright, Y up; the sleeve ring's bottom edge is the first layer.
 - **Shape, adopted 2026-11-14:** a yoke. Nothing above the hub; a solid neck; a 4.5 mm cone where the boss meets the
   cheek's back face.
@@ -103,6 +108,8 @@ Material PETG throughout. "Not sliced" applies to every orientation and support 
 - **Joint, adopted 2026-11-14:** the four outer joint screws' counterbore floors are 4.0 mm (3.0 before) on a solid
   4.4 mm front plate; before, the hollow reached under the lower pair's heads. A button head now sits about flush
   (0.1 mm proud of its recess).
+- **Print:** white PETG, 0.20 mm, 6 walls, 100 % infill (Colours, above). Only after ring 3 printed the same way takes
+  the 6808 as a hand push with no play.
 - **Orientation:** upright, Y up; it starts on its flat bottom at Y 340.
 - **Supports:** its hollow's roof (Y 340-349); a small one under the stop tooth's outer face (that face carries no load).
 - **6808 housing:** **Ø52.1** from the printed seat test rings (2026-11-15; the adopted part since 2026-11-17), with a 0.4 mm flat at the top, because the bore prints on its side. The rings were
