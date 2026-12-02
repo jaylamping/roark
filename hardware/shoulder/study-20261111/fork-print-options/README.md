@@ -4,6 +4,15 @@
 solid as the hub). Ring 3 (Ø52.1) is printed again in the same white PETG and settings, and the 6808 tried in it, before
 the fork rear prints. Recorded in [PRINT_NOTES.md](../cad-pass1/PRINT_NOTES.md), "Colours".
 
+**Sliced 2026-12-02** (Bambu Studio 2.09.02.62, these settings; print files in the git-ignored
+`cad/_wip/prints/shoulder/`). These replace the estimates below:
+
+| Print | Sliced | Time | Support blockers |
+|---|---|---|---|
+| Ring 3 (Ø52.1) re-test, white PETG | 11.1 g | 1 h 8 min | no support at all |
+| Fork front | 193.6 g (152.2 g part) | 6 h 27 min | six RS03 screw holes with their counterbores, three pin holes, six insert bores. None in the key tunnel yet: check its mouth in the preview before printing |
+| Fork rear | 73.8 g (68.2 g part) | 3 h 2 min | the 6808 housing, six joint screw holes. Without the blocker the slicer does put support under the housing's roof |
+
 **Proposal as written, 2026-11-17** (the text below is kept as it was put to the decision). Sources: the fork's strength
 record ([FORK_FRONT_FE.md](../checks/FORK_FRONT_FE.md), [A_HUB_LUGS.md](../checks/A_HUB_LUGS.md),
 [D_6808_FITS.md](../checks/D_6808_FITS.md)), the hub's print ([PRINT_NOTES.md](../cad-pass1/PRINT_NOTES.md), "Hub"), and
