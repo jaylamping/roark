@@ -195,6 +195,14 @@ Every part from all sides: [SHEET_yaw.png](cable_rigs/SHEET_yaw.png)
 gap between the hub's rim and the skirt; even, light feel over the whole ±90; wires unmarked after 200 cycles.
 **Fail:** bunching, a wire trapped under another, a tight spot, the roof lifting, or a pair in the rim gap.
 
+### Result, yaw rig (Joey, 2026-12-03): reported passed
+
+- **Run on** Joey's existing prints of this second version (hub, cap, both fork parts, both bosses; black PLA).
+- **Reported:** "it passed", and to carry on.
+- **Not reported yet:** which wires (18 or 16 AWG, how many pairs), which dish (5.5 or 7.0), pairs twisted or untwisted,
+  whether the full ±90° was reached, the number of cycles, photos. Until those are known this is not a recorded pass of
+  C1 as written above.
+
 **What to send back, for each of C1, C2, C3 and D:**
 - pass or fail, and the yaw angle where anything happened
 - does it wind evenly, or bunch
