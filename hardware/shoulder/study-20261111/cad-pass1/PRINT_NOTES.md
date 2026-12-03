@@ -14,6 +14,9 @@ still needs its pre-print gate
   [fork-print-options](../fork-print-options/README.md)), with the solid settings proposed there: 0.20 mm layers,
   6 walls, 100 % infill, 5 / 5 top and bottom, upright Y up, tree supports with blockers, 5 mm outer brim, Cool Plate
   SuperTack 70 °C. Bearing seat ring 3 (Ø52.1) is printed again in the same white PETG and settings before the fork rear.
+  **Ring 3 re-test printed 2026-12-02** (white PETG, 6 walls, 100 %, 11.1 g, 1 h 8 min, no support). Joey, 2026-12-02:
+  the 6808 fits it, with no rocking. This is the print result only: the fork's holds elsewhere in these notes and in
+  OPEN_ASSUMPTIONS.md are unchanged.
 - The drum, the flange ring and the rear cap: **not decided.**
 
 ## What can print now, and what waits
