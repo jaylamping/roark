@@ -33,6 +33,9 @@ PARTS['fork1'] = F / 'fork1_fea.SLDPRT'
 PARTS['fork2'] = F / os.environ.get('FORK2_FEA_FILE', 'fork2_fea.SLDPRT')      # fork front and fork rear combined into one body (fork2_fea_part.py): F2_* cases
 PARTS['forkj'] = F / os.environ.get('FORKJ_FEA_FILE', 'forkj_real.SLDPRT')      # fork front and fork rear as TWO bodies: J_* cases (the six-screw joint)
 PARTS['ff'] = F / os.environ.get('FF_FEA_FILE', 'ff_fea.SLDPRT')      # the fork front alone (a copy of the part): FF_* cases
+PARTS['drum'] = F / 'drum_fea.SLDPRT'            # copies of the released drum, rear cap and flange ring: DRUM_*, CAPB_*, RING_* cases
+PARTS['cap'] = F / 'cap_fea.SLDPRT'
+PARTS['ring'] = F / 'ring_fea.SLDPRT'
 PARTS['stop_fr'] = F / 'stop_fork_rear.SLDPRT'   # stop rev 2 checks
 PARTS['stop_cap'] = F / 'stop_cap.SLDPRT'
 PARTS['stop_fr_leg2'] = F / 'stop_fork_rear_leg2.SLDPRT'
@@ -1331,6 +1334,44 @@ CASES['FF_STOPM'] = dict(_ff, remote=(FF_JOINT, (RX, RY, -37.0), (0.0, 0.0, 0.0)
 for k_ in ('FF_MX', 'FF_MXn'):
     CASES[k_ + 'b'] = dict(CASES[k_], fix=[('fixed', FK_BOSS), ('axialY', FF_JOINT[0])], react={})
 CASES['FF_STOP'] = dict(_ff, remote=(FF_JOINT, _rp(35.0, _ta, -37.0), (STOP_F, 0.0, 0.0), (0.0, 0.0, 0.0)))
+
+# THE DRUM (OPEN_ASSUMPTIONS item 24, first run 2026-12-03). One body, the released part. Held as the pitch RS03's output
+# holds it: the pad's face at X 97 and its six M4 holes fixed (a rigid output flange). Loaded as the roll RS03's housing
+# loads it: rigidly through the eight M4 holes in the front lip (the aluminium housing bolted behind the lip), with the load
+# given at the arm's hub point AT, so the remote load carries the lever arms to the lip itself. The 6808 on the rear cap's
+# stub is left out, so the lip takes everything: the bound that loads the lip and the wall most. Printed with the roll
+# axis (Z) vertical, so the layer reading is sigma_z.
+#   DRUM_MX      arm forward and level: 330 N down (the arm's 310 N plus about 2 kg of fork, RS02, hub and roll RS03 hung on
+#                the lip), 23 N.m about X, 17 N.m yaw
+#   DRUM_MZ      arm out to the side and level: 330 N down, 23 N.m about Z (sign: the arm's weight outboard of the hub, which
+#                adds to the 330 N acting 73.5 mm outboard of the pad), 17 N.m yaw
+#   DRUM_PSTALL  the pitch RS03's 60 N.m peak about the pitch axis, alone
+#   DRUM_RSTALL  the roll RS03's 60 N.m peak about the roll axis, alone (the housing's reaction on the lip)
+DRUM_PAD = [pl(pitch_pt(19.5, -104.0, PITCH_OUT)), cyl(2.25, [PITCH_OUT - 0.1, RY - 25, PZ - 25, PAD_X[1] + 0.1, RY + 25, PZ + 25])]
+DRUM_LIP = [cyl(2.25, [RX - 60, RY - 60, LIP_Z0 - 0.1, RX + 60, RY + 60, 31.9])]
+DRUM_DISP = dict(lip=[RX - 58, RY - 58, LIP_Z0 - 0.2, RX + 58, RY + 58, LIP_Z1 + 0.2])
+_dr = dict(part='drum', fix=[('fixed', s_) for s_ in DRUM_PAD], coupling=0, el=2.5, disp=DRUM_DISP, react=dict(pad=DRUM_PAD))
+CASES['DRUM_MX'] = dict(_dr, remote=(DRUM_LIP, AT, (0.0, -330.0, 0.0), (23.0, YAW_T, 0.0)))
+CASES['DRUM_MZ'] = dict(_dr, remote=(DRUM_LIP, AT, (0.0, -330.0, 0.0), (0.0, YAW_T, -23.0)))
+CASES['DRUM_PSTALL'] = dict(_dr, remote=(DRUM_LIP, AT, (0.0, 0.0, 0.0), (60.0, 0.0, 0.0)))
+CASES['DRUM_RSTALL'] = dict(_dr, remote=(DRUM_LIP, AT, (0.0, 0.0, 0.0), (0.0, 0.0, 60.0)))
+# second mesh: 0.7 mm on the small faces round the three worst places of the 2.5 mm runs (the lip's rear corner at the bell,
+# the bell's root at the pad, the corner of the top connector window); suffix f
+_b = lambda p_, h_=6.0: [p_[0] - h_, p_[1] - h_, p_[2] - h_, p_[0] + h_, p_[1] + h_, p_[2] + h_]
+DRUM_HOT = dict(lip_bell=(123.0, 434.3, 27.7), bell_root=(109.4, 435.0, -24.4), topwin=(184.5, 473.0, -7.1))
+for k_ in ('DRUM_MZ', 'DRUM_PSTALL', 'DRUM_RSTALL'):
+    CASES[k_ + 'f'] = dict(CASES[k_], ctrl=[(('touch', _b(p_), 500.0), 0.7) for p_ in DRUM_HOT.values()])
+
+# THE REAR CAP'S BEARING STUB (first run 2026-12-03; the stop slot has its own case, STOP_A2_CAP). The 6808's inner race sits
+# on the dia 40 stub; the fork rear hangs on its outer race. Load: 495 N radial on the stub's surface at the bearing's
+# centre (Z -43.8), the upper bound of C_LOAD_SHARE.md (the RS03's output bearing taken as a pin), down (-Y) and sideways
+# (+X). Held at its three screw holes and its front face on the drum (the face taken as bonded: the collars and the three
+# screws hold it in shear, and the stub's moment presses one side of the face on the drum). Layers normal to Z.
+CAP_STUB = cyl(STUB_R, [RX - 21, RY - 21, BRG_Z[1] - 0.1, RX + 21, RY + 21, BRG_Z[0] + 0.1])
+_cb = dict(part='cap', el=1.5, coupling=1,
+           fix=[('fixed', cyl(CAP_FIX['hole_r'], [RX - 60, RY - 60, CAP_Z1 - 0.1, RX + 60, RY + 60, DRUM_Z0 + 0.1])), ('fixed', ('plane', _rp(54.0, 225.0, DRUM_Z0), None, 'on'))])
+CASES['CAPB_Y'] = dict(_cb, remote=(CAP_STUB, (RX, RY, -43.8), (0.0, -495.0, 0.0), (0.0, 0.0, 0.0)))
+CASES['CAPB_X'] = dict(_cb, remote=(CAP_STUB, (RX, RY, -43.8), (495.0, 0.0, 0.0), (0.0, 0.0, 0.0)))
 
 # HUBL_CTRL_SCALE: a second mesh for the lug cases. Every local mesh zone of the HUBL_* cases is scaled by this factor
 # (0.8: the zones at the lug holes, roots and plate edges 20 % finer), the global size left as it is
