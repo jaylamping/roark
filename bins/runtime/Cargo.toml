@@ -18,6 +18,7 @@ thiserror = { workspace = true, features = ["std"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 nix.workspace = true
 telemetry.workspace = true
+thread-priority.workspace = true
 
 [dev-dependencies]
 can = { workspace = true, features = ["test-support"] }

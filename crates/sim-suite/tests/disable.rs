@@ -307,6 +307,8 @@ fn after_kill_9_disable_leaves_every_drive_in_reset_with_reporting_off() {
             .arg(dir.join("sessions"))
             .arg("--lock")
             .arg(&lock)
+            // vcan and sim drives: realtime priority isn't what this tests, and CI may not grant it.
+            .arg("--no-realtime")
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()

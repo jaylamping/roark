@@ -18,7 +18,7 @@ use common::{HZ, Shutdown, drive, id, info, interface, next_snapshot, soon, timi
 use robstride::{DeviceId, Drive, Model, Uid};
 use runtime::{
     Answer, Enable, EnableRefused, IdentityAsk, IdentityDone, IdentityRefused, IdentityReply,
-    IdentityRequest, Runtime, RuntimeConfig, Scope,
+    IdentityRequest, Realtime, Runtime, RuntimeConfig, Scope,
 };
 use sim_drive::{SimDrive, ensure_vcan, serve};
 use skeleton::LimbName;
@@ -298,6 +298,7 @@ fn the_runtime_scans_a_bus_and_sets_an_id_on_vcan() {
             operator: "sim-suite".to_owned(),
             git_revision: "test".to_owned(),
             views: true,
+            realtime: Realtime::Off,
         })
         .unwrap();
         let bus = runtime

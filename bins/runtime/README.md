@@ -9,6 +9,10 @@ thread per wired bus and the control thread on one schedule origin, and takes th
 - **Start** (`Runtime::start`): reads the skeleton once, maps it onto one bus thread per wired bus (`plan`), and starts
   the session recording, the bus threads and the control thread on one schedule. Nothing is enabled, at start or after a
   restart.
+- **Realtime** (`RuntimeConfig::realtime`): with `Realtime::Fifo`, the robot's setting and the binary's default, the
+  process's memory is locked and every bus thread runs at `SCHED_FIFO` `BUS_PRIORITY` (80) and the control thread at
+  `CONTROL_PRIORITY` (79), all before tick 0, or the start is refused. `Realtime::Off` (`--no-realtime`) is for the sim
+  suite and runs by hand off the robot.
 - **The control thread** runs once a tick, after the buses' collect deadline: it reads each bus's snapshot, steps the
   running enable, holds every enabled joint, turns stops and clears into orders for the buses, and publishes the next
   tick's batches.
@@ -136,8 +140,17 @@ assert_eq!(runtime::route_clear(&plans, LimbName::LeftLeg).count(), 0);
   count stops once the run ends on its own. Without `NOTIFY_SOCKET` (run by hand, or by a test) it tells nobody. The
   power board's heartbeat is to come from the same count (PLAN item 10).
 
-The `api` socket (and so any way for the binary's operator to enable), `mlockall` and `SCHED_FIFO` come in the PRs
-that follow (PLAN step 7).
+- **Realtime**, under `Realtime::Fifo`: `mlockall(MCL_CURRENT | MCL_FUTURE)` once the recorder runs and before any
+  realtime thread is spawned, so their stacks are locked as they are made. Each bus thread and then the control thread
+  is put at `SCHED_FIFO` by its handle right after its spawn, while it still sleeps toward the schedule's origin
+  (`ORIGIN_PERIODS` ahead), so no tick runs at the default priority. The recorder and the binary's watcher keep the
+  default. Every thread is kept as soon as it is spawned, so a refusal (`StartError::Realtime`) ends every one started.
+  Bus threads sit above `PREEMPT_RT`'s interrupt threads (50 by default), at the priority the realtime measurements
+  ran `cyclictest` at; whether the CAN controller's interrupt thread needs raising is for `can-bench` to measure.
+  Pinning to cores waits for the isolation that measurement decides (deploy.md section 5). The binary logs the
+  setting at startup; `runtime.service` grants it (`LimitMEMLOCK`, `LimitRTPRIO`, `CAP_IPC_LOCK`, `CAP_SYS_NICE`).
+
+The `api` socket (and so any way for the binary's operator to enable) comes in the PRs that follow (PLAN step 7).
 
 - **Events** (safety.md section 8): every stop control takes, enable it starts, enable answer and clear answer is an
   event on the session's `/event` channel, handed to the recorder through its lock-free event ring (`Recording::events`),

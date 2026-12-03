@@ -19,7 +19,8 @@ use common::HZ;
 use robstride::drive::{Command, HostFrame, command};
 use robstride::{Mode, Param, ParamValue, Reporting, RunMode, StatusFault, StatusFaults, Uid};
 use runtime::{
-    Clear, ClearRefused, Enable, EnableRefused, EnableReply, Reply, Runtime, RuntimeConfig, Scope,
+    Clear, ClearRefused, Enable, EnableRefused, EnableReply, Realtime, Reply, Runtime,
+    RuntimeConfig, Scope,
 };
 use safety::EnableFailure;
 use sim_drive::{Fault, SimDrive, Trigger, ensure_vcan, serve};
@@ -160,6 +161,7 @@ fn the_runtime_runs_stops_and_clears_every_bus_and_never_enables_on_vcan() {
             operator: "sim-suite".to_owned(),
             git_revision: "test".to_owned(),
             views: true,
+            realtime: Realtime::Off,
         })
         .unwrap();
         let plans = runtime.info().plans.clone();
@@ -415,6 +417,7 @@ fn an_enable_preflights_enables_and_holds_only_the_named_joints_on_vcan() {
             operator: "sim-suite".to_owned(),
             git_revision: "test".to_owned(),
             views: true,
+            realtime: Realtime::Off,
         })
         .unwrap();
         let plans = runtime.info().plans.clone();
