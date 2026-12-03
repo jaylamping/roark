@@ -283,8 +283,9 @@ Per [can-stack-for-marengo.md](https://github.com/jaylamping/marengo/blob/main/h
   misses its budget. Published Pi 5 numbers show a stock kernel past 9 ms worst case under stress against about 100 to
   225 µs with PREEMPT_RT. Our Pi (2026-11-13, one hour of `cyclictest` each, same load): 676 µs on the stock kernel, 253 µs
   on it with two isolated cores, 116 µs on Raspberry Pi's RT kernel `linux-image-rpi-v8-rt`, 158 µs on that with isolation
-  ([comparison](docs/bench-results/realtime/2026-11-13-kernel-compare/README.md)). Which of these the robot runs is open
-  (Open with Joey 9). Measure with 1 h of `cyclictest` or `rtla` under
+  ([comparison](docs/bench-results/realtime/2026-11-13-kernel-compare/README.md)). The robot runs the RT kernel
+  (Open with Joey 9); the Pi boots the stock one until deploy selects it ([deploy.md](conventions/deploy.md) section 5).
+  Measure with 1 h of `cyclictest` or `rtla` under
   `stress-ng` memory load ([deploy.md](conventions/deploy.md)). Pin a kernel that includes the fix for CVE-2023-53523 (gs_usb timestamp init).
 - **Bus-off is latched in software.** Current candleLight firmware restarts the bus by itself about 100 ms after bus-off unless
   the host claims recovery (`GS_CAN_FEATURE_BUS_OFF_RECOVERY`, `CAN_BUS_OFF_RESTART_DELAY_MS` in `src/can_common.c`), and
@@ -538,7 +539,7 @@ Defaults apply until Joey answers.
 9. **Realtime budget.** Default: 0.5 ms tick-start jitter, 99.9 % of replies before the collect deadline, 1 h soak.
    The stock kernel's measured worst wake (item 3) misses this budget and the RT kernel's passes, and with six or more
    drives on a bus the stock kernel can also miss the collect deadline
-   ([CAN capacity](docs/humanoid-practice-comparison.md#can-capacity-at-1-mbps)). Default kernel (proposed 2026-12-02):
+   ([CAN capacity](docs/humanoid-practice-comparison.md#can-capacity-at-1-mbps)). Default kernel (Joey, 2026-12-02):
    Raspberry Pi's `linux-image-rpi-v8-rt`, by item 3's rule that PREEMPT_RT is used when the stock kernel misses.
 10. **Operator UI at milestone 1.** Default: none; CLI and agent tools only.
 11. **Commissioning caps** (item 1). Default: 5 % of the model's `limit_torque` range (RS03 3 N·m, RS02 and RS00 0.7 N·m,
@@ -569,7 +570,7 @@ Defaults apply until Joey answers.
     once the robot is restrained or down ([comparison](docs/humanoid-practice-comparison.md#stopping-a-robot-that-balances)).
     A damped stop has to run on the bus thread, because the thread that failed may be control. The drives' host-loss
     timeout stays limp whatever the host does, so a dead Pi still drops the robot, and the gantry (milestone 5) stays the
-    answer to that. Tenet 3 and architecture.md's "Fail stop, not degrade" would name the ladder. Default (proposed
+    answer to that. Tenet 3 and architecture.md's "Fail stop, not degrade" would name the ladder. Default (Joey,
     2026-12-02): arms keep the limp stop; the ladder is decided before the stop latch in `can` next changes, so it isn't
     built around Disable alone (tenet 0).
 18. **The robot model and the rest of the sim-to-real loop.** Item 7's output is written for MJCF `frictionloss`,
@@ -580,11 +581,11 @@ Defaults apply until Joey answers.
     item here carries those yet. A parametric fit (armature, viscous and Coulomb friction, encoder bias and one delay,
     from chirps on a supported limb, encoders only) runs on T6's data and in one comparison tracked the real joints more
     closely than an actuator network ([comparison](docs/humanoid-practice-comparison.md#simulation-and-actuator-identification)).
-    Default (proposed 2026-12-02): the model is generated in this repo from CAD through [cad.md](conventions/cad.md)
+    Default (Joey, 2026-12-02): the model is generated in this repo from CAD through [cad.md](conventions/cad.md)
     before item 7's first output needs a home; T6 is fitted parametrically first, with the learned actuator model as a
     second step; replay and the gap score become an item when the first test stand file exists.
 19. **The first control mode with gains.** Learned controllers send each joint a position target with kp and kd at
-    about 50 Hz and let the drive close the loop; the bus here runs at 250 Hz. Default (proposed 2026-12-02): `control`'s
+    about 50 Hz and let the drive close the loop; the bus here runs at 250 Hz. Default (Joey, 2026-12-02): `control`'s
     first mode with gains takes one set of position, velocity, kp, kd and feed-forward per joint at a rate at or below the
     tick rate, and republishes it each tick until it expires, with `host.total_torque` checking every tick as now. Items
     14 and 15 are decided with it.
@@ -595,6 +596,6 @@ Defaults apply until Joey answers.
     dead-man, checked by every rule a plan is.
 21. **A `canTimeout` lost to a reboot after preflight.** The runtime's one limit that does not fail closed: a drive that
     reboots after its preflight passed, while its enable waits for a mate's proof, is enabled with `canTimeout` at its
-    default 0, so no host-loss timeout ([runtime README](bins/runtime/README.md)). Default (proposed 2026-12-02): read
+    default 0, so no host-loss timeout ([runtime README](bins/runtime/README.md)). Default (Joey, 2026-12-02): read
     `canTimeout` back in the slack once the drive reports Run, and stop its limb unless it reads 1000; the attended bench
     says whether a reboot leaves a cheaper trace.
