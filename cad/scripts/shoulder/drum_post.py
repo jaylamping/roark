@@ -1,49 +1,54 @@
-"""Read-out of the drum cases (fea_shoulder.py DRUM_*): the worst places away from the bolted faces, by von Mises and by
-tension across the layers (sigma_z: the drum prints with the roll axis vertical), each as the single node, the mean of the
-nodes within 0.5 mm and within 1 mm.
+"""Read-out of the drum and rear cap cases (fea_shoulder.py DRUM_*, CAPB_*), the way the fork's record is read
+(fork_r6_post.worst): for each measure the 300 highest nodes of the region are each averaged over the nodes within
+0.5, 1 and 2 mm, and the worst ball of each size is reported with the place of the worst 0.5 mm ball.
 
     python drum_post.py <case> [...]
 
-Left out: nodes within 7 mm of a lip screw's axis in the lip (Z over 24), where the load is put on rigidly, and the pad
-(X under 108.9 within r 24 of the pitch axis), which is fixed.
+Both parts print with the roll axis (Z) vertical, so:
+  von Mises                      against 45 MPa
+  layer tension                  sigma_z, tension only, against 22.5 MPa
+  layer tension, either sign     |sigma_z| (cases that can act in both directions: what the reversed load would pull on)
+  shear across the layers        sqrt(txz^2 + tyz^2) against 13.0 MPa (assumed, as in the fork's record)
+
+Left out on the drum: nodes within 7 mm of a lip screw's axis in the lip (Z over 24), where the load is put on rigidly, and
+the pad (X under 108.9 within r 24 of the pitch axis), which is fixed. On the cap: nothing.
 """
 import math
 import sys
 
 import numpy as np
+from scipy.spatial import cKDTree
 
-from dims import LUG_ANGLES, LIP_PCD_R, RX, RY
+from dims import LIP_PCD_R, LUG_ANGLES, RX, RY
 from fea_shoulder import F, LAYER, YIELD
+from fork_r6_post import worst
 
 HOLES = np.array([[RX + LIP_PCD_R * math.cos(math.radians(a)), RY + LIP_PCD_R * math.sin(math.radians(a))] for a in LUG_ANGLES])
+ALLOW = {'von Mises': YIELD, 'layer tension': YIELD * LAYER, 'layer tension, either sign': YIELD * LAYER,
+         'shear across the layers': YIELD * LAYER / math.sqrt(3.0)}
 
 
-def read(case, n=5, apart=12.0):
+def read(case):
     z = np.load(F / (case + '.npz'))
     p, s = z['pos'], z['s']
-    near_lip = (np.min(np.linalg.norm(p[:, None, :2] - HOLES[None], axis=2), axis=1) < 7.0) & (p[:, 2] > 24.0)
-    near_pad = (p[:, 0] < 108.9) & (np.hypot(p[:, 1] - RY, p[:, 2]) < 24.0)
-    ok = ~near_lip & ~near_pad
+    ok = np.ones(len(p), bool)
+    if case.startswith('DRUM'):
+        near_lip = (np.min(np.linalg.norm(p[:, None, :2] - HOLES[None], axis=2), axis=1) < 7.0) & (p[:, 2] > 24.0)
+        near_pad = (p[:, 0] < 108.9) & (np.hypot(p[:, 1] - RY, p[:, 2]) < 24.0)
+        ok = ~near_lip & ~near_pad
+    tree = cKDTree(p)
+    q = {'von Mises': s[:, 10], 'layer tension': np.maximum(s[:, 3], 0.0), 'layer tension, either sign': np.abs(s[:, 3]),
+         'shear across the layers': np.sqrt(s[:, 5] ** 2 + s[:, 6] ** 2)}
     out = {}
-    for name, v, allow in (('von Mises', s[:, 10], YIELD), ('layer tension', s[:, 3], YIELD * LAYER)):
-        rows, seen = [], []
-        for i in np.flatnonzero(ok)[np.argsort(v[ok])[::-1]]:
-            if all(np.linalg.norm(p[i] - p[j]) > apart for j in seen):
-                seen.append(i)
-                d = np.linalg.norm(p - p[i], axis=1)
-                rows.append(dict(at=p[i].round(1).tolist(), mpa=round(float(v[i]), 1), sf_node=round(allow / float(v[i]), 2),
-                                 sf_05=round(allow / float(v[d <= 0.5].mean()), 2), n_05=int((d <= 0.5).sum()),
-                                 sf_1=round(allow / float(v[d <= 1.0].mean()), 2), n_1=int((d <= 1.0).sum())))
-            if len(seen) == n:
-                break
-        out[name] = rows
-    return len(p), out
+    for k, v in q.items():
+        b, at = worst(p, tree, v, ok)
+        out[k] = dict(sf=[round(ALLOW[k] / max(x, 1e-9), 2) for x in b], at=at.round(1).tolist())
+    return len(p), int(ok.sum()), out
 
 
 if __name__ == '__main__':
     for c in sys.argv[1:]:
-        n, out = read(c)
-        print(c, n, 'nodes')
-        for k, rows in out.items():
-            for r in rows:
-                print('  %-14s %5.1f MPa  SF node %.2f | 0.5 mm %.2f (%d) | 1 mm %.2f (%d)  at %s' % (k, r['mpa'], r['sf_node'], r['sf_05'], r['n_05'], r['sf_1'], r['n_1'], r['at']))
+        n, m, out = read(c)
+        print(f'{c}: {n} nodes, {m} read. SF worst 0.5 / 1 / 2 mm ball')
+        for k, r in out.items():
+            print('  %-28s %5.2f / %5.2f / %5.2f  at %s' % (k, *r['sf'], r['at']))

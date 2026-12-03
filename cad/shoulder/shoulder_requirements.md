@@ -108,8 +108,9 @@ The `[[load_case]]` table above is the list the gate checks. In words:
   coupon has not been made (OA item 8). **OPEN.**
 - **How SF is read:** the worst 0.5 mm ball among each region's highest nodes, the part's own nodes only, with the 1 mm
   ball beside it (AHL, FFE, 2026-11-15). Bolted seats are run as bolted joints with contact and preload.
-- **Not covered by any run. OPEN:** the drum and the flange ring (never analysed, OA item 24); the rear cap beyond the
-  stop slot. The fork's RS02 seat, 6808 seat and joint screw seats are below 1.5 in the present parts and are being
+- **First runs 2026-12-03, no load case in the table yet. OPEN:** the drum and the rear cap's bearing stub
+  (`checks/DRUM_CAP_FE.md`, OA item 24): the drum reads under 1.5 with the arm out to the side and is not for a loaded
+  arm as it is; the cap's stub and plate pass. The flange ring has an estimate only. The fork's RS02 seat, 6808 seat and joint screw seats are below 1.5 in the present parts and are being
   revised (OA item 49); the fork is not printed for load before that.
 - **Not a load case:** falls and tip-over, as for the arm (Joey 2026-11-07).
 
@@ -200,7 +201,8 @@ For Joey:
 For the design thread:
 
 9. Shear across the layers: 13 MPa is assumed until the coupon is printed and pulled.
-10. The drum, the flange ring and the rear cap have no strength record.
+10. The drum's first strength runs (2026-12-03, `checks/DRUM_CAP_FE.md`) read under the mark; it needs a revision and a
+    load case in the table. The rear cap's screw bosses and the flange ring have no settled figure.
 11. The fork's three bearing zones (OA item 49).
 12. `hidden_by` and `mates` meshes for the gate (the RS02 and the neighbouring parts in assembly coordinates), and which
     `[print]` settings are the system preset's values.

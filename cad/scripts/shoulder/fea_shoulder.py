@@ -34,6 +34,7 @@ PARTS['fork2'] = F / os.environ.get('FORK2_FEA_FILE', 'fork2_fea.SLDPRT')      #
 PARTS['forkj'] = F / os.environ.get('FORKJ_FEA_FILE', 'forkj_real.SLDPRT')      # fork front and fork rear as TWO bodies: J_* cases (the six-screw joint)
 PARTS['ff'] = F / os.environ.get('FF_FEA_FILE', 'ff_fea.SLDPRT')      # the fork front alone (a copy of the part): FF_* cases
 PARTS['drum'] = F / 'drum_fea.SLDPRT'            # copies of the released drum, rear cap and flange ring: DRUM_*, CAPB_*, RING_* cases
+PARTS['drum_r2'] = F / 'drum_r2_fea.SLDPRT'      # candidate: rounds in the governing corners (drum_round_cand.py)
 PARTS['cap'] = F / 'cap_fea.SLDPRT'
 PARTS['ring'] = F / 'ring_fea.SLDPRT'
 PARTS['stop_fr'] = F / 'stop_fork_rear.SLDPRT'   # stop rev 2 checks
@@ -1361,6 +1362,7 @@ _b = lambda p_, h_=6.0: [p_[0] - h_, p_[1] - h_, p_[2] - h_, p_[0] + h_, p_[1] +
 DRUM_HOT = dict(lip_bell=(123.0, 434.3, 27.7), bell_root=(109.4, 435.0, -24.4), topwin=(184.5, 473.0, -7.1))
 for k_ in ('DRUM_MZ', 'DRUM_PSTALL', 'DRUM_RSTALL'):
     CASES[k_ + 'f'] = dict(CASES[k_], ctrl=[(('touch', _b(p_), 500.0), 0.7) for p_ in DRUM_HOT.values()])
+    CASES[k_ + 'f_r2'] = dict(CASES[k_ + 'f'], part='drum_r2')      # the same case on the rounded-corner candidate
 
 # THE REAR CAP'S BEARING STUB (first run 2026-12-03; the stop slot has its own case, STOP_A2_CAP). The 6808's inner race sits
 # on the dia 40 stub; the fork rear hangs on its outer race. Load: 495 N radial on the stub's surface at the bearing's
@@ -1372,6 +1374,14 @@ _cb = dict(part='cap', el=1.5, coupling=1,
            fix=[('fixed', cyl(CAP_FIX['hole_r'], [RX - 60, RY - 60, CAP_Z1 - 0.1, RX + 60, RY + 60, DRUM_Z0 + 0.1])), ('fixed', ('plane', _rp(54.0, 225.0, DRUM_Z0), None, 'on'))])
 CASES['CAPB_Y'] = dict(_cb, remote=(CAP_STUB, (RX, RY, -43.8), (0.0, -495.0, 0.0), (0.0, 0.0, 0.0)))
 CASES['CAPB_X'] = dict(_cb, remote=(CAP_STUB, (RX, RY, -43.8), (495.0, 0.0, 0.0), (0.0, 0.0, 0.0)))
+# The cap's front face is ONE face from the rim in to the bore (r 12.5), so the two cases above hold the plate right up
+# to the stub's root, where no drum stands behind it (review, 2026-12-03). Suffix c: held at the three screw holes alone
+# (r 50.6 at 0, 180 and 270 deg), the face free. That is less than the real seat (the rim on the drum, the three collars),
+# so the plate between the stub and the rim carries everything and reads low rather than high. (A split line at r 48 to
+# hold only the rim would not build on this face.)
+_cbc = dict(_cb, fix=[_cb['fix'][0]])
+CASES['CAPB_Yc'] = dict(_cbc, remote=CASES['CAPB_Y']['remote'])
+CASES['CAPB_Xc'] = dict(_cbc, remote=CASES['CAPB_X']['remote'])
 
 # HUBL_CTRL_SCALE: a second mesh for the lug cases. Every local mesh zone of the HUBL_* cases is scaled by this factor
 # (0.8: the zones at the lug holes, roots and plate edges 20 % finer), the global size left as it is
