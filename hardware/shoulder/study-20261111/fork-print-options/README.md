@@ -10,7 +10,8 @@ the fork rear prints. Recorded in [PRINT_NOTES.md](../cad-pass1/PRINT_NOTES.md),
 | Print | Sliced | Time | Support blockers |
 |---|---|---|---|
 | Ring 3 (Ø52.1) re-test, white PETG | 11.1 g | 1 h 8 min | no support at all |
-| Fork front | 193.5 g (152.2 g part) | 6 h 26 min | six RS03 screw holes with their counterbores, three pin holes, six insert bores, and (added 2026-12-03) the key pocket over the 104° RS02 screw, whose roof now bridges about 9 mm unsupported |
+| Fork front, organic tree supports (Joey, 2026-12-03; the file to print) | 174.9 g (152.2 g part) | 6 h 34 min | the same blockers as the row below |
+| Fork front, hybrid tree supports (superseded) | 193.5 g (152.2 g part) | 6 h 26 min | six RS03 screw holes with their counterbores, three pin holes, six insert bores, and (added 2026-12-03) the key pocket over the 104° RS02 screw, whose roof now bridges about 9 mm unsupported |
 | Fork rear | 73.8 g (68.2 g part) | 3 h 2 min | the 6808 housing, six joint screw holes. Without the blocker the slicer does put support under the housing's roof |
 
 **Proposal as written, 2026-11-17** (the text below is kept as it was put to the decision). Sources: the fork's strength

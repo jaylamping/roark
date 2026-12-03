@@ -113,6 +113,11 @@ Material PETG throughout. "Not sliced" applies to every orientation and support 
   (0.1 mm proud of its recess).
 - **Print:** white PETG, 0.20 mm, 6 walls, 100 % infill (Colours, above). Only after ring 3 printed the same way takes
   the 6808 as a hand push with no play.
+- **Printed 2026-12-03 (Joey): "came out really well".** Two complaints: some support broke off during the print, and
+  the supports (tree, hybrid style) were very hard to remove. **From here every supported shoulder part is sliced with
+  organic tree supports** (`support_style = tree_organic`), which Joey has found the easiest to remove. Re-sliced the
+  same day: fork front 6 h 34 min, 174.9 g; hub 3 h 34 min, 115.7 g; rear cap 3 h 3 min, 87.9 g; drum 10 h 34 min,
+  247.1 g. Blockers unchanged; the fork front's key pocket stays clear of support.
 - **Sent to print 2026-12-03 (Joey's call):** the print file was loaded for Joey to start after the ring re-test fitted
   and the roll cable test passed. The spec is still a draft and the part is not registered with the pre-print gate, so
   this print is for fit, not a release for load.
