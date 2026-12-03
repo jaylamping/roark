@@ -3,11 +3,13 @@
 //!
 //! An enable names a set of joints. Every named joint's preflight runs first, over its bus's slow requests; in the tick
 //! the last one passes, every enable sequence starts from its proof; each joint is held from the tick its own drive is
-//! in Run and MIT mode, and the enable is answered once every one is. Any refusal before an Enable may have gone refuses
-//! the whole enable with nothing to stop; any failure after stops every limb the enable named (`safety`'s duties to the
-//! runtime: one preflight per enable, no slow request while enabling, a failure after an Enable is planned stops the
-//! limb). A limb over several buses is one limb throughout: a part of it stopped on any bus fails the enable and ends
-//! its holds everywhere. The runtime never enables on its own.
+//! in Run and MIT mode, and reads its `canTimeout` back from then (`safety::Recheck`: a drive that rebooted since its
+//! preflight is in Run with no host-loss timeout, PLAN Open with Joey 21); the enable is answered once every one has
+//! read back 1000. Any refusal before an Enable may have gone refuses the whole enable with nothing to stop; any
+//! failure after stops every limb the enable named (`safety`'s duties to the runtime: one preflight per enable, no slow
+//! request to a drive while its sequence runs, a failure after an Enable is planned stops the limb). A limb over
+//! several buses is one limb throughout: a part of it stopped on any bus fails the enable and ends its holds
+//! everywhere. The runtime never enables on its own.
 
 mod hold;
 mod preflight;
@@ -15,11 +17,12 @@ mod reply;
 #[cfg(test)]
 mod tests;
 
+use can::SlowRefusal;
 use can::{CommandBatch, Snapshot};
 use robstride::Drive;
 use safety::{
-    ANSWER_WITHIN_NS, Cause, EnableFailure, Enabling, Next, Preflight, PreflightPassed, Refusal,
-    RuleId, Seen,
+    ANSWER_WITHIN_NS, Cause, EnableFailure, Enabling, Next, Preflight, PreflightPassed, Recheck,
+    RecheckStep, Refusal, RuleId, Seen, Unanswered,
 };
 use skeleton::LimbName;
 
@@ -65,6 +68,9 @@ pub(crate) struct Enabler {
     run: Option<(u64, JointSet)>,
     /// Every roster joint's phase, by index; made once, at start.
     phases: Vec<Phase>,
+    /// Each enabled joint's `canTimeout` read-back while the enable running waits for it, by roster index; made once,
+    /// at start.
+    rechecks: Vec<Option<Recheck>>,
     /// Each bus's count of other hosts' frames as the enable running began, by plan index; made once, at start.
     foreign: Vec<u64>,
     /// When the enable running began.
@@ -127,6 +133,7 @@ impl Enabler {
         Self {
             run: None,
             phases: (0..roster.len()).map(|_| Phase::Off).collect(),
+            rechecks: (0..roster.len()).map(|_| None).collect(),
             foreign: vec![0; buses],
             started_ns: 0,
         }
@@ -244,6 +251,9 @@ impl Enabler {
     pub(crate) fn end(&mut self) -> Option<EnableReply> {
         let (tag, joints) = self.run.take()?;
         for joint in joints.iter() {
+            if let Some(recheck) = self.rechecks.get_mut(joint) {
+                *recheck = None;
+            }
             if let Some(phase) = self.phases.get_mut(joint)
                 && !matches!(phase, Phase::Enabled(_))
             {
@@ -384,7 +394,10 @@ impl Enabler {
         match phase {
             Phase::Off => Err(unwired),
             Phase::Passed(_) => Ok(Progress::Passed),
-            Phase::Enabled(_) => still_active(buses.snapshots, entry, joint),
+            Phase::Enabled(_) => {
+                still_active(buses.snapshots, entry, joint)?;
+                step_recheck(self.rechecks.get_mut(joint), buses, bus, joint, now_ns)
+            }
             Phase::Preflight { preflight, .. } => {
                 let Some(seen) = seen else {
                     return Ok(Progress::Running);
@@ -409,9 +422,30 @@ impl Enabler {
                     Next::Wait => Ok(Progress::Running),
                     Next::Enabled => {
                         // Held from this tick (`hold` sends its first command now), not from the enable's answer: a
-                        // drive in Run left without commands for the slowest mate would go stale or time out.
+                        // drive in Run left without commands for the slowest mate would go stale or time out. Its
+                        // `canTimeout` read-back starts now too; the enable waits for it.
+                        let tag = buses.slow.get_mut(bus).map(|ends| {
+                            let tag = ends.next_tag;
+                            ends.next_tag = ends.next_tag.wrapping_add(Recheck::TAGS);
+                            tag
+                        });
+                        let recheck = tag.and_then(|tag| enabling.recheck(tag));
                         *phase = Phase::Enabled(enabling.drive());
-                        Ok(Progress::Enabled)
+                        let Some(slot) = self.rechecks.get_mut(joint) else {
+                            return Err(unwired);
+                        };
+                        // `Next::Enabled` comes only from a finished sequence, which always gives a read-back; none
+                        // fails closed, since the Enable has gone.
+                        let Some(recheck) = recheck else {
+                            return Err(Failed::Sequence {
+                                joint,
+                                failure: EnableFailure::NoCanTimeoutRead {
+                                    how: Unanswered::WrongAnswer,
+                                },
+                            });
+                        };
+                        *slot = Some(recheck);
+                        step_recheck(Some(slot), buses, bus, joint, now_ns)
                     }
                     Next::Refused(failure) | Next::Stop(failure) => {
                         Err(Failed::Sequence { joint, failure })
@@ -494,6 +528,9 @@ impl Enabler {
         // carried for a cause recorded elsewhere, is never taken.
         let cause = why.named().rule.map_or(Cause::Follows, Cause::Rule);
         for joint in joints.iter() {
+            if let Some(recheck) = self.rechecks.get_mut(joint) {
+                *recheck = None;
+            }
             if let Some(phase) = self.phases.get_mut(joint) {
                 if let Phase::Enabled(_) = phase {
                     counts.holds_ended += 1;
@@ -509,6 +546,47 @@ impl Enabler {
             tag,
             outcome: Err(why),
         }
+    }
+}
+
+/// An enabled joint's `canTimeout` read-back, one tick on: its request onto its bus's ring, then its verdict. A joint with
+/// none running (it has read back 1000) is enabled.
+fn step_recheck(
+    recheck: Option<&mut Option<Recheck>>,
+    buses: &mut Buses<'_>,
+    bus: usize,
+    joint: usize,
+    now_ns: u64,
+) -> Result<Progress, Failed> {
+    let Some(slot) = recheck else {
+        return Ok(Progress::Enabled);
+    };
+    let Some(running) = slot.as_mut() else {
+        return Ok(Progress::Enabled);
+    };
+    let failed = |failure| Failed::Sequence { joint, failure };
+    match running.poll(now_ns) {
+        RecheckStep::Submit(request) => {
+            // A ring of a request per slot, and each joint has one in flight: a full ring is a bug here, and fails
+            // closed like a request the bus's own queue had no room for.
+            let pushed = buses
+                .slow
+                .get_mut(bus)
+                .is_some_and(|ends| ends.requests.push(request).is_ok());
+            if pushed {
+                Ok(Progress::Running)
+            } else {
+                Err(failed(EnableFailure::NoCanTimeoutRead {
+                    how: Unanswered::Refused(SlowRefusal::QueueFull),
+                }))
+            }
+        }
+        RecheckStep::Wait => Ok(Progress::Running),
+        RecheckStep::Passed => {
+            *slot = None;
+            Ok(Progress::Enabled)
+        }
+        RecheckStep::Stop(failure) => Err(failed(failure)),
     }
 }
 

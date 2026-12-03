@@ -1,5 +1,5 @@
-//! (rt) Each named joint's preflight, over its bus's slow-request rings: the rings, the routing of their results, and
-//! one preflight's step.
+//! (rt) Each named joint's preflight, over its bus's slow-request rings: the rings, the routing of their results (to a
+//! preflight, or to an enabled joint's `canTimeout` read-back), and one preflight's step.
 
 use can::{MAX_DRIVES, SlowRequest, SlowResult};
 use rtrb::{Consumer, Producer};
@@ -55,9 +55,29 @@ impl Enabler {
                         && matches!(self.phases.get(*j), Some(Phase::Preflight { first_tag, .. })
                             if result.tag.wrapping_sub(*first_tag) < Preflight::TAGS)
                 });
-                match owner.and_then(|j| self.phases.get_mut(j)) {
-                    Some(Phase::Preflight { preflight, .. }) => preflight.answered(result, now_ns),
-                    _ => counts.stray_results += 1,
+                if let Some(Phase::Preflight { preflight, .. }) =
+                    owner.and_then(|j| self.phases.get_mut(j))
+                {
+                    preflight.answered(result, now_ns);
+                    continue;
+                }
+                // Else an enabled joint's `canTimeout` read-back on this bus and slot, if one waits.
+                let rechecking = joints.iter().find(|j| {
+                    roster
+                        .joint(*j)
+                        .and_then(RosterJoint::slot)
+                        .is_some_and(|(b, slot)| b == bus && slot == result.slot)
+                        && self
+                            .rechecks
+                            .get(*j)
+                            .is_some_and(|r| r.as_ref().is_some_and(|r| r.awaits(&result)))
+                });
+                match rechecking
+                    .and_then(|j| self.rechecks.get_mut(j))
+                    .and_then(Option::as_mut)
+                {
+                    Some(recheck) => recheck.answered(result, now_ns),
+                    None => counts.stray_results += 1,
                 }
             }
         }
