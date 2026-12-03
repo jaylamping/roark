@@ -115,6 +115,17 @@ even feel over the whole travel, wires unmarked after 200 cycles.
 **What to send back:** for each test, pass or fail, at what angle anything happened, and a photo of the wires afterwards.
 If test A passes cleanly, say so plainly: it decides whether the cap and fork rear are redesigned.
 
+### Result, test A (Joey, 2026-12-03): passed, accepted
+
+- **Run on** the earlier prints of the on-axis rig (black PLA; print date not recorded, so they may predate the geometry
+  of 2026-11-13). A fresh set was printed the same day and not used for this run.
+- **Wires:** 16 AWG power and 26 AWG signal (the test names 28 AWG; 26 is the thicker, so the harder case).
+- **Cycles:** about 50 by hand (the test names 200).
+- **Seen:** no marks on the wires; "wires are fine after a lot of manipulation". Joey also judges there is room to run
+  them in a loom if marring or kinking becomes a concern.
+- **Joey's decision:** happy with the result; carry on. Today's on-axis route through the stub bore stays.
+- **Not done:** the 200 cycles, the marker lines at the bore, tests A2 and B, a photo. Test B is not needed while A stands.
+
 ## Yaw rig (second version)
 
 **Start here: [HOWTO_yaw.png](cable_rigs/HOWTO_yaw.png)**, one page of pictures: where the rig comes from on the robot, the
