@@ -113,6 +113,9 @@ Material PETG throughout. "Not sliced" applies to every orientation and support 
   (0.1 mm proud of its recess).
 - **Print:** white PETG, 0.20 mm, 6 walls, 100 % infill (Colours, above). Only after ring 3 printed the same way takes
   the 6808 as a hand push with no play.
+- **Sent to print 2026-12-03 (Joey's call):** the print file was loaded for Joey to start after the ring re-test fitted
+  and the roll cable test passed. The spec is still a draft and the part is not registered with the pre-print gate, so
+  this print is for fit, not a release for load.
 - **Orientation:** upright, Y up; it starts on its flat bottom at Y 340.
 - **Supports:** its hollow's roof (Y 340-349); a small one under the stop tooth's outer face (that face carries no load).
 - **6808 housing:** **Ø52.1** from the printed seat test rings (2026-11-15; the adopted part since 2026-11-17), with a 0.4 mm flat at the top, because the bore prints on its side. The rings were
