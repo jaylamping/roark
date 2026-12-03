@@ -199,8 +199,11 @@ gap between the hub's rim and the skirt; even, light feel over the whole ±90; w
 
 - **Run on** Joey's existing prints of this second version (hub, cap, both fork parts, both bosses; black PLA).
 - **Reported:** "it passed", and to carry on.
-- **Wires:** 16 AWG power (Joey), not the 18 AWG that C1 names. So this was C2 or C3, depending on the dish.
-- **Not reported yet:** how many signal pairs, which dish (5.5 or 7.0), pairs twisted or untwisted,
+- **Wires:** 16 AWG power (Joey), not the 18 AWG that C1 names.
+- **Dish:** 5.5 (Joey). So this was **C2**, the case the paper check said does not fit (two stacked 16 AWG are 6.0 mm in a
+  5.5 mm dish). The hand test disagrees with the paper. The 18 AWG decision of 2026-11-15 is unchanged by this entry:
+  it is Joey's to revisit.
+- **Not reported yet:** how many signal pairs, pairs twisted or untwisted, how the wires lay (stacked or side by side),
   whether the full ±90° was reached, the number of cycles, photos. Until those are known this is not a recorded pass of
   C1 as written above.
 
