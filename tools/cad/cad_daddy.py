@@ -1,11 +1,12 @@
-"""Resolve the pinned cad-daddy engine from roark without keeping a forked copy in this repo.
+"""Resolve and pin-verify the cad-daddy engine from roark without keeping a forked copy in this repo.
 
 Lookup order for SolidWorks COM helpers (Windows only):
-  1. CAD_DADDY_ROOT environment variable (path to a cad-daddy checkout)
-  2. Sibling ../cad-daddy checkout beside this roark repository
-  3. Installed `solidworks.sw_instance` Python module (e.g. `pip install -e <cad-daddy>`)
+  1. CAD_DADDY_ROOT environment variable (fails loudly if set to an invalid path)
+  2. Sibling ../cad-daddy checkout beside this worktree OR beside the main roark checkout
+  3. Installed `solidworks.sw_instance` Python module (`python -m pip install -e "/path/to/cad-daddy[windows]"`)
 
-The pinned repo and commit live in tools/cad/cad_daddy_pin.json.
+The pinned repo and 40-char commit SHA live in tools/cad/cad_daddy_pin.json and are verified before import
+(set CAD_DADDY_ALLOW_UNPINNED=1 to bypass during local cad-daddy development).
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -28,20 +30,101 @@ def load_pin(pin_path: Path = PIN_PATH) -> dict[str, Any]:
     return data
 
 
+def _main_checkout_root(repo_root: Path) -> Path | None:
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(repo_root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+        ).strip()
+        if out:
+            common = Path(out).resolve()
+            return common.parent if common.name == ".git" else None
+    except Exception:
+        return None
+    return None
+
+
+def _checkout_head_sha(root: Path) -> str | None:
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+        ).strip()
+        if len(out) == 40:
+            return out.lower()
+    except Exception:
+        pass
+    dotgit = root / ".git"
+    if dotgit.is_file():
+        line = dotgit.read_text(encoding="utf-8", errors="ignore").strip()
+        if line.startswith("gitdir:"):
+            dotgit = (root / line.split(":", 1)[1].strip()).resolve()
+    head = dotgit / "HEAD"
+    if not head.is_file():
+        return None
+    ref = head.read_text(encoding="utf-8", errors="ignore").strip()
+    if ref.startswith("ref:"):
+        ref_name = ref.split(":", 1)[1].strip()
+        ref_file = dotgit / ref_name
+        if ref_file.is_file():
+            sha = ref_file.read_text(encoding="utf-8", errors="ignore").strip()
+            return sha.lower() if len(sha) == 40 else None
+        packed = dotgit / "packed-refs"
+        if packed.is_file():
+            for ln in packed.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if not ln.startswith("#") and ln.endswith(" " + ref_name):
+                    sha = ln.split()[0]
+                    return sha.lower() if len(sha) == 40 else None
+        return None
+    return ref.lower() if len(ref) == 40 else None
+
+
 def find_cad_daddy_root(
     *,
     env: dict[str, str] | None = None,
     repo_root: Path = REPO_ROOT,
 ) -> Path | None:
     environ = os.environ if env is None else env
-    candidates: list[Path] = []
-    if environ.get("CAD_DADDY_ROOT"):
-        candidates.append(Path(environ["CAD_DADDY_ROOT"]).expanduser())
-    candidates.append(repo_root.parent / "cad-daddy")
+    explicit = environ.get("CAD_DADDY_ROOT", "").strip()
+    if explicit:
+        cand = Path(explicit).expanduser()
+        if not (cand / "solidworks" / "sw_instance.py").is_file():
+            raise SystemExit(
+                f"CAD_DADDY_ROOT={explicit!r} does not contain solidworks/sw_instance.py."
+            )
+        return cand.resolve()
+
+    candidates: list[Path] = [repo_root.parent / "cad-daddy"]
+    main_root = _main_checkout_root(repo_root)
+    if main_root is not None:
+        sib = main_root.parent / "cad-daddy"
+        if sib not in candidates:
+            candidates.append(sib)
     for cand in candidates:
         if (cand / "solidworks" / "sw_instance.py").is_file():
             return cand.resolve()
     return None
+
+
+def _verify_pin_sha(root: Path, pin: dict[str, Any], environ: dict[str, str]) -> None:
+    if environ.get("CAD_DADDY_ALLOW_UNPINNED") == "1":
+        return
+    want = str(pin["commit"]).strip().lower()
+    actual = _checkout_head_sha(root)
+    if actual is None:
+        raise SystemExit(
+            f"Could not verify git commit of cad-daddy at {root} against pinned {want[:12]}.\n"
+            "Use a git checkout at the pinned commit, or set CAD_DADDY_ALLOW_UNPINNED=1 to override."
+        )
+    if actual != want:
+        raise SystemExit(
+            f"cad-daddy checkout at {root} is at {actual[:12]}, but tools/cad/cad_daddy_pin.json pins {want[:12]}.\n"
+            f"Check out {want[:12]} in cad-daddy, update tools/cad/cad_daddy_pin.json, or set CAD_DADDY_ALLOW_UNPINNED=1."
+        )
 
 
 def import_sw_instance(
@@ -50,20 +133,34 @@ def import_sw_instance(
     repo_root: Path = REPO_ROOT,
     pin_path: Path = PIN_PATH,
 ) -> Any:
-    """Import cad-daddy's sw_instance module, failing with actionable pin instructions if absent."""
-    root = find_cad_daddy_root(env=env, repo_root=repo_root)
+    """Import cad-daddy's sw_instance module after verifying it matches tools/cad/cad_daddy_pin.json."""
+    environ = os.environ if env is None else env
+    pin = load_pin(pin_path)
+    root = find_cad_daddy_root(env=environ, repo_root=repo_root)
     if root is not None:
-        sw_dir = str(root / "solidworks")
-        if sw_dir not in sys.path:
-            sys.path.insert(0, sw_dir)
-        return importlib.import_module("sw_instance")
+        _verify_pin_sha(root, pin, environ)
+        root_str = str(root)
+        added = root_str not in sys.path
+        if added:
+            sys.path.append(root_str)
+        try:
+            return importlib.import_module("solidworks.sw_instance")
+        finally:
+            if added and root_str in sys.path:
+                sys.path.remove(root_str)
     try:
-        return importlib.import_module("solidworks.sw_instance")
-    except ImportError:
-        pin = load_pin(pin_path)
+        mod = importlib.import_module("solidworks.sw_instance")
+    except ModuleNotFoundError as exc:
+        if exc.name not in ("solidworks", "solidworks.sw_instance"):
+            raise
         raise SystemExit(
-            "cad-daddy SolidWorks adapter (sw_instance) not found.\n"
+            "cad-daddy SolidWorks adapter (solidworks.sw_instance) not found.\n"
             f"Clone or install the pinned cad-daddy commit ({pin['repo']} @ {pin['commit'][:12]}):\n"
-            "  - Set CAD_DADDY_ROOT=/path/to/cad-daddy (or place cad-daddy beside this repo), OR\n"
-            "  - Install it into this Python environment: pip install -e /path/to/cad-daddy"
+            "  - Set CAD_DADDY_ROOT=/path/to/cad-daddy (or place cad-daddy beside roark), OR\n"
+            "  - Install into this Python environment: python -m pip install -e \"/path/to/cad-daddy[windows]\""
         ) from None
+    mod_file = getattr(mod, "__file__", None)
+    if mod_file:
+        pkg_root = Path(mod_file).resolve().parents[1]
+        _verify_pin_sha(pkg_root, pin, environ)
+    return mod

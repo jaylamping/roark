@@ -33,9 +33,9 @@ Roark is one of three separate repositories. Keep each change in the repo that o
 
 **Working on `cad/` from any model or harness:**
 
-1. Do not copy SolidWorks or workstation scripts into `roark`. Install or clone the commit pinned in [tools/cad/cad_daddy_pin.json](tools/cad/cad_daddy_pin.json) (`uv tool install --editable /path/to/cad-daddy`, or set `CAD_DADDY_ROOT`).
+1. Do not copy SolidWorks or workstation scripts into `roark`. Install the `cad` CLI from the commit pinned in [tools/cad/cad_daddy_pin.json](tools/cad/cad_daddy_pin.json) (`uv tool install --editable /path/to/cad-daddy`), and for Windows Python scripts such as `check_sw_refs.py`, set `CAD_DADDY_ROOT=/path/to/cad-daddy` (or install into that interpreter with `python -m pip install -e "/path/to/cad-daddy[windows]"`).
 2. Run `cad contract --json` for the live CLI, exit-code, lease, and HTTP `/v1` interface contract, and load the skills in `cad-daddy/skills/`.
-3. Run CAD/FEA build scripts via detached jobs (`cad job submit` + `cad job wait`) after acquiring a VM lease (`cad vm lease acquire`), then run `roark`'s own promotion gates (`tools/cad/record_export.py`, `tools/cad/check_sw_refs.py`, `tools/cad/check_cad_layout.py`, `tools/cad/gate.py`).
+3. Run CAD/FEA build scripts via detached jobs (`cad job submit` + `cad job wait`) after acquiring a VM lease (`cad vm lease acquire`), then run `roark`'s own promotion gates (`tools/cad/record_export.py`, `tools/cad/check_sw_refs.py --all`, `tools/cad/check_cad_layout.py --repo`, `tools/cad/gate.py --verify`).
 
 ## Build and check
 

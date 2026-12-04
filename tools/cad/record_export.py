@@ -13,10 +13,12 @@ Hashes are of the real content (for an LFS pointer, its oid), so it works in any
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
-import secrets
 import sys
+import tempfile
+import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -29,53 +31,81 @@ CAD_ROOT = REPO_ROOT / "cad"
 EXPORTS_PATH = CAD_ROOT / "manifests" / "exports.json"
 EXPORT_SUFFIXES = {".step", ".stp", ".stl"}
 SCRATCH = {"_wip", "_sim", "_archive", ".checkpoints"}
-MUTEX_STALE_S = 30.0
+
+_THREAD_LOCKS_GUARD = threading.Lock()
+_THREAD_LOCKS: dict[str, threading.Lock] = {}
+
+
+def _thread_lock_for(key: str) -> threading.Lock:
+    with _THREAD_LOCKS_GUARD:
+        lock = _THREAD_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _THREAD_LOCKS[key] = lock
+        return lock
+
+
+def _os_lock_path(manifest: Path) -> Path:
+    digest = hashlib.sha256(str(manifest.resolve()).encode("utf-8")).hexdigest()[:16]
+    return Path(tempfile.gettempdir()) / f"roark-exports-{digest}.lock"
 
 
 @contextmanager
 def _manifest_mutex(manifest: Path, timeout_s: float = 10.0) -> Iterator[None]:
-    """Serialize read-modify-replace on exports.json across concurrent processes and threads."""
-    manifest.parent.mkdir(parents=True, exist_ok=True)
-    lock = manifest.with_name(f".{manifest.name}.mutex")
-    token = f"{os.getpid()}:{secrets.token_hex(8)}"
+    """Serialize read-modify-replace on exports.json across threads and processes using an OS-held lock.
+
+    The lock file lives in the OS temp directory (never inside cad/) and is released automatically by the
+    kernel when a holding process exits or crashes.
+    """
+    key = str(manifest.resolve())
+    tlock = _thread_lock_for(key)
     deadline = time.monotonic() + timeout_s
-    while True:
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            try:
-                os.write(fd, f"{token}\n{time.time():.3f}\n".encode("utf-8"))
-            finally:
-                os.close(fd)
-            break
-        except FileExistsError:
-            try:
-                age = time.time() - lock.stat().st_mtime
-            except FileNotFoundError:
-                continue
-            if age > MUTEX_STALE_S:
-                try:
-                    cur = lock.read_text(encoding="utf-8", errors="ignore").splitlines()
-                    stale_tok = cur[0] if cur else ""
-                    if lock.exists() and (
-                        lock.read_text(encoding="utf-8", errors="ignore").splitlines()[:1] == [stale_tok]
-                        or not stale_tok
-                    ):
-                        lock.unlink()
-                except OSError:
-                    pass
-                continue
-            if time.monotonic() >= deadline:
-                raise SystemExit(f"timed out waiting for export manifest lock {lock}") from None
-            time.sleep(0.02)
+    if not tlock.acquire(timeout=max(0.0, timeout_s)):
+        raise SystemExit(f"timed out waiting for export manifest lock ({manifest})")
+    lock_path = _os_lock_path(manifest)
+    fh = None
     try:
+        fh = open(lock_path, "a+b")
+        if os.name == "nt":
+            import msvcrt
+
+            while True:
+                try:
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise SystemExit(f"timed out waiting for export manifest lock {lock_path}") from None
+                    time.sleep(0.02)
+        else:
+            import fcntl
+
+            while True:
+                try:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        raise SystemExit(f"timed out waiting for export manifest lock {lock_path}") from None
+                    time.sleep(0.02)
         yield
     finally:
-        try:
-            lines = lock.read_text(encoding="utf-8", errors="ignore").splitlines()
-            if lines and lines[0] == token:
-                lock.unlink()
-        except OSError:
-            pass
+        if fh is not None:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+            fh.close()
+        tlock.release()
 
 
 def cad_rel(arg: str, cad_root: Path = CAD_ROOT) -> str:
@@ -95,6 +125,7 @@ def record(
     settings: str = "",
     cad_root: Path = CAD_ROOT,
     manifest: Path = EXPORTS_PATH,
+    timeout_s: float = 10.0,
 ) -> dict:
     exp, src = cad_rel(export, cad_root), cad_rel(source, cad_root)
     exp_parts = Path(exp).parts
@@ -119,7 +150,7 @@ def record(
         "exportSha256": content_sha256(cad_root / exp),
         "recorded": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
-    with _manifest_mutex(manifest):
+    with _manifest_mutex(manifest, timeout_s=timeout_s):
         data = json.loads(manifest.read_text(encoding="utf-8"))
         entries = [e for e in data.get("exports", []) if e["export"].lower() != exp.lower()]
         entries.append(entry)
@@ -129,14 +160,14 @@ def record(
             with tmp.open("w", encoding="utf-8", newline="\n") as fh:
                 json.dump(data, fh, indent=2)
                 fh.write("\n")
-            for attempt in range(4):
+            for delay in (0.05, 0.1, 0.2, 0.4, 0.6, 0.65):
                 try:
                     os.replace(tmp, manifest)  # an interrupted write never leaves half a manifest
                     break
                 except PermissionError:
-                    if attempt == 3:
-                        raise
-                    time.sleep(0.05 * (attempt + 1))
+                    time.sleep(delay)
+            else:
+                os.replace(tmp, manifest)
         except BaseException:
             try:
                 tmp.unlink()

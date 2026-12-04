@@ -182,17 +182,14 @@ its own yet: promote a design before it would hurt to lose it. Joey-PC keeps the
 
 ## 9. CAD workstation
 
-All SolidWorks, Simulation and KiCad work runs on **holly-pc**, a PC kept for it, from 2026-11-11. Joey-PC is Joey's own
-PC: it keeps the older copies as a backup and is the fallback CAD machine. There SolidWorks runs hidden only, never
-visible, because Joey may be using it.
+CAD and FEA work runs through [`cad-daddy`](https://github.com/jaylamping/cad-daddy) (pinned in
+[tools/cad/cad_daddy_pin.json](../tools/cad/cad_daddy_pin.json)), either on a local Parallels Windows VM (primary on
+macOS; active SolidWorks scratch stays on fast local `C:\Temp\cad-daddy\jobs\` inside the VM while scripts and promoted
+artifacts sync through the shared checkout) or natively on a Windows workstation (`holly-pc` / `Joey-PC` fallback).
+See [cad-workstation.md](cad-workstation.md) for the active VM lease, detached job, and permission rules.
 
-- The shared checkout is `C:\joe\code\roark`. `subst J: C:\joe` maps it to `J:\code\roark`, the same path it had on
-  Joey-PC, so scripts and SolidWorks references keep working. If `J:` is missing after a restart, run that line first.
-- Files are worked on from holly-pc's own disk, never over the network share from Joey-PC. **Why:** a dropped
-  connection mid-save can corrupt a SolidWorks file, and FEA output would load Joey-PC's disk and network.
-- Nobody uses holly-pc while sessions run, so SolidWorks may run visibly there; hidden stays the default
-  ([cad-daddy `solidworks/RULES.md`](https://github.com/jaylamping/cad-daddy/blob/main/solidworks/RULES.md), pinned in
-  [tools/cad/cad_daddy_pin.json](../tools/cad/cad_daddy_pin.json)).
+- On native Windows workstations (`holly-pc` / `Joey-PC`), files are worked on from local disk, never over a LAN share.
+- SolidWorks runs hidden by default ([cad-daddy `solidworks/RULES.md`](https://github.com/jaylamping/cad-daddy/blob/0af1e69a11e8a098e15b40b062aba1162cce6d1f/solidworks/RULES.md)).
 
 ### SolidWorks and Bambu Studio settings on holly-pc
 
@@ -216,5 +213,5 @@ not been run, so `%APPDATA%\BambuStudio\system\BBL` didn't exist. Fall back to t
 ## 10. Requirements, gate and print log
 
 Each printed part also has a requirements spec in its region folder, a pre-print gate report and a print log in
-`prints/<region>/`: [part-lifecycle.md](part-lifecycle.md). Sharing the CAD workstation between threads (worktrees, claims,
-the FEA queue): [cad-workstation.md](cad-workstation.md).
+`prints/<region>/`: [part-lifecycle.md](part-lifecycle.md). Sharing the CAD workstation between threads (worktrees,
+VM leases, detached `cad job` execution, and permissions): [cad-workstation.md](cad-workstation.md).
