@@ -15,8 +15,10 @@ import pythoncom
 from win32com.client import VARIANT
 
 REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / 'tools' / 'solidworks'))
-from sw_instance import session, end_session  # noqa: E402
+sys.path.insert(0, str(REPO / 'tools' / 'cad'))
+from cad_daddy import import_sw_instance  # noqa: E402
+_swi = import_sw_instance()
+session, end_session = _swi.session, _swi.end_session
 
 CAD = REPO / 'cad'
 LOOK = os.environ.get('LOOK', '')          # look-option variants build into _wip/look/<x>, never over the real parts

@@ -2,8 +2,10 @@ import time,sys,pythoncom,win32com.client as wc
 from win32com.client import VARIANT
 import os
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'tools'/'solidworks'))
-from sw_instance import session, end_session
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'tools'/'cad'))
+from cad_daddy import import_sw_instance
+_swi = import_sw_instance()
+session, end_session = _swi.session, _swi.end_session
 W=Path(os.environ.get('ARM_SW_DIR',Path(__file__).resolve().parents[2]/'_wip'/'arm-sw'))   # PID file and build log (gitignored)
 W.mkdir(parents=True,exist_ok=True)
 def log(*a):
@@ -11,17 +13,16 @@ def log(*a):
     with open(W/'build_log.txt','a',encoding='utf8') as f:f.write(s+'\n')
 HUNG = W / 'HUNG_PID'
 def app():
-    """This session's own instance, reused across scripts. See tools/solidworks/RULES.md (PR #66: liveness probe before attach,
+    """This session's own instance, reused across scripts. See cad-daddy solidworks/RULES.md (PR #66: liveness probe before attach,
     deadlines on COM calls, cleanup of the session's own process tree). A HUNG_PID left by a failed close stops further launches."""
     if HUNG.exists():
         raise RuntimeError(f'an instance of this folder is recorded as hung ({HUNG.read_text().strip()}); not launching. Check with '
-                           f'python tools/solidworks/sw_instance.py --status, then delete {HUNG}')
-    return session(W/'.sw_instance_pid').sw
+                           f'python Z:\\code\\cad-daddy\\solidworks\\sw_instance.py --status, then delete {HUNG}')
+    return session(W/'.sw_instance_pid', visible=os.environ.get('SW_VISIBLE', '0') != '0').sw
 def finish():
     """End this folder's session (sw_instance.end_session, which has its own deadlines). If it still fails, record the PID."""
-    import sw_instance as SI
     st = W/'.sw_instance_pid'
-    pid = SI._session_pid(str(st)) if st.exists() else None
+    pid = _swi._session_pid(str(st)) if st.exists() else None
     try:
         end_session(st)
     except FileNotFoundError:
