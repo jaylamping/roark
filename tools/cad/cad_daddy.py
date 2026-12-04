@@ -127,6 +127,31 @@ def _verify_pin_sha(root: Path, pin: dict[str, Any], environ: dict[str, str]) ->
         )
 
 
+def _verify_loaded_module(
+    mod: Any,
+    pin: dict[str, Any],
+    environ: dict[str, str],
+    *,
+    expected_root: Path | None = None,
+) -> None:
+    if environ.get("CAD_DADDY_ALLOW_UNPINNED", "").strip() in ("1", "true", "yes"):
+        return
+    mod_file = getattr(mod, "__file__", None)
+    if not mod_file:
+        raise SystemExit(
+            "Loaded solidworks.sw_instance has no __file__; cannot verify against "
+            f"tools/cad/cad_daddy_pin.json ({str(pin['commit'])[:12]}). "
+            "Set CAD_DADDY_ALLOW_UNPINNED=1 to override."
+        )
+    pkg_root = Path(mod_file).resolve().parents[1]
+    if expected_root is not None and pkg_root != expected_root.resolve():
+        raise SystemExit(
+            f"solidworks.sw_instance was already loaded from {pkg_root}, not pinned root {expected_root.resolve()}. "
+            "Restart Python with a clean import path or set CAD_DADDY_ALLOW_UNPINNED=1 to override."
+        )
+    _verify_pin_sha(pkg_root, pin, environ)
+
+
 def import_sw_instance(
     *,
     env: dict[str, str] | None = None,
@@ -144,10 +169,12 @@ def import_sw_instance(
         if added:
             sys.path.append(root_str)
         try:
-            return importlib.import_module("solidworks.sw_instance")
+            mod = importlib.import_module("solidworks.sw_instance")
         finally:
             if added and root_str in sys.path:
                 sys.path.remove(root_str)
+        _verify_loaded_module(mod, pin, environ, expected_root=root)
+        return mod
     try:
         mod = importlib.import_module("solidworks.sw_instance")
     except ModuleNotFoundError as exc:
@@ -159,8 +186,5 @@ def import_sw_instance(
             "  - Set CAD_DADDY_ROOT=/path/to/cad-daddy (or place cad-daddy beside roark), OR\n"
             "  - Install into this Python environment: python -m pip install -e \"/path/to/cad-daddy[windows]\""
         ) from None
-    mod_file = getattr(mod, "__file__", None)
-    if mod_file:
-        pkg_root = Path(mod_file).resolve().parents[1]
-        _verify_pin_sha(pkg_root, pin, environ)
+    _verify_loaded_module(mod, pin, environ)
     return mod

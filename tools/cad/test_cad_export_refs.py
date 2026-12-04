@@ -413,6 +413,18 @@ def test_cad_daddy_pin_loads_enforces_sha_and_rejects_bad_root(
     with pytest.raises(SystemExit, match=pin["commit"][:12]):
         cad_daddy.import_sw_instance(env={"CAD_DADDY_ROOT": str(fake_cd)}, repo_root=tmp_path / "roark")
 
+    # Even if checkout HEAD matches pin, a pre-cached module from another location or missing __file__ must be rejected
+    (fake_cd / ".git" / "HEAD").write_text(pin["commit"] + "\n", encoding="utf-8")
+    wrong_mod = type("Mod", (), {"__file__": str(tmp_path / "other" / "solidworks" / "sw_instance.py")})()
+    monkeypatch.setattr(cad_daddy.importlib, "import_module", lambda _name: wrong_mod)
+    with pytest.raises(SystemExit, match="already loaded from"):
+        cad_daddy.import_sw_instance(env={"CAD_DADDY_ROOT": str(fake_cd)}, repo_root=tmp_path / "roark")
+
+    nofile_mod = type("Mod", (), {"__file__": None})()
+    monkeypatch.setattr(cad_daddy.importlib, "import_module", lambda _name: nofile_mod)
+    with pytest.raises(SystemExit, match="has no __file__"):
+        cad_daddy.import_sw_instance(env={}, repo_root=tmp_path / "roark")
+
     # Missing installed adapter names the pinned commit
     monkeypatch.setattr(
         cad_daddy.importlib,
