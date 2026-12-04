@@ -24,6 +24,7 @@ NAMES = {
     'drum': 'shoulder_roll_drum_left', 'ring': 'shoulder_pitch_flange_ring_left', 'cap': 'shoulder_roll_cap_left',
     'fork_front': 'shoulder_fork_front_left', 'fork_rear': 'shoulder_fork_rear_left', 'fork_cap': 'shoulder_fork_cap_left',
     'hub': 'shoulder_hub_left', 'cover': 'shoulder_pitch_loop_cover_left', 'port_cap': 'shoulder_roll_drum_port_cap_left',
+    'top_port_cap': 'shoulder_roll_drum_top_port_cap_left', 'roll_grommet': 'shoulder_roll_bore_grommet_left',
     'cover_ring': 'shoulder_roll_cover_ring_left',
 }
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
@@ -179,23 +180,101 @@ def build_drum():
             c = pitch_pt(rm, a, sp['x0'])
             s.rpoly(rect_pts(c, u, v, sp['r1'] - sp['r0'], sp['w']), [0, 2.0, 2.0, 0])
     extrude(d, xsk(d, sp['x0'], 'SPOKES', spokes), 'SPOKES', sp['x1'] - sp['x0'], X)
-    # cable trunk inside the bell and the swell: along X over the neck from the mouth at X 100.5, down along -Z at X 140, and a
-    # branch to the RS03 top bay
-    extrude(d, xsk(d, NECK['x0'], 'TRUNK_A', lambda s: s.rpoly(rect_pts((NECK['x0'], TRUNK_AY, 0.0), Z, Y, SHW, SHH), [2, 2, 2, 2])),
-            'TRUNK_A', TRUNK_X + 2.0 - NECK['x0'], X, lo=-1.0)
+    # cable trunk inside the bell and swell: Rev C replaces orthogonal 90 deg boxes with true R23+ 3D Bezier swept tunnels
     tu = np.array(TU) / np.linalg.norm(TU)
     tv = np.array([tu[1], -tu[0], 0.0])
-    zb = TRUNK_B_ZTOP
-    try:     # the drum outline may already hold the whole duct shell: nothing to add
-        extrude(d, zsk(d, zb, 'TRUNK_B', lambda s: s.rpoly(rect_pts((TRUNK_X, TRUNK_Y, zb), tu, tv, SHW, SHH), [2, 2, 2, 2])), 'TRUNK_B', zb - DRUM_Z0, NZ, lo=-1.0)
-    except SystemExit:
-        log('  TRUNK_B: inside the drum outline, nothing added')
-    b0, b1 = (TRUNK_X, TRUNK_Y, -17.0 + SHW / 2), (BRANCH_END[0], BRANCH_END[1], -17.0 + SHW / 2)
-    bn_ = np.cross((0, 0, 1), np.subtract(b1, b0))
-    try:
-        extrude(d, zsk(d, b0[2], 'BRANCH', lambda s: s.rpoly(seg_rect(b0, b1, bn_, SHH, 2 + WALL, 2 + WALL), [2, 2, 2, 2])), 'BRANCH', b0[2] - DRUM_Z0, NZ, lo=-1.0)
-    except SystemExit:
-        log('  BRANCH: inside the drum outline, nothing added')
+    ax_roll = ref_axis(d, plane(d, 'X', RX, 'P_X_RX'), plane(d, 'Y', RY, 'P_Y_RY'), 'ROLL_AXIS')
+    if DRUM_REV == 'C':
+        ax_y = ref_axis(d, d.FeatureByName('Right Plane'), d.FeatureByName('Front Plane'), 'SWEEP_Y_AX')
+        p_ctrl, s_ctrl = EV.trunk_curves()
+
+        def sweep_trunk(ctrl, W, H, tag, cut=False):
+            ts = [0.0, 0.25, 0.50, 0.75, 1.0]
+            pts_c, tans_c = EV.bezier3(*ctrl, ts)
+            secs_t = []
+            for i_, s_val in enumerate(ts):
+                c_ = pts_c[i_].copy()
+                t_ = tans_c[i_]
+                if cut:
+                    if i_ == 0:
+                        c_[0] -= 1.5
+                    elif i_ == len(ts) - 1:
+                        c_[2] -= 1.5
+                else:
+                    if i_ == 0:
+                        c_[0] += 0.2
+                    elif i_ == len(ts) - 1:
+                        c_[2] += 0.2
+                W_s = W + (0.0 if cut else 3.6 * math.sin(math.pi * s_val))
+                ring_pts, nxz = EV.xz_stadium_pts(c_, t_, s_val, W_s, H, n=32, e=3.0, roll_end_deg=45.0)
+                # All 5 planes use plane_axis_angle in [0.5, 89.5] deg for uniform (u, v) loft orientation (zero twist!).
+                ang_ = min(89.5, max(0.5, math.degrees(math.atan2(-nxz[2], nxz[0]))))
+                ar_ = math.radians(ang_)
+                nxz_pl = np.array([math.cos(ar_), 0.0, -math.sin(ar_)])
+                wdir_ = (math.sin(ar_), 0.0, math.cos(ar_))
+                pl_a, _ = plane_axis_angle(d, ax_y, d.FeatureByName('Right Plane'), ang_, wdir_, f'PA_{tag}_{i_}')
+                off_ = float(np.dot(c_, nxz_pl))
+                pl_ = plane_offset_from(d, pl_a, abs(off_), tuple(nxz_pl if off_ >= 0 else -nxz_pl), f'PL_{tag}_{i_}')
+                with Sk(d, pl_, f'SK_{tag}_{i_}') as sk_:
+                    sk_.spline(ring_pts)
+                secs_t.append(sk_.feat)
+            if not cut:
+                loft(d, secs_t, tag)
+            else:
+                v0_ = vol(d)
+                d.ClearSelection2(True)
+                for skf in secs_t:
+                    skf.Select2(True, 1)
+                f_ = d.FeatureManager.InsertCutBlend(False, True, False, 1.0, 0, 0, False, 0, 0, 0, True, True)
+                d.ForceRebuild3(False)
+                if f_ is None or v0_ - vol(d) < 50.0:
+                    # Fallback: build unmerged tool loft (proven 100% reliable on rotating planes) + Boolean subtract (15902)
+                    b_before = {b.Name for b in (d.GetBodies2(0, True) or [])}
+                    d.ClearSelection2(True)
+                    for skf in secs_t:
+                        skf.Select2(True, 1)
+                    ft_ = d.FeatureManager.InsertProtrusionBlend2(False, True, False, 1.0, 0, 0, 1.0, 1.0, True, True, False, 0, 0, 0, False, False, False, 0)
+                    d.ForceRebuild3(False)
+                    if ft_ is None:
+                        raise SystemExit(f'{tag} tool loft failed')
+                    ft_.Name = tag + '_TOOL'
+                    b_all = list(d.GetBodies2(0, True) or [])
+                    tools_ = [b for b in b_all if b.Name not in b_before]
+                    mains_ = [b for b in b_all if b.Name in b_before]
+                    if not tools_ or not mains_:
+                        raise SystemExit(f'{tag} combine bodies missing: mains={len(mains_)} tools={len(tools_)}')
+                    main_b = max(mains_, key=lambda b: b.GetMassProperties(0)[3])
+                    d.ClearSelection2(True)
+                    sd1 = d.SelectionManager.CreateSelectData
+                    sd1.Mark = 1
+                    main_b.Select2(True, sd1)
+                    for tb in tools_:
+                        sd2 = d.SelectionManager.CreateSelectData
+                        sd2.Mark = 2
+                        tb.Select2(True, sd2)
+                    f_ = d.FeatureManager.InsertCombineFeature(15902, NUL, NUL)
+                    d.ForceRebuild3(False)
+                    if f_ is None or v0_ - vol(d) < 50.0:
+                        raise SystemExit(f'{tag} swept boolean subtract failed (dv={v0_ - vol(d):.1f})')
+                f_.Name = tag
+                log(f'  {tag}: cut {v0_ - vol(d):.0f} mm3')
+
+        sweep_trunk(p_ctrl, PW + 2 * WALL, PH + 2 * WALL, 'TRUNK_P_SHELL', cut=False)
+        sweep_trunk(s_ctrl, SW + 2 * WALL, SH + 2 * WALL, 'TRUNK_S_SHELL', cut=False)
+    else:
+        extrude(d, xsk(d, NECK['x0'], 'TRUNK_A', lambda s: s.rpoly(rect_pts((NECK['x0'], TRUNK_AY, 0.0), Z, Y, SHW, SHH), [2, 2, 2, 2])),
+                'TRUNK_A', TRUNK_X + 2.0 - NECK['x0'], X, lo=-1.0)
+        zb = TRUNK_B_ZTOP
+        try:
+            extrude(d, zsk(d, zb, 'TRUNK_B', lambda s: s.rpoly(rect_pts((TRUNK_X, TRUNK_Y, zb), tu, tv, SHW, SHH), [2, 2, 2, 2])), 'TRUNK_B', zb - DRUM_Z0, NZ, lo=-1.0)
+        except SystemExit:
+            log('  TRUNK_B: inside the drum outline, nothing added')
+        b0, b1 = (TRUNK_X, TRUNK_Y, -17.0 + SHW / 2), (BRANCH_END[0], BRANCH_END[1], -17.0 + SHW / 2)
+        bn_ = np.cross((0, 0, 1), np.subtract(b1, b0))
+        try:
+            extrude(d, zsk(d, b0[2], 'BRANCH', lambda s: s.rpoly(seg_rect(b0, b1, bn_, SHH, 2 + WALL, 2 + WALL), [2, 2, 2, 2])), 'BRANCH', b0[2] - DRUM_Z0, NZ, lo=-1.0)
+        except SystemExit:
+            log('  BRANCH: inside the drum outline, nothing added')
     # SMOOTH: hollow the swell from the rear (opens into the cap's interior), leaving 2.4 mm skin and the duct walls
     from shapely.geometry import Polygon, Point
     from shapely.ops import unary_union
@@ -213,7 +292,7 @@ def build_drum():
     extrude(d, zsk(d, DRUM_Z0, 'LUG_SLOTS', lambda s: [s.poly(radial_rect((RX, RY), 44.0, SLOT_R, th, 2 * SLOT_HALF, DRUM_Z0)) for th in LUG_ANGLES]),
             'LUG_SLOTS', LIP_Z0 - DRUM_Z0, Z, cut=True)
     extrude(d, zsk(d, LIP_Z0, 'LIP_HOLES', lambda s: [s.circle(rpt(LIP_PCD_R, a, LIP_Z0), 2.25) for a in LUG_ANGLES]), 'LIP_HOLES', 20, Z, cut=True)
-    extrude(d, zsk(d, LIP_Z1 - 4.2, 'LIP_CB', lambda s: [s.circle(rpt(LIP_PCD_R, a, LIP_Z1 - 4.2), 4.8) for a in LUG_ANGLES]), 'LIP_CB', 10, Z, cut=True)
+    extrude(d, zsk(d, LIP_Z1 - LIP_CB_D, 'LIP_CB', lambda s: [s.circle(rpt(LIP_PCD_R, a, LIP_Z1 - LIP_CB_D), LIP_CB_R) for a in LUG_ANGLES]), 'LIP_CB', 10, Z, cut=True)
     if DRUM_B['driver_holes']:
         # six driver holes over the pad screws instead of the dia 42 bore through the drum's inboard wall (the wall between
         # bell and drum stays whole between them); the centre bore through the pad as before
@@ -223,6 +302,9 @@ def build_drum():
     else:
         pitch_rev(d, 'PAD_BORE', [(0, 95.0), (10.75, 95.0), (10.75, PAD_X[1]), (21.0, PAD_X[1]), (21.0, 131.0), (0, 131.0)], cut=True)
     extrude(d, xsk(d, 96.0, 'PAD_HOLES', lambda s: [s.circle(pitch_pt(15.2, a, 96.0), 2.25) for a in PAD_HOLES]), 'PAD_HOLES', 14, X, cut=True)
+    if DRUM_REV == 'C':
+        # 3 x Ø4 blind locating pin holes midway between PAD_HOLES (official RS03 7.0 mm blind): 7.5 mm deep (X 97..104.5 -> 4.2 mm solid backing)
+        extrude(d, xsk(d, 96.0, 'PAD_PINS', lambda s: [s.circle(pitch_pt(15.2, a, 96.0), 1.9) for a in PAD_PIN_ANGLES]), 'PAD_PINS', 8.5, X, cut=True)
     if CAPFIX:
         # locating collars round the cap screw pilots, standing 2.5 mm proud of the rear face into sockets in the cap
         cf = CAP_FIX
@@ -236,32 +318,69 @@ def build_drum():
     extrude(d, xsk(d, sp['x1'], 'RING_INSERTS', lambda s: [s.circle(pitch_pt(sp['screw_r'], sp['a0'] + 72 * k, sp['x1']), 2.0) for k in range(5)]),
             'RING_INSERTS', sp['insert_depth'], NX, cut=True)
     # trunk channels
-    def tch_a(s):
-        s.rpoly(rect_pts((NECK['x0'] - 1, TRUNK_AY, P_OFF), Z, Y, PW, PH), [1, 1, 1, 1])
-        s.rpoly(rect_pts((NECK['x0'] - 1, TRUNK_AY, S_OFF), Z, Y, SW, SH), [1, 1, 1, 1])
-    extrude(d, xsk(d, NECK['x0'] - 1, 'TRUNK_A_CH', tch_a), 'TRUNK_A_CH', TRUNK_X + 1.0 - NECK['x0'] + 1, X, cut=True)
+    if DRUM_REV == 'C':
+        # True 3D Bezier swept smooth oval conduits (R_min >= 23.6 mm, 16x8.0 power + 10x6.5 signal, >= 2.1 mm solid PETG divider everywhere)
+        sweep_trunk(p_ctrl, PW, PH, 'TRUNK_P_CH', cut=True)
+        sweep_trunk(s_ctrl, SW, SH, 'TRUNK_S_CH', cut=True)
 
-    def tch_b(s):
-        c = np.array([TRUNK_X, TRUNK_Y, TRUNK_B_ZTOP - WALL])
-        s.rpoly(rect_pts(c + tu * P_OFF, tu, tv, PW, PH), [1, 1, 1, 1])
-        s.rpoly(rect_pts(c + tu * S_OFF, tu, tv, SW, SH), [1, 1, 1, 1])
-    extrude(d, zsk(d, TRUNK_B_ZTOP - WALL, 'TRUNK_B_CH', tch_b), 'TRUNK_B_CH', TRUNK_B_ZTOP - WALL - DRUM_Z0 + 1, NZ, cut=True)
-    # junctions trunk A -> trunk B, each channel into its own (hull of the two channel ends, over the channel's Z band)
-    from shapely.geometry import Polygon as _P, MultiPoint as _MP
-    ax_ = TRUNK_X + 1.0
-    for nm_, off_, w_, h_ in (('JUNCTION_P', P_OFF, PW, PH), ('JUNCTION_S', S_OFF, SW, SH)):
-        a_pts = [(ax_ - 3.0, TRUNK_AY - h_ / 2), (ax_, TRUNK_AY - h_ / 2), (ax_, TRUNK_AY + h_ / 2), (ax_ - 3.0, TRUNK_AY + h_ / 2)]
-        bc = np.array([TRUNK_X, TRUNK_Y]) + tu[:2] * off_
-        b_pts = [tuple(p_[:2]) for p_ in rect_pts((bc[0], bc[1], 0), tu, tv, w_, h_)]
-        hv_ = list(_MP(a_pts + b_pts).convex_hull.exterior.coords)[:-1]
-        z0_, z1_ = off_ - w_ / 2, off_ + w_ / 2
-        extrude(d, zsk(d, z1_, nm_, lambda s, hv_=hv_, z1_=z1_: s.poly([(x, y, z1_) for x, y in hv_])), nm_, w_, NZ, cut=True)
-    bn = np.cross((0, 0, 1), np.subtract(b1, b0))
-    zp, zs = -17.0 + P_OFF + PW / 2, -17.0 + S_OFF + SW / 2
-    extrude(d, zsk(d, zp, 'BRANCH_P', lambda s: s.rpoly(seg_rect((b0[0], b0[1], zp), (b1[0], b1[1], zp), bn, PH, 2, 6), [1, 1, 1, 1])),
-            'BRANCH_P', PW, NZ, cut=True)
-    extrude(d, zsk(d, zs, 'BRANCH_S', lambda s: s.rpoly(seg_rect((b0[0], b0[1], zs), (b1[0], b1[1], zs), bn, SH, 2, 6), [1, 1, 1, 1])),
-            'BRANCH_S', SW, NZ, cut=True)
+        # True circular-arc revolved branches around ROLL_AXIS (R52.5 mm curve, uniform 2.0 mm bore wall, zero chord spikes!)
+        def arc_branch(nm_, r0_, r1_, z0_, z1_, a0_deg, sweep_deg):
+            t0_ = math.radians(a0_deg)
+            u0_ = np.array([math.cos(t0_), math.sin(t0_), 0.0])
+            pl_b, _ = plane_axis_angle(d, ax_roll, d.FeatureByName('Top Plane'), a0_deg % 180, u0_, f'P_{nm_}')
+            with Sk(d, pl_b, nm_) as s_:
+                q_ = lambda r_, z_: (RX + u0_[0] * r_, RY + u0_[1] * r_, z_)
+                s_.rpoly([q_(r0_, z0_), q_(r1_, z0_), q_(r1_, z1_), q_(r0_, z1_)], [1.5, 1.5, 1.5, 1.5])
+                s_.cline((RX, RY, -80.0), (RX, RY, 40.0))
+            want_ = math.radians(a0_deg + sweep_deg / 2)
+            for rev in (False, True):
+                v0_, m0_ = vol_com(d)
+                d.ClearSelection2(True)
+                s_.feat.Select2(False, 0)
+                f_ = d.FeatureManager.FeatureRevolve2(True, True, False, True, rev, False, 0, 0, math.radians(sweep_deg), 0, False, False, 0, 0, 0, 0, 0, True, False, True)
+                d.ForceRebuild3(False)
+                v1_, m1_ = vol_com(d)
+                if f_ is not None and v0_ - v1_ > 10.0:
+                    cen_ = (m0_ - m1_) / (v0_ - v1_)
+                    ang_ = math.atan2(cen_[1] - RY, cen_[0] - RX)
+                    if abs(((ang_ - want_ + math.pi) % (2 * math.pi)) - math.pi) < 0.35:
+                        f_.Name = nm_
+                        log(f'  {nm_}: cut {v0_ - v1_:.0f} mm3 centred at {math.degrees(ang_):.1f} deg (rev={rev})')
+                        return f_
+                if f_ is not None:
+                    d.EditUndo2(1)
+                    d.ForceRebuild3(False)
+            raise SystemExit(f'{nm_} arc branch failed')
+
+        arc_branch('BRANCH_P', 50.0, 55.4, DRUM_Z0 - 0.5, -16.5, 102.0, 42.0)
+        arc_branch('BRANCH_S', 50.0, 55.0, -14.5, -8.5, 102.0, 36.0)
+    else:
+        def tch_a(s):
+            s.rpoly(rect_pts((NECK['x0'] - 1, TRUNK_AY, P_OFF), Z, Y, PW, PH), [1, 1, 1, 1])
+            s.rpoly(rect_pts((NECK['x0'] - 1, TRUNK_AY, S_OFF), Z, Y, SW, SH), [1, 1, 1, 1])
+        extrude(d, xsk(d, NECK['x0'] - 1, 'TRUNK_A_CH', tch_a), 'TRUNK_A_CH', TRUNK_X + 1.0 - NECK['x0'] + 1, X, cut=True)
+
+        def tch_b(s):
+            c = np.array([TRUNK_X, TRUNK_Y, TRUNK_B_ZTOP - WALL])
+            s.rpoly(rect_pts(c + tu * P_OFF, tu, tv, PW, PH), [1, 1, 1, 1])
+            s.rpoly(rect_pts(c + tu * S_OFF, tu, tv, SW, SH), [1, 1, 1, 1])
+        extrude(d, zsk(d, TRUNK_B_ZTOP - WALL, 'TRUNK_B_CH', tch_b), 'TRUNK_B_CH', TRUNK_B_ZTOP - WALL - DRUM_Z0 + 1, NZ, cut=True)
+        from shapely.geometry import Polygon as _P, MultiPoint as _MP
+        ax_ = TRUNK_X + 1.0
+        for nm_, off_, w_, h_ in (('JUNCTION_P', P_OFF, PW, PH), ('JUNCTION_S', S_OFF, SW, SH)):
+            a_pts = [(ax_ - 3.0, TRUNK_AY - h_ / 2), (ax_, TRUNK_AY - h_ / 2), (ax_, TRUNK_AY + h_ / 2), (ax_ - 3.0, TRUNK_AY + h_ / 2)]
+            bc = np.array([TRUNK_X, TRUNK_Y]) + tu[:2] * off_
+            b_pts = [tuple(p_[:2]) for p_ in rect_pts((bc[0], bc[1], 0), tu, tv, w_, h_)]
+            hv_ = list(_MP(a_pts + b_pts).convex_hull.exterior.coords)[:-1]
+            z0_, z1_ = off_ - w_ / 2, off_ + w_ / 2
+            extrude(d, zsk(d, z1_, nm_, lambda s, hv_=hv_, z1_=z1_: s.poly([(x, y, z1_) for x, y in hv_])), nm_, w_, NZ, cut=True)
+        bn = np.cross((0, 0, 1), np.subtract(b1, b0))
+        zp, dp_b = -17.0 + P_OFF + PW / 2, PW
+        zs, ds_b = -17.0 + S_OFF + SW / 2, SW
+        extrude(d, zsk(d, zp, 'BRANCH_P', lambda s: s.rpoly(seg_rect((b0[0], b0[1], zp), (b1[0], b1[1], zp), bn, PH, 2, 6), [1, 1, 1, 1])),
+                'BRANCH_P', dp_b, NZ, cut=True)
+        extrude(d, zsk(d, zs, 'BRANCH_S', lambda s: s.rpoly(seg_rect((b0[0], b0[1], zs), (b1[0], b1[1], zs), bn, SH, 2, 6), [1, 1, 1, 1])),
+                'BRANCH_S', ds_b, NZ, cut=True)
     # pockets between the lug ribs, under the skin (rib half-width 8 at r 53)
     # pockets under the crowned skin: r 54 at the ends, r 55 over the middle band where the crown is r 57
     for nm, z0_, z1_, ro_ in ((('POCKETS', POCKET_Z[0], POCKET_Z[1], SKIN_RI), ('POCKETS_MID', -13.0, 13.0, SKIN_RI + 1.0)) if not SHAPE_A else
@@ -286,6 +405,12 @@ def build_drum():
         for sg_, nm_ in ((1.0, 'WIN_ROUND_A'), (-1.0, 'WIN_ROUND_B')):      # found afresh each time: a rebuild drops the edge objects
             wr_ = edges_where(d, lambda p: abs(p[2] - tw['z1']) < 0.05 and abs(p[0] - (RX + sg_ * tw['x'])) < 0.2 and 472.5 < p[1] < 478.0)
             fillet(d, wr_, [DRUM_B['win_round'], DRUM_B['win_round'] * 0.5], nm_)
+    if TOP_PORT:
+        # Rev C service hatch (F-11/I-6): rounded opening through top skin right over the roll RS03 connector bay, leaving a 3 mm rear hoop at DRUM_Z0
+        tp = TOP_PORT
+        zc_p = (tp['z0'] + tp['z1']) / 2
+        extrude(d, ysk(d, RY + 45.0, 'TOP_PORT', lambda s: s.rpoly(rect_pts((RX, RY + 45.0, zc_p), X, Z, 2 * tp['x'], tp['z1'] - tp['z0']), [tp['r']] * 4)),
+                'TOP_PORT', 30.0, Y, cut=True)
     if DRUM_B['ledge_round']:
         # the inside corner where the bore (r 48) meets the lip's rear face, on the arcs between the lug slots (the RS03's
         # body is r 46.5 there, and its lugs seat on the lip inside the slots, which are not touched)
@@ -311,7 +436,7 @@ def build_drum():
         log('  RELIEF_ROUND edges', len(top))
         fillet(d, top, [DRUM_B['relief_round'] - 0.05, DRUM_B['relief_round'] * 0.7], 'RELIEF_ROUND')
     # four windows in the drum wall between the ribs
-    ax = ref_axis(d, plane(d, 'X', RX, 'P_X_RX'), plane(d, 'Y', RY, 'P_Y_RY'), 'ROLL_AXIS')
+    ax = ax_roll
     for k, th in enumerate(WIN_ANGLES):
         tdir = (math.cos(math.radians(th + 90)), math.sin(math.radians(th + 90)), 0)
         pl, _ = plane_axis_angle(d, ax, d.FeatureByName('Top Plane'), (th + 90) % 180, tdir, f'P_WIN{k}')
@@ -326,18 +451,9 @@ def build_drum():
 # ======================================================================================================= drum port cap
 def build_port_cap():
     """Press-in cap that closes the drum's driver port (pitch pad screws) flush with the skin. Outer face = the drum skin
-    (sampled from the built drum along the slot's long edges), 13.9 wide in the 14 slot, inner face r 54, and a 0.8 mm hook
+    (sampled from DRUM_CROWN directly or ray-traced from drum.stl), 13.9 wide in the 14 slot, inner face r 54, and a 0.8 mm hook
     at each end that snaps under the skin into the pocket (r 51.5-54 there)."""
-    import trimesh
-    m_ = trimesh.load(STL / 'drum.stl')
-    ray = trimesh.ray.ray_triangle.RayMeshIntersector(m_)
-    prof = []
-    for z in np.arange(-20.0, 24.01, 1.0):
-        rr = []
-        for dy in (-7.6, 7.6):
-            loc, _, _ = ray.intersects_location([[RX + 100, RY + dy, z]], [[-1.0, 0, 0]])
-            rr.append(float(np.hypot(loc[:, 0].max() - RX, dy)))
-        prof.append((float(np.mean(rr)), float(z)))
+    prof = [(float(np.interp(z, [q[0] for q in DRUM_CROWN], [q[1] for q in DRUM_CROWN])), float(z)) for z in np.arange(-20.0, 24.01, 1.0)]
     d = new_part(OUT / f"{NAMES['port_cap']}.SLDPRT")
     extrude(d, xsk(d, RX + 45.0, 'CAP_SLOT', lambda s: s.slot((RX + 45.0, RY, -11.0), (RX + 45.0, RY, 15.0), 13.9)), 'CAP_SLOT', 20.0, X)
     roll_rev(d, 'SKIN_TRIM', prof + [(80.0, prof[-1][1]), (80.0, prof[0][1])], cut=True)
@@ -346,6 +462,39 @@ def build_port_cap():
     # end hooks: under the skin past the slot ends (slot ends Z -18 / +22, pocket Z -19 to 25.3)
     extrude(d, xsk(d, RX + ri_ - 0.8, 'HOOKS', lambda s: [s.rpoly(rect_pts((RX + ri_ - 0.8, RY, zc), Y, Z, 8.0, 2.4), [0.6] * 4) for zc in (-17.4, 21.4)]), 'HOOKS', 0.8, X)
     return finish_part(d, 'port_cap', dict(Note='press-in cap for the drum driver port, flush with the skin'))
+
+
+def build_roll_grommet():
+    """Snap-in 95A TPU double-bellmouth liner sleeve for Rear Cap Ø25 roll bore (ID Ø21.4, OD Ø25.2, R1.8 rubber flares both ends).
+    Seats strictly inside the cylindrical stub bore below the SPOKE_P radial wire floor (Z=-36.5 to BRG_Z[1]=-47.3) so it never
+    blocks the 8.0 mm radial channels and prints flat with 45 deg lead-in and zero supports."""
+    d = new_part(OUT / f"{NAMES['roll_grommet']}.SLDPRT")
+    r_in, r_od, r_fl = 10.7, STUB_BORE + 0.1, STUB_BORE + 2.2
+    z_floor = DRUM_Z0 - PH            # -36.5: SPOKE_P channel floor
+    z0, z1 = BRG_Z[1] - 1.2, z_floor + 1.0
+    roll_rev(d, 'GROMMET', [(r_in, z0), (r_fl, z0), (r_fl, BRG_Z[1]), (r_od, BRG_Z[1] + 1.8),
+                            (r_od, z_floor - 1.8), (r_fl, z_floor), (r_fl, z1), (r_in, z1)],
+             [1.2, 0.3, 0.3, 0.4, 0.4, 0.3, 0.3, 1.2])
+    return finish_part(d, 'roll_grommet', dict(Material='TPU 95A', Note='Snap-in 95A TPU double-bellmouth liner for Rear Cap roll cable bore'))
+
+
+def build_top_port_cap():
+    """Flush press-in service hatch closing the Drum Rev C top RS03 connector port (F-11/I-6)."""
+    if not TOP_PORT:
+        return 0.0
+    tp = TOP_PORT
+    zc_p = (tp['z0'] + tp['z1']) / 2
+    d = new_part(OUT / f"{NAMES['top_port_cap']}.SLDPRT")
+    # Build curved plug matching the drum crown over Z in [z0, z1] with 0.12 mm perimeter clearance
+    extrude(d, ysk(d, RY + 52.0, 'CAP_PLUG', lambda s: s.rpoly(rect_pts((RX, RY + 52.0, zc_p), X, Z, 2 * tp['x'] - 0.24, (tp['z1'] - tp['z0']) - 0.24), [tp['r'] - 0.12] * 4)),
+            'CAP_PLUG', 8.0, Y)
+    # Trim outer face to DRUM_CROWN profile, inner face to r 54.0 (2.1..3.0 mm cap wall), and add snap hooks under Z0/Z1 rims
+    prof = [(r_, z_) for z_, r_ in DRUM_CROWN if z_ <= 0.0]
+    roll_rev(d, 'SKIN_TRIM', prof + [(80.0, prof[-1][1]), (80.0, prof[0][1])], cut=True)
+    roll_rev(d, 'INNER', [(0.0, -32.0), (54.0, -32.0), (54.0, 0.0), (0.0, 0.0)], cut=True)
+    extrude(d, ysk(d, RY + 53.2, 'HOOKS', lambda s: [s.rpoly(rect_pts((RX, RY + 53.2, zc), X, Z, 10.0, 2.0), [0.5] * 4) for zc in (tp['z0'] - 0.4, tp['z1'] + 0.4)]),
+            'HOOKS', 0.8, Y)
+    return finish_part(d, 'top_port_cap', dict(Note='flush press-in top connector service hatch for Drum Rev C'))
 
 
 def hub_d2(d, gplane):
@@ -561,10 +710,25 @@ def build_ring():
                   [0.5, 0.9, RIM_B['roll'], RIM_B['blend'], RIM_B['blend'], 0.5])
     else:
         pitch_rev(d, 'RING', [(rg['ri'], rg['x0']), (rg['ro'], rg['x0']), (rg['ro'], rg['x1']), (rg['ri'], rg['x1'])], [0.5, 0.9, 0.9, 0.5])
-    extrude(d, xsk(d, rg['x0'] - 1, 'TRUNK_HOLE', lambda s: s.rpoly(rect_pts((rg['x0'] - 1, TRUNK_AY, 0.0), Z, Y, SHW + 1.0, SHH + 1.0), [2.5] * 4)),
-            'TRUNK_HOLE', 5, X, cut=True)
+    if DRUM_REV == 'C':
+        # Clears Happy Curves swept P_SHELL/S_SHELL at X=104.5..106.7 by >= 0.9 mm (still >= 6.3 mm clear of +-36 deg M3 ring screws)
+        extrude(d, xsk(d, rg['x0'] - 1, 'TRUNK_HOLE', lambda s: s.rpoly(rect_pts((rg['x0'] - 1, 468.5, -1.2), Z, Y, 39.0, 17.6), [3.0] * 4)),
+                'TRUNK_HOLE', 5, X, cut=True)
+    else:
+        extrude(d, xsk(d, rg['x0'] - 1, 'TRUNK_HOLE', lambda s: s.rpoly(rect_pts((rg['x0'] - 1, TRUNK_AY, 0.0), Z, Y, SHW + 1.0, SHH + 1.0), [2.5] * 4)),
+                'TRUNK_HOLE', 5, X, cut=True)
     extrude(d, xsk(d, rg['x0'] - 1, 'SCREWS', lambda s: [s.circle(pitch_pt(SPOKES['screw_r'], SPOKES['a0'] + 72 * k, rg['x0'] - 1), 1.7) for k in range(5)]),
             'SCREWS', 5, X, cut=True)
+    if DRUM_REV == 'C':
+        # 90 deg flush countersinks for 5 x M3x6 ISO 10642 CSK screws (head Ø6.0 -> Ø6.2 at X=x1, 1.4 mm deep -> 0.2 mm recessed, >= 1.85 mm clear to fork at -11 deg roll)
+        for k in range(5):
+            a_ = SPOKES['a0'] + 72.0 * k
+            _, cy_, cz_ = pitch_pt(SPOKES['screw_r'], a_, rg['x1'])
+            with Sk(d, plane(d, 'Z', cz_, f'P_CSK{k}'), f'SCREW_CSK{k}') as s_:
+                s_.poly([(rg['x1'] + 0.2, cy_ + 1.6, cz_), (rg['x1'] + 0.2, cy_ + 3.3, cz_), (rg['x1'], cy_ + 3.1, cz_),
+                         (rg['x1'] - 1.4, cy_ + 1.7, cz_), (rg['x1'] - 1.4, cy_ + 1.6, cz_)])
+                s_.cline((rg['x0'] - 2.0, cy_, cz_), (rg['x1'] + 2.0, cy_, cz_))
+            revolve(d, s_.feat, f'SCREW_CSK{k}', cut=True, lo=0.05)
     return finish_part(d, 'ring')
 
 
@@ -590,9 +754,11 @@ def stop_lug(d, ax, key, phi_deg, lug_side):
 def build_cap():
     import envelope as EV
     d = new_part(OUT / f"{NAMES['cap']}.SLDPRT")
-    # SMOOTH: the outline continues the drum's rear section exactly, with a small round onto the flat rear face (arm caps)
+    # SMOOTH: the outline continues the drum's rear section exactly, with a crisp 2.0 mm Concept B stepped bevel onto the flat rear face
+    _cap_k = 0.974 if DRUM_REV == 'C' else 0.985
+    _cap_b = 2.0 if DRUM_REV == 'C' else 1.3
     secs = [zsk(d, z_, f'CAP_S{i}', lambda s, z_=z_, k_=k_: s.spline([(x, y, z_) for x, y in EV.drum_section(DRUM_Z0, k_)]))
-            for i, (z_, k_) in enumerate([(DRUM_Z0, 1.0), (CAP_Z1 + 1.3, 1.0), (CAP_Z1, 0.985)])]
+            for i, (z_, k_) in enumerate([(DRUM_Z0, 1.0), (CAP_Z1 + _cap_b, 1.0), (CAP_Z1, _cap_k)])]
     loft(d, secs, 'CAP_BODY')
     roll_rev(d, 'CAVITY', [(BOSS_R, DRUM_Z0 - 1), (CAP_RIM_R - RIM_T, DRUM_Z0 - 1), (CAP_RIM_R - RIM_T, CAP_Z1 + CAP_T), (BOSS_R, CAP_Z1 + CAP_T)],
              [0, 0, 1.5, 1.5], cut=True)
@@ -604,8 +770,9 @@ def build_cap():
     cu = np.array([-dvec[1], dvec[0], 0.0])
     p0, p1 = (TRUNK_X, TRUNK_Y, DRUM_Z0), (RX, RY, DRUM_Z0)
     extrude(d, zsk(d, DRUM_Z0, 'SPOKE', lambda s: s.rpoly(seg_rect(p0, p1, cu, SHW, 2.0, 5.5), [3, 0, 0, 3])), 'SPOKE', DRUM_Z0 - CAP_Z1, NZ, lo=-1.0)
-    # screw bosses inside the cavity
-    extrude(d, zsk(d, DRUM_Z0, 'SCREW_BOSSES', lambda s: [s.circle(rpt(CAP_BOSS_R, a, DRUM_Z0), 5.0) for a in CAP_SCREW_ANGLES]), 'SCREW_BOSSES',
+    # screw bosses inside the cavity (Rev C: r=4.6 at CAP_BOSS_R=49.6 -> 54.2 mm max, 100% flush inside r 55.6 skin)
+    _boss_r = 4.6 if DRUM_REV == 'C' else 5.0
+    extrude(d, zsk(d, DRUM_Z0, 'SCREW_BOSSES', lambda s: [s.circle(rpt(CAP_BOSS_R, a, DRUM_Z0), _boss_r) for a in CAP_SCREW_ANGLES]), 'SCREW_BOSSES',
             DRUM_Z0 - CAP_Z1, NZ, lo=-1.0)
     if CAPFIX:
         # sockets for the drum's locating collars, in the front face of each screw boss
@@ -623,20 +790,36 @@ def build_cap():
     extrude(d, zsk(d, DRUM_Z0 - 1.0, 'STOP_RING', lambda s: sector(s, lambda r, a: rpt(r, a, DRUM_Z0 - 1.0), ss['ring_r'][0], ss['ring_r'][1], a_lo, a_hi, 2.0)),
             'STOP_RING', (DRUM_Z0 - 1.0) - (CAP_Z1 + 0.5), NZ, lo=-1.0)
     # ---- cuts
-    roll_rev(d, 'BORE', [(0, DRUM_Z0 + 1), (STUB_BORE, DRUM_Z0 + 1), (STUB_BORE, BRG_Z[1] - 1), (0, BRG_Z[1] - 1)], cut=True)
+    if DRUM_REV == 'C':
+        # OTS Amazon 25 mm silicone grommet seat (Ø25.0 mm x 2.5 mm collar at rear exit, 45 deg zero-support flare to Ø32.0 mm
+        # inner chamber -> 4.0 mm solid wall under 6808 inner race, accepts 25 mm / 20 mm ID / 3 mm groove / Ø30 OD grommet,
+        # and smooth flared transition even without grommet).
+        roll_rev(d, 'BORE', [(0, DRUM_Z0 + 1), (16.0, DRUM_Z0 + 1), (16.0, BRG_Z[1] + 6.0),
+                             (STUB_BORE, BRG_Z[1] + 2.5), (STUB_BORE, BRG_Z[1] + 0.5),
+                             (STUB_BORE + 0.5, BRG_Z[1]), (STUB_BORE + 0.5, BRG_Z[1] - 1), (0, BRG_Z[1] - 1)],
+                 [0, 0, 1.5, 1.0, 0.4, 0, 0, 0], cut=True)
+    else:
+        roll_rev(d, 'BORE', [(0, DRUM_Z0 + 1), (STUB_BORE, DRUM_Z0 + 1), (STUB_BORE, BRG_Z[1] - 1), (0, BRG_Z[1] - 1)], cut=True)
     extrude(d, zsk(d, CAP_Z1 - 1, 'SCREW_HOLES', lambda s: [s.circle(rpt(CAP_SCREW_R, a, CAP_Z1 - 1), CAP_HOLE_R) for a in CAP_SCREW_ANGLES]),
             'SCREW_HOLES', 14, Z, cut=True)
     extrude(d, zsk(d, CAP_Z1 - 1, 'SCREW_POCKETS', lambda s: [s.circle(rpt(CAP_SCREW_R, a, CAP_Z1 - 1), CAP_POCKET_R) for a in CAP_SCREW_ANGLES]),
             'SCREW_POCKETS', 3.5, Z, cut=True)
-    zt = CAPZ + PH / 2
-    extrude(d, zsk(d, zt, 'SPOKE_P', lambda s: s.rpoly(seg_rect((TRUNK_X, TRUNK_Y, zt), (RX, RY, zt), cu, PW, 2, 4, P_OFF), [1] * 4)), 'SPOKE_P', PH, NZ, cut=True)
-    zt = CAPZ + SH / 2
-    extrude(d, zsk(d, zt, 'SPOKE_S', lambda s: s.rpoly(seg_rect((TRUNK_X, TRUNK_Y, zt), (RX, RY, zt), cu, SW, 2, 4, S_OFF), [1] * 4)), 'SPOKE_S', SH, NZ, cut=True)
-    tu = np.array(TU) / np.linalg.norm(TU)
-    tv = np.array([tu[1], -tu[0], 0.0])
-    c = np.array([TRUNK_X, TRUNK_Y, DRUM_Z0])
-    extrude(d, zsk(d, DRUM_Z0, 'INLET_P', lambda s: s.rpoly(rect_pts(c + tu * P_OFF, tu, tv, PW, PH), [1] * 4)), 'INLET_P', DRUM_Z0 - (CAPZ - PH / 2), NZ, cut=True)
-    extrude(d, zsk(d, DRUM_Z0, 'INLET_S', lambda s: s.rpoly(rect_pts(c + tu * S_OFF, tu, tv, SW, SH), [1] * 4)), 'INLET_S', DRUM_Z0 - (CAPZ - SH / 2), NZ, cut=True)
+    if DRUM_REV == 'C':
+        # Open-front 16x8.0 power & 10x6.5 signal channels (2.8 mm solid rear plate); BORE funnel above already clears divider 3.5 mm back from bore
+        extrude(d, zsk(d, DRUM_Z0 + 0.5, 'SPOKE_P', lambda s: s.rpoly(seg_rect((TRUNK_X, TRUNK_Y, DRUM_Z0 + 0.5), (RX, RY, DRUM_Z0 + 0.5), cu, PW, 2, 4, P_OFF), [2] * 4)),
+                'SPOKE_P', PH + 0.5, NZ, cut=True)
+        extrude(d, zsk(d, DRUM_Z0 + 0.5, 'SPOKE_S', lambda s: s.rpoly(seg_rect((TRUNK_X, TRUNK_Y, DRUM_Z0 + 0.5), (RX, RY, DRUM_Z0 + 0.5), cu, SW, 2, 4, S_OFF), [2] * 4)),
+                'SPOKE_S', SH + 0.5, NZ, cut=True)
+    else:
+        zt = CAPZ + PH / 2
+        extrude(d, zsk(d, zt, 'SPOKE_P', lambda s: s.rpoly(seg_rect((TRUNK_X, TRUNK_Y, zt), (RX, RY, zt), cu, PW, 2, 4, P_OFF), [1] * 4)), 'SPOKE_P', PH, NZ, cut=True)
+        zt = CAPZ + SH / 2
+        extrude(d, zsk(d, zt, 'SPOKE_S', lambda s: s.rpoly(seg_rect((TRUNK_X, TRUNK_Y, zt), (RX, RY, zt), cu, SW, 2, 4, S_OFF), [1] * 4)), 'SPOKE_S', SH, NZ, cut=True)
+        tu = np.array(TU) / np.linalg.norm(TU)
+        tv = np.array([tu[1], -tu[0], 0.0])
+        c = np.array([TRUNK_X, TRUNK_Y, DRUM_Z0])
+        extrude(d, zsk(d, DRUM_Z0, 'INLET_P', lambda s: s.rpoly(rect_pts(c + tu * P_OFF, tu, tv, PW, PH), [1] * 4)), 'INLET_P', DRUM_Z0 - (CAPZ - PH / 2), NZ, cut=True)
+        extrude(d, zsk(d, DRUM_Z0, 'INLET_S', lambda s: s.rpoly(rect_pts(c + tu * S_OFF, tu, tv, SW, SH), [1] * 4)), 'INLET_S', DRUM_Z0 - (CAPZ - SH / 2), NZ, cut=True)
     # the arc slot: a revolve-cut from the plane SLOT_START (angle driven by ROLL_STOP_IN) through the stop travel plus the
     # tooth's width (sweep driven by ROLL_STOP_OUT - ROLL_STOP_IN)
     ax = ref_axis(d, plane(d, 'X', RX, 'P_X_RX'), plane(d, 'Y', RY, 'P_Y_RY'), 'ROLL_AXIS')
@@ -834,10 +1017,12 @@ def build_fork_front():
     ym = (SEAT_Y[0] + SEAT_Y[1]) / 2
     # the joint face: the 0.5 mm from the sleeve's back (JZ0 + 0.5) down to the joint plane, over the bolted pad
     _py0 = min([SEAT_Y[0]] + [y_ - 4.0 for _, y_ in JOINT_PTS])   # r 47: the pad reaches down past the lower screw pair
-    _pw = max([2 * JX] + [2 * (abs(x_) + 5.0) for x_, y_ in JOINT_PTS if y_ < SEAT_Y[0]])
+    _pw = max([2 * JX] + [2 * (abs(x_) + 5.0) for x_, y_ in JOINT_PTS if (FORK_REV in ('optA', 'optC') or y_ < SEAT_Y[0])])
     _pt = 1.0 + 2.0 * JOINT_EXTRA
     if JOINT_EXTRA:
         _py0, _pw = _py0 - 2.5, _pw + 6.0
+    if FORK_REV == 'optC':
+        _pw = min(_pw, 68.5)   # stays 100% flush inside sleek p_top=1.25 sleeve while backing all 6 bolts
     extrude(d, zsk(d, JZ0 + _pt, 'JOINT_PAD', lambda s: s.rpoly(rect_pts((RX, (_py0 + SEAT_Y[1]) / 2, JZ0 + _pt), X, Y, _pw, SEAT_Y[1] - _py0), [4, 4, 4, 4])),
             'JOINT_PAD', _pt, NZ, lo=-1.0)
     if JOINT_GUSSET:
@@ -875,8 +1060,8 @@ def build_fork_front():
                 pts.append((x_, fc['z0'] + (fc['z1'] - fc['z0']) * math.sin(t_)))
             return pts + [(xb, z0), (xa, z0)]
 
-        def cuff_front(y_):
-            P_ = _Poly([(q[0], q[2]) for q in EV.sleeve_section(y_)]).buffer(0).intersection(_box(RX - 90, YZ, RX + 90, 90))
+        def cuff_front(y_, inset=0.0):
+            P_ = _Poly([(q[0], q[2]) for q in EV.sleeve_section(y_, inset)]).buffer(0).intersection(_box(RX - 90, YZ, RX + 90, 90))
             return list(P_.exterior.coords)[:-1]
 
         def ring(pts, n=72):
@@ -895,7 +1080,7 @@ def build_fork_front():
                 span = (a1 - a0) % L_
                 out += [ex.interpolate((a0 + span * i / (n // 4)) % L_).coords[0] for i in range(n // 4)]
             return out
-        rA, rB = ring(cuff_front(361.9)), ring(cheek_sec(Y_CUT + 0.5))
+        rA, rB = ring(cuff_front(361.9, 0.06)), ring(cheek_sec(Y_CUT + 0.5))
         def lerp(t):
             # soft-start ease-out: leaves the cuff tangentially, then reaches the cheek's shape early, so the front skin
             # stays >= 4.4 mm above the drum cut (Z 38.5) where the drum's 59 circle widens (smoothstep left 0.7: slits)
@@ -905,7 +1090,7 @@ def build_fork_front():
         secs_ = []
         for i_, y_ in enumerate(ys):
             if y_ <= 361.9:
-                pts = ring(cuff_front(y_))
+                pts = ring(cuff_front(y_, 0.12 if y_ < 361.0 else 0.06))
             elif y_ >= Y_CUT + 0.4:
                 pts = ring(cheek_sec(y_))
             else:
@@ -924,8 +1109,9 @@ def build_fork_front():
             low = [a_ for a_ in RS02_ACCESS_ANG if ypt(36.5, a_, 0.0)[2] < 38.0]
             _ar = 3.9 if RS02_SEAT_FIX else 3.5      # with the washer seats: the bore and the slot pass a dia 7 washer on its screw
             _ya = SEAT_Y[1] - (RS02_SEAT_DEPTH if RS02_SEAT_FIX else 3.5)      # the access bore starts at the screw seat
-            extrude(d, ysk(d, _ya, 'RS02_ACCESS', lambda s_: [s_.circle(ypt(36.5, a_, _ya), _ar) for a_ in low]),
-                    'RS02_ACCESS', 140.0, Y, cut=True)
+            if low:
+                extrude(d, ysk(d, _ya, 'RS02_ACCESS', lambda s_: [s_.circle(ypt(36.5, a_, _ya), _ar) for a_ in low]),
+                        'RS02_ACCESS', 140.0, Y, cut=True, lo=-1.0)
             for a_ in [q for q in RS02_ACCESS_ANG if q not in low]:
                 xk, _, zk = ypt(36.5, a_, 0.0)
                 t_ = math.radians(KEY_SLOT_DEG)
@@ -1031,8 +1217,9 @@ def build_fork_front():
     extrude(d, zsk(d, ROLL_OUT - 1, 'ROLL_BORE', lambda s: s.circle((RX, RY, ROLL_OUT - 1), 10.75)), 'ROLL_BORE', 30, Z, cut=True)
     extrude(d, zsk(d, ROLL_OUT - 1, 'OUT_HOLES', lambda s: [s.circle(rpt(15.2, 30 + 60 * k, ROLL_OUT - 1), 2.25) for k in range(6)]), 'OUT_HOLES', 30, Z, cut=True)
     # roll-output pins (C_LOAD_SHARE.md): three blind holes at 0 and +-120 deg on r 15.2, matching the RS03's plain locating
-    # holes; printed 3.8, hand-reamed 4.00, 9 deep, for 4 x 16 pins (8 mm each side)
-    extrude(d, zsk(d, ROLL_OUT - 1, 'PIN_HOLES', lambda s: [s.circle(rpt(15.2, 120.0 * k, ROLL_OUT - 1), 1.9) for k in range(3)]), 'PIN_HOLES', 1.0 + 9.0, Z, cut=True)
+    # holes (official RS03 depth 7.0 mm); rev 2 cuts 7.5 mm deep for Ø4 x 12 chamfered steel pins (>= 2.5 mm bottom margin)
+    _pin_d = 7.5 if FORK_REV in ('optA', 'optC') else 9.0
+    extrude(d, zsk(d, ROLL_OUT - 1, 'PIN_HOLES', lambda s: [s.circle(rpt(15.2, 120.0 * k, ROLL_OUT - 1), 1.9) for k in range(3)]), 'PIN_HOLES', 1.0 + _pin_d, Z, cut=True)
     extrude(d, zsk(d, CAP_FLOOR - 2, 'OUT_CB', lambda s: [s.circle(rpt(15.2, 30 + 60 * k, CAP_FLOOR - 2), 4.25) for k in range(6)]), 'OUT_CB', 10, Z, cut=True)
     extrude(d, zsk(d, CAP_FLOOR, 'CAP_RECESS', lambda s: s.circle((RX, RY, CAP_FLOOR), 24.0)), 'CAP_RECESS', 8, Z, cut=True)
     if LOOK in IB_OPEN:
@@ -1042,47 +1229,69 @@ def build_fork_front():
         zc_ = 53.0
         extrude(d, zsk(d, zc_, 'IB_OPEN', lambda s: [sector(s, lambda r, a: rpt(r, a, zc_), ri_, ro_, a0_, a1_, rc_) for ri_, ro_, a0_, a1_, rc_ in IB_OPEN[LOOK]]),
                 'IB_OPEN', zc_ - 38.5, NZ, cut=True)
-    extrude(d, ysk(d, SEAT_Y[0] - 5, 'RS02_HOLES', lambda s: [s.circle(ypt(36.5, a, SEAT_Y[0] - 5), 1.8) for a in RS02_SCREWS]), 'RS02_HOLES', 30, Y, cut=True)
+    extrude(d, ysk(d, SEAT_Y[0] - 5, 'RS02_HOLES', lambda s: [s.circle(ypt(36.5, a, SEAT_Y[0] - 5), 2.0 if (FORK_REV == 'optA' and abs(a - 104.0) < 0.5) else 1.8) for a in RS02_SCREWS]), 'RS02_HOLES', 30, Y, cut=True)
     if RS02_SEAT_FIX:
-        # the five screw seats for a standard M3 washer (dia 7) on a thicker floor: seat 1.5 mm higher (floor 8.0, was 6.5),
-        # flat to r 3.5, then R 1.0 into a dia 9 counterbore wall (the bolted case put the low spot in the square corner
-        # of the dia 6.6 counterbore, FORK_FRONT_FE.md). One revolve cut per screw about its own axis
+        # the screw seats for M3 washers on a thicker floor: seat 2.0 mm below SEAT_Y[1] (floor 8.04 mm),
+        # flat to r 3.5, then R into counterbore wall. With FORK_REV=optA the 104 deg pocket roof is raised +18 mm (F-03).
         ys_ = SEAT_Y[1] - RS02_SEAT_DEPTH
         for i_, a in enumerate(RS02_SCREWS):
             cx, _, cz = ypt(36.5, a, 0.0)
             with Sk(d, plane(d, 'Z', cz, f'P_RS02_CB{i_}'), f'RS02_CB{i_}') as s_:
                 sm_ = d.SketchManager
                 Pt = lambda dx_, y_: s_.p((cx + dx_, y_, cz))
-                rr_ = RS02_SEAT_R_CHEEK if a in RS02_ACCESS_ANG else 1.0      # the two screws under the cheek can take a larger round
-                A_, B_, C_, D_, E_ = Pt(0.0, ys_), Pt(3.5, ys_), Pt(3.5 + rr_, ys_ + rr_), Pt(3.5 + rr_, ys_ + 10.0), Pt(0.0, ys_ + 10.0)
+                rr_ = RS02_SEAT_R_CHEEK if a in RS02_ACCESS_ANG else (0.5 if FORK_REV == 'optC' else 1.0)      # keeps r=36.5+4.0=40.5 clear of CUFF top round (0 non-manifold edges)
+                ch_ = 18.0 if (FORK_REV == 'optA' and abs(a - 104.0) < 0.5) else 10.0
+                A_, B_, C_, D_, E_ = Pt(0.0, ys_), Pt(3.5, ys_), Pt(3.5 + rr_, ys_ + rr_), Pt(3.5 + rr_, ys_ + ch_), Pt(0.0, ys_ + ch_)
                 M_ = Pt(3.5 + rr_ * math.sqrt(0.5), ys_ + rr_ - rr_ * math.sqrt(0.5))      # the fillet's mid point: a three-point arc has one way round only
                 for u_, v_ in ((A_, B_), (C_, D_), (D_, E_), (E_, A_)):
                     sm_.CreateLine(u_[0], u_[1], 0, v_[0], v_[1], 0)
                 sm_.Create3PointArc(B_[0], B_[1], 0, C_[0], C_[1], 0, M_[0], M_[1], 0)
-                s_.cline((cx, ys_ - 5.0, cz), (cx, ys_ + 15.0, cz))
+                s_.cline((cx, ys_ - 5.0, cz), (cx, ys_ + ch_ + 5.0, cz))
             try:
                 revolve(d, s_.feat, f'RS02_CB{i_}', cut=True, lo=0.5)
             except SystemExit as e_:      # a seat on the ring's top with nothing standing beside it: no cut to make
                 log(f'  RS02_CB{i_}: nothing to cut ({e_})')
     else:
         extrude(d, ysk(d, SEAT_Y[1] - 3.5, 'RS02_CB', lambda s: [s.circle(ypt(36.5, a, SEAT_Y[1] - 3.5), 3.3) for a in RS02_SCREWS]), 'RS02_CB', 10, Y, cut=True)
-    extrude(d, ysk(d, SEAT_Y[0] - 1, 'SOCKETS', lambda s: [sector(s, lambda r, a: ypt(r, a, SEAT_Y[0] - 1), 30.0, 40.5, a0, a1, 1.5) for a0, a1 in SOCKET_POCKETS]),
-            'SOCKETS', 10, Y, cut=True)
-    extrude(d, ysk(d, TAP_Y[0], 'TAP_ARC', lambda s: sector(s, lambda r, a: ypt(r, a, TAP_Y[0]), 40.5, 47.5, -168, -94)), 'TAP_ARC', TAP_Y[1] - TAP_Y[0], Y, cut=True)
-    tz = YZ - 41.0
-    extrude(d, zsk(d, tz, 'TAP_LINK', lambda s: s.poly(rect_pts((RX - 4.0, sum(TAP_Y) / 2, tz), X, Y, 7.0, 6.0))), 'TAP_LINK', tz - RZ, NZ, cut=True)
-    if RS02_RECLOCK:
-        # PLUG CHANNEL (radial plug): the XT30(2+2)-F on the 228 deg socket and its folded lead, radial from the
-        # socket face (r 36.17) to 10 mm past the flange (r 49.25) + 0.75, 15.5 + 1 wide, Y 353.9-361.1 (plug height
-        # assumed from the XT30(2+2) data). Internal: it opens into the socket pocket and the socket tap only
-        # Its outer corner toward the back is clipped at Z - YZ -39.4: 1.5 mm off the blind end of the fork joint's insert bore
-        # (dia 5.6 at X - RX -27, Y 356.9, ending at Z - YZ -40.9)
+    if FORK_REV == 'optC':
+        # Option C (+40 deg re-clock -> 268 deg in-use socket): low Phillips-screw relief around both sockets (r 40.5, Y 350.9..355.8),
+        # compact upper pocket for unused 88 deg socket (r 38.8, Y 355..362 -> >= 4.6 mm front cuff wall), solid 2.8 mm bridge above
+        # rear plug bay (Y 362.0..364.8, > 5.5 mm clear of rear cap), and straight-through 18 x 10 mm rear plug bay along -Z.
+        extrude(d, zsk(d, JZ0, 'PLUG_BRIDGE', lambda s_: s_.rpoly(rect_pts((RX - 4.0, 363.2, JZ0), X, Y, 28.0, 3.2), [1.2] * 4)),
+                'PLUG_BRIDGE', 14.5, Z, lo=-1.0)
+        extrude(d, ysk(d, SEAT_Y[0] - 1, 'SOCKETS_LOW', lambda s: [sector(s, lambda r, a: ypt(r, a, SEAT_Y[0] - 1), 30.0, 40.5, a0, a1, 1.5) for a0, a1 in SOCKET_POCKETS]),
+                'SOCKETS_LOW', 6.8, Y, cut=True)
+        extrude(d, ysk(d, SEAT_Y[0] + 3.0, 'SOCKETS_HI', lambda s: sector(s, lambda r, a: ypt(r, a, SEAT_Y[0] + 3.0), 30.0, 38.8, 66.0, 102.0, 1.5)),
+                'SOCKETS_HI', 7.2, Y, cut=True)
+        extrude(d, zsk(d, JZ0 - 0.6, 'PLUG_BAY', lambda s_: s_.rpoly(rect_pts((RX - 4.0, 357.0, JZ0 - 0.6), X, Y, 18.0, 10.0), [1.5] * 4)),
+                'PLUG_BAY', 24.0, Z, cut=True)
+    elif FORK_REV == 'optA':
+        # Option A (228 deg clocking): open-top plug pocket (zero 0.8 mm enclosed roof) + over-deck lead channel clear of M4 inserts
+        extrude(d, ysk(d, SEAT_Y[0] - 1, 'SOCKETS', lambda s: [sector(s, lambda r, a: ypt(r, a, SEAT_Y[0] - 1), 30.0, 40.5, a0, a1, 1.5) for a0, a1 in SOCKET_POCKETS]),
+                'SOCKETS', 10.5, Y, cut=True)
         from shapely.geometry import Polygon as _Pg, box as _bx2
         a_ = math.radians(228.0); u_, v_ = (math.cos(a_), math.sin(a_)), (-math.sin(a_), math.cos(a_))
-        pg = _Pg([(r_ * u_[0] + w_ * v_[0], r_ * u_[1] + w_ * v_[1]) for r_, w_ in ((36.0, -8.25), (50.0, -8.25), (50.0, 8.25), (36.0, 8.25))])
-        pg = pg.intersection(_bx2(-80.0, -39.4, 80.0, 80.0))
-        pc = [(RX + x_, 353.9, YZ + z_) for x_, z_ in list(pg.exterior.coords)[:-1]]
-        extrude(d, ysk(d, 353.9, 'PLUG_CHANNEL', lambda s_: s_.poly(pc)), 'PLUG_CHANNEL', 361.1 - 353.9, Y, cut=True)
+        pg = _Pg([(r_ * u_[0] + w_ * v_[0], r_ * u_[1] + w_ * v_[1]) for r_, w_ in ((36.0, -9.0), (53.0, -9.0), (53.0, 9.0), (36.0, 9.0))])
+        pg = pg.intersection(_bx2(-80.0, -39.5, 80.0, 80.0))
+        pc = [(RX + x_, 352.5, YZ + z_) for x_, z_ in list(pg.exterior.coords)[:-1]]
+        extrude(d, ysk(d, 352.5, 'PLUG_CHANNEL', lambda s_: s_.poly(pc)), 'PLUG_CHANNEL', 12.5, Y, cut=True)
+        extrude(d, ysk(d, 359.5, 'TAP_DECK', lambda s: sector(s, lambda r, a: ypt(r, a, 359.5), 40.5, 48.5, -148.0, -82.0)),
+                'TAP_DECK', 6.0, Y, cut=True)
+        tz = YZ - 41.0
+        extrude(d, zsk(d, tz, 'TAP_LINK', lambda s: s.poly(rect_pts((RX - 4.0, 362.0, tz), X, Y, 10.0, 5.0))), 'TAP_LINK', tz - RZ, NZ, cut=True, lo=-1.0)
+    else:
+        extrude(d, ysk(d, SEAT_Y[0] - 1, 'SOCKETS', lambda s: [sector(s, lambda r, a: ypt(r, a, SEAT_Y[0] - 1), 30.0, 40.5, a0, a1, 1.5) for a0, a1 in SOCKET_POCKETS]),
+                'SOCKETS', 10, Y, cut=True)
+        extrude(d, ysk(d, TAP_Y[0], 'TAP_ARC', lambda s: sector(s, lambda r, a: ypt(r, a, TAP_Y[0]), 40.5, 47.5, -168, -94)), 'TAP_ARC', TAP_Y[1] - TAP_Y[0], Y, cut=True)
+        tz = YZ - 41.0
+        extrude(d, zsk(d, tz, 'TAP_LINK', lambda s: s.poly(rect_pts((RX - 4.0, sum(TAP_Y) / 2, tz), X, Y, 7.0, 6.0))), 'TAP_LINK', tz - RZ, NZ, cut=True)
+        if RS02_RECLOCK:
+            from shapely.geometry import Polygon as _Pg, box as _bx2
+            a_ = math.radians(228.0); u_, v_ = (math.cos(a_), math.sin(a_)), (-math.sin(a_), math.cos(a_))
+            pg = _Pg([(r_ * u_[0] + w_ * v_[0], r_ * u_[1] + w_ * v_[1]) for r_, w_ in ((36.0, -8.25), (50.0, -8.25), (50.0, 8.25), (36.0, 8.25))])
+            pg = pg.intersection(_bx2(-80.0, -39.4, 80.0, 80.0))
+            pc = [(RX + x_, 353.9, YZ + z_) for x_, z_ in list(pg.exterior.coords)[:-1]]
+            extrude(d, ysk(d, 353.9, 'PLUG_CHANNEL', lambda s_: s_.poly(pc)), 'PLUG_CHANNEL', 361.1 - 353.9, Y, cut=True)
     if os.environ.get('PLUG_POCKET') == 'a':      # mock-up only: the power leads' bend does not fit under the drum at the worst-credible plug height (plug_pocket/README.md)
         # PLUG POCKET (a) mock-up (look-options/plug_pocket): a hidden column straight up from the 173 deg RS02 socket, inside
         # the wall (2-4 mm to the outer skin), opening only into the drum-facing surface: room for the XT30(2+2)-F pushed
@@ -1102,12 +1311,15 @@ def build_fork_front():
                 outer = [(RX + sg * (EV.sleeve_r(a_, y_) + 3.0), y_, YZ) for y_ in prof[::-1]]
                 s_.poly(inner + outer)
         extrude(d, s_.feat, 'SEAM_LINES', 1.0, (0, 0, 1), cut=True, mode=MID)
-    # the outer joint pair (X +-27): insert bosses inside the sleeve's hollow, from the joint face 13 mm in
-    for i_, (dx, jy) in enumerate(JOINT_PTS[2:]):
+    # insert bosses inside the sleeve's hollow, from the joint face 11.5 mm in (>= 2.3 mm floor behind 9.2 mm insert bores)
+    _boss_pts = JOINT_PTS if FORK_REV in ('optA', 'optC') else JOINT_PTS[2:]
+    _boss_d = 11.5 if FORK_REV in ('optA', 'optC') else 11.0
+    _ins_d = 10.2 if FORK_REV in ('optA', 'optC') else 12.0   # starts at JZ0 - 1 -> 9.2 mm deep (M4 x 8.1 + 1.1 mm melt pocket)
+    for i_, (dx, jy) in enumerate(_boss_pts):
         extrude(d, zsk(d, JZ0 + 0.5, f'INSERT_BOSS_{i_}', lambda s, dx=dx, jy=jy: s.circle((RX + dx, jy, JZ0 + 0.5), 4.5)),
-                f'INSERT_BOSS_{i_}', 11.0, Z, lo=-1.0)   # 11: 1.1 mm off the socket-tap arc (r 47.5); the cuff is mostly solid at Y 357
+                f'INSERT_BOSS_{i_}', _boss_d, Z, lo=-1.0)
     extrude(d, zsk(d, JZ0 - 1, 'JOINT_INSERTS', lambda s: [s.circle((RX + dx, jy, JZ0 - 1), 2.8) for dx, jy in JOINT_PTS]),
-            'JOINT_INSERTS', 12, Z, cut=True)
+            'JOINT_INSERTS', _ins_d, Z, cut=True)
     return finish_part(d, 'fork_front')
 
 
@@ -1177,7 +1389,7 @@ def build_fork_rear():
     log('  SLEEVE_R_HOLLOW', fh is not None, round(v0 - vol(d), 1))
     # ---- cuts
     roll_rev(d, 'SEAT', [(0, HOUSE_Z0 + 1), (BRG_SEAT_R, HOUSE_Z0 + 1), (BRG_SEAT_R, BRG_LIP_Z), (BRG_LIP_R, BRG_LIP_Z), (BRG_LIP_R, RZ), (0, RZ)],
-             [0, 0, 0, 0, 0, 0], cut=True)
+             [0, 0, 0, 0, 3.0 if DRUM_REV == 'C' else 0, 0], cut=True)
     # flat-topped teardrop over the housing bore (the fork rear prints upright, so the bore's top is an overhang): 45 deg
     # flanks tangent to the bore, cut flat 0.4 above it
     _t, _f = BRG_SEAT_R / math.sqrt(2), BRG_SEAT_R * math.sqrt(2) - (BRG_SEAT_R + 0.4)
@@ -1207,38 +1419,46 @@ def build_fork_rear():
     else:
         extrude(d, zsk(d, RZ - 3.0, 'EXIT_CH', lambda s: s.poly(rect_pts((RX - 6.0 + CH_DX, Y_EX, RZ - 3.0), X, Y, 16.0, 6.0))), 'EXIT_CH', (YZ - 37.0) - RZ + 3.0 + 1, Z, cut=True, lo=-1.0)
     if FR_TIE_BAR:
-        # a tie bar at the fork rear's underside, where the cable leaves for the yaw joint (OPEN_ASSUMPTIONS item 51): below Y 349
-        # the part is a hollow shell (the exit bend), so the bar runs from the outer skin to the front wall, 2 x 2 mm, on
-        # the plate as printed (Y 340 to 342), 2 mm off the power channel's centre line; its outer end stops inside the skin
-        # (Z -57.4), so nothing shows outside. A small cable tie goes round it and
-        # the bundle; the wires thread past it on either side
+        _tb = 3.0 if FORK_REV in ('optA', 'optC') else 2.0
         xb_ = RX + P_OFF + CH_DX + 3.4
-        extrude(d, ysk(d, 340.0, 'TIE_BAR', lambda s: s.poly([(xb_ - 1.0, 340.0, -57.4), (xb_ + 1.0, 340.0, -57.4), (xb_ + 1.0, 340.0, -47.0), (xb_ - 1.0, 340.0, -47.0)])),
-                'TIE_BAR', 2.0, Y, lo=0.5)
-    # the outer joint pair (X +-27): bosses through the sleeve's hollow, from the joint plane back to 1 mm inside the outline
+        z_tb0 = (BACK_Z + 0.5) if DRUM_REV == 'C' else -57.4
+        extrude(d, ysk(d, 340.0, 'TIE_BAR', lambda s: s.poly([(xb_ - _tb / 2, 340.0, z_tb0), (xb_ + _tb / 2, 340.0, z_tb0), (xb_ + _tb / 2, 340.0, -47.0), (xb_ - _tb / 2, 340.0, -47.0)])),
+                'TIE_BAR', _tb, Y, lo=0.5)
+    # joint bosses through the sleeve's hollow, from the joint plane back to 1 mm inside the outline
+    _jb_r = 5.6 if FORK_REV in ('optA', 'optC') else 4.5
     for i_, (dx, jy) in enumerate(JOINT_PTS[2:]):
         _sec = EV.sleeve_section(jy, 0.0, 0.0, 720)
-        zs_ = [q[2] for q in _sec if abs(q[0] - (RX + dx)) <= 4.5 and q[2] < JZ0]
-        z_end = max(zs_) + 1.0
-        extrude(d, zsk(d, JZ0, f'JOINT_BOSS_{i_}', lambda s, dx=dx, jy=jy: s.circle((RX + dx, jy, JZ0), 4.5)), f'JOINT_BOSS_{i_}', JZ0 - z_end, NZ, lo=-1.0)
+        zs_ = [q[2] for q in _sec if abs(q[0] - (RX + dx)) <= _jb_r and q[2] < JZ0]
+        if zs_:
+            z_end = max(zs_) + 1.0
+            if JZ0 - z_end > 0.5:
+                extrude(d, zsk(d, JZ0, f'JOINT_BOSS_{i_}', lambda s, dx=dx, jy=jy, r_=_jb_r: s.circle((RX + dx, jy, JZ0), r_)), f'JOINT_BOSS_{i_}', JZ0 - z_end, NZ, lo=-1.0)
     extrude(d, zsk(d, BACK_Z - 4, 'JOINT_HOLES', lambda s: [s.circle((RX + dx, jy, BACK_Z - 4), 2.25) for dx, jy in JOINT_PTS]), 'JOINT_HOLES', SHH + 5, Z, cut=True)
-    # counterbores one at a time: the inner pair seats 5.5 behind the joint plane; the others, where the sleeve is only
-    # about 6 mm deep behind it, 3.0
+    # counterbores one at a time: inner pair 5.5 behind JZ0, lower pair JOINT_FLOOR (4.0), outer pair 3.5 in FORK_REV (recessed cleanly)
     for dx, jy in JOINT_PTS:
         nm_ = f'JOINT_CB_{dx:+.0f}_{jy:.0f}'.replace('+', 'p').replace('-', 'm')
-        zf_ = JZ0 - (5.5 if abs(dx) < 20 else JOINT_FLOOR)
+        if FORK_REV in ('optA', 'optC'):
+            zf_ = JZ0 - (5.5 if abs(dx) < 25 and jy > 350 else (3.5 if abs(dx) >= 25 else JOINT_FLOOR))
+        else:
+            zf_ = JZ0 - (5.5 if abs(dx) < 20 else JOINT_FLOOR)
         try:
             if os.environ.get('JOINT_CAPS'):
-                # rear_screws mock-up (b): a flush printed cap fills each counterbore; only a fine shut circle shows
-                # (modelled for the look as a 0.3 mm groove at r 3.7-4.0, 1 mm deep)
                 extrude(d, zsk(d, BACK_Z - 4, nm_, lambda s, dx=dx, jy=jy: [s.circle((RX + dx, jy, BACK_Z - 4), 4.0), s.circle((RX + dx, jy, BACK_Z - 4), 3.7)]),
                         nm_, 1.0 + (max(q[2] for q in EV.sleeve_section(jy, 0.0, 0.0, 720) if abs(q[0] - (RX + dx)) <= 4.0 and q[2] < JZ0) - (BACK_Z - 4)), Z, cut=True)
             else:
                 extrude(d, zsk(d, BACK_Z - 4, nm_, lambda s, dx=dx, jy=jy: s.circle((RX + dx, jy, BACK_Z - 4), 4.0)), nm_, zf_ - (BACK_Z - 4), Z, cut=True)
         except SystemExit as e_:
             log(f'  {nm_} failed: {e_}')
-    tz = YZ - 41.0
-    extrude(d, zsk(d, JZ0 + 0.5, 'TAP_LINK', lambda s: s.poly(rect_pts((RX - 4.0, sum(TAP_Y) / 2, JZ0 + 0.5), X, Y, 7.0, 6.0))), 'TAP_LINK', JZ0 + 0.5 - RZ, NZ, cut=True, lo=-1.0)
+    if FORK_REV == 'optC':
+        # Wide 18 x 10 mm direct port from fork-front rear plug bay straight into CH_P + CH_JOIN (M13 cavity)
+        extrude(d, zsk(d, JZ0 + 0.5, 'TAP_LINK', lambda s: s.rpoly(rect_pts((RX - 4.0, 357.0, JZ0 + 0.5), X, Y, 18.0, 10.0), [1.5] * 4)),
+                'TAP_LINK', JZ0 + 0.5 - RZ, NZ, cut=True, lo=-1.0)
+    elif FORK_REV == 'optA':
+        extrude(d, zsk(d, JZ0 + 0.5, 'TAP_LINK', lambda s: s.poly(rect_pts((RX - 4.0, 362.0, JZ0 + 0.5), X, Y, 10.0, 5.0))),
+                'TAP_LINK', JZ0 + 0.5 - RZ, NZ, cut=True, lo=-1.0)
+    else:
+        tz = YZ - 41.0
+        extrude(d, zsk(d, JZ0 + 0.5, 'TAP_LINK', lambda s: s.poly(rect_pts((RX - 4.0, sum(TAP_Y) / 2, JZ0 + 0.5), X, Y, 7.0, 6.0))), 'TAP_LINK', JZ0 + 0.5 - RZ, NZ, cut=True, lo=-1.0)
     # (YAW_CLEAR, the r 41.5 cylinder, no longer touches the fork rear: everything of it is behind the joint plane)
     # DRESSED: soft back edges
     fillet(d, edges_where(d, lambda p: abs(p[2] - BACK_Z) < 0.05 and np.hypot(p[0] - (RX + 30), p[1] - 357) > 6.0 and np.hypot(p[0] - (RX - 30), p[1] - 357) > 6.0), [3.0, 2.0, 1.5], 'BACK_ROUND')
@@ -1262,6 +1482,12 @@ def feed_outline(xa, xc, yr, y0, y1, h, z):
             (xc - h, yr + h, z), (xa - h, yr + h, z)]
 
 
+def feed_ramp(xa, xc, y0, ym0, ym1, y1, h, z):
+    """Smooth ~14 deg diagonal chute (Rev C, F-14): shared bend knees (ym0, ym1) keep uniform 2.4 mm walls."""
+    return [(xa - h, y0, z), (xa + h, y0, z), (xa + h, ym0, z), (xc + h, ym1, z), (xc + h, y1, z),
+            (xc - h, y1, z), (xc - h, ym1, z), (xa - h, ym0, z)]
+
+
 def build_cover():
     d = new_part(OUT / f"{NAMES['cover']}.SLDPRT")
     c = COVER
@@ -1273,17 +1499,32 @@ def build_cover():
     bx = c['back_x'][0]
     extrude(d, xsk(d, c['back_x'][1], 'TABS', lambda s: [s.circle((c['back_x'][1], y, z), 7.0) for y, z in COVER_TABS]), 'TABS', 5.0 - (c['back_x'][1] - bx), X)
     extrude(d, xsk(d, bx - 1, 'TAB_HOLES', lambda s: [s.circle((bx - 1, y, z), 2.75) for y, z in COVER_TABS]), 'TAB_HOLES', 8.0, X, cut=True)
-    # bottom feed (FEED_*): riser in the void under the step overhang, run outboard under the cover, up into its bottom
-    ytop = RY - c['out'][0] - 0.3            # shells stop just inside the outer wall
+    # bottom feed (FEED_*): Rev C uses a gentle ~14 deg diagonal chute (flat X=75 bed face, >= R25 bend radius, clear of torso 20A fuse)
+    ytop = RY - math.sqrt(max(1.0, c['out'][0] ** 2 - (abs(f['z']) + SHW / 2) ** 2)) + 1.5 if DRUM_REV == 'C' else RY - c['out'][0] - 0.3
     h2 = SHH / 2
     xa, xc, yr = f['x_rise'], f['x_up'], f['y_run']
-    extrude(d, zsk(d, f['z'] - SHW / 2, 'FEED_SHELL', lambda s: s.rpoly(feed_outline(xa, xc, yr, f['y0'], ytop, h2, f['z'] - SHW / 2), [0, 0, 4, 6, 0, 0, 4, 6])),
-            'FEED_SHELL', SHW, Z)
-    for nm, off, w, h in (('POWER', P_OFF, PW, PH), ('SIGNAL', S_OFF, SW, SH)):
-        z0 = f['z'] + off - w / 2
-        extrude(d, zsk(d, z0, f'FEED_{nm}', lambda s, h=h, z0=z0: s.rpoly(feed_outline(xa, xc, yr, f['y0'] - 1, ytop + 6.0, h / 2, z0), [0, 0, 2, 4, 0, 0, 2, 4])),
-                f'FEED_{nm}', w, Z, cut=True)
-    return finish_part(d, 'cover', dict(Note='Feed (FEED_*) and fixing tabs are placeholders: rev A frame, 2026-11-11'))
+    if DRUM_REV == 'C':
+        ym0, ym1 = f['y0'] + 10.0, 342.0
+        extrude(d, zsk(d, f['z'] - SHW / 2, 'FEED_SHELL', lambda s: s.rpoly(feed_ramp(xa, xc, f['y0'], ym0, ym1, ytop, h2, f['z'] - SHW / 2), [0, 0, 18, 18, 0, 0, 18, 18])),
+                'FEED_SHELL', SHW, Z)
+        # Trim chute flush with inner circular pitch channel wall (r <= c['out'][0])
+        pitch_rev(d, 'FEED_TRIM', [(c['in_'][1] + 0.5, c['back_x'][1] + 0.5), (c['out'][0], c['back_x'][1] + 0.5),
+                                   (c['out'][0], c['x1'] + 0.5), (c['in_'][1] + 0.5, c['x1'] + 0.5)], cut=True)
+        for nm, off, w, h in (('POWER', P_OFF, PW, PH), ('SIGNAL', S_OFF, SW, SH)):
+            z0 = f['z'] + off - w / 2
+            extrude(d, zsk(d, z0, f'FEED_{nm}', lambda s, h=h, z0=z0: s.rpoly(feed_ramp(xa, xc, f['y0'] - 1, ym0, ym1, ytop + 4.0, h / 2, z0), [0, 0, 18, 18, 0, 0, 18, 18])),
+                    f'FEED_{nm}', w, Z, cut=True)
+        # Round mouth edges where diagonal chute opens into the circular pitch loop (zero sharp 90 deg rub edges!)
+        mouth_e = edges_where(d, lambda p: 82.0 < p[0] < 100.0 and 347.0 < p[1] < 362.0 and (f['z'] - SHW / 2 - 1.0) < p[2] < (f['z'] + SHW / 2 + 1.0))
+        fillet(d, mouth_e, [3.0, 2.0, 1.2], 'FEED_MOUTH_ROUND')
+    else:
+        extrude(d, zsk(d, f['z'] - SHW / 2, 'FEED_SHELL', lambda s: s.rpoly(feed_outline(xa, xc, yr, f['y0'], ytop, h2, f['z'] - SHW / 2), [0, 0, 4, 6, 0, 0, 4, 6])),
+                'FEED_SHELL', SHW, Z)
+        for nm, off, w, h in (('POWER', P_OFF, PW, PH), ('SIGNAL', S_OFF, SW, SH)):
+            z0 = f['z'] + off - w / 2
+            extrude(d, zsk(d, z0, f'FEED_{nm}', lambda s, h=h, z0=z0: s.rpoly(feed_outline(xa, xc, yr, f['y0'] - 1, ytop + 6.0, h / 2, z0), [0, 0, 2, 4, 0, 0, 2, 4])),
+                    f'FEED_{nm}', w, Z, cut=True)
+    return finish_part(d, 'cover', dict(Note='Rev C flat-back R25+ feed chute; tabs track rev A frame'))
 
 
 # ================================================================================================================== hub
@@ -1562,8 +1803,16 @@ def build_hub():
     return finish_part(d, 'hub', dict(Note='Interface frozen: spigot, lugs, seam bolts, hub screws from upper_arm_hub_left'))
 
 
+def _build_hub_dispatch():
+    if os.environ.get('HUB_REV', 'E2') == 'E2':
+        import hub_e2
+        return hub_e2.main(close_sw=False)
+    return (build_hub(), hub_lug_roots())[-1]
+
+
 BUILD = dict(drum=build_drum, ring=build_ring, cap=lambda: finish_part(build_cap(), 'cap'), fork_front=build_fork_front, fork_rear=build_fork_rear,
-             fork_cap=build_fork_cap, cover=build_cover, hub=lambda: (build_hub(), hub_lug_roots())[-1], port_cap=build_port_cap, access_plugs=build_access_plugs, cover_ring=build_cover_ring)
+             fork_cap=build_fork_cap, cover=build_cover, hub=_build_hub_dispatch, port_cap=build_port_cap, top_port_cap=build_top_port_cap,
+             roll_grommet=build_roll_grommet, access_plugs=build_access_plugs, cover_ring=build_cover_ring)
 
 if __name__ == '__main__':
     which = sys.argv[1:] or list(BUILD)

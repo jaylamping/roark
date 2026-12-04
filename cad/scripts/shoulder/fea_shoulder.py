@@ -151,7 +151,12 @@ def read_stress_by_body(d, res):
         bodies = list(d.GetBodies2(0, True))
         cols = {}
         ids = None
-        for ci, col in ((0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (9, 10)):
+        mode = os.environ.get('FEA_COMPS', '').lower()
+        comp_map = {
+            'y': ((1, 2), (9, 10)),
+            'z': ((2, 3), (4, 5), (5, 6), (9, 10)),
+        }.get(mode, ((0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (9, 10)))
+        for ci, col in comp_map:
             q = res.GetStressForEntities3(True, ci, 1, NUL, bodies, 3, 0, 0, False, I())
             q = np.array(q[0] if isinstance(q, tuple) and len(q) == 2 else q, float).reshape(-1, 2)
             i_ = q[:, 0].astype(np.int64)
@@ -169,14 +174,15 @@ def read_stress_by_body(d, res):
         s[:, 0] = ids
         for col, v_ in cols.items():
             s[:, col] = v_
-        t = np.empty((len(ids), 3, 3))
-        t[:, 0, 0], t[:, 1, 1], t[:, 2, 2] = s[:, 1], s[:, 2], s[:, 3]
-        t[:, 0, 1] = t[:, 1, 0] = s[:, 4]
-        t[:, 0, 2] = t[:, 2, 0] = s[:, 5]
-        t[:, 1, 2] = t[:, 2, 1] = s[:, 6]
-        w = np.linalg.eigvalsh(t)                           # ascending
-        s[:, 7], s[:, 8], s[:, 9] = w[:, 2], w[:, 1], w[:, 0]
-        s[:, 11] = w[:, 2] - w[:, 0]
+        if not mode:
+            t = np.empty((len(ids), 3, 3))
+            t[:, 0, 0], t[:, 1, 1], t[:, 2, 2] = s[:, 1], s[:, 2], s[:, 3]
+            t[:, 0, 1] = t[:, 1, 0] = s[:, 4]
+            t[:, 0, 2] = t[:, 2, 0] = s[:, 5]
+            t[:, 1, 2] = t[:, 2, 1] = s[:, 6]
+            w = np.linalg.eigvalsh(t)                           # ascending
+            s[:, 7], s[:, 8], s[:, 9] = w[:, 2], w[:, 1], w[:, 0]
+            s[:, 11] = w[:, 2] - w[:, 0]
         return s
     except Exception as ex:
         print(' stress read per body failed:', str(ex)[:120], '- falling back', flush=True)
@@ -1059,7 +1065,7 @@ for k_ in ('A', 'Ah'):
 # reaction is the 6808's share. The truth sits between these two and the pinned-RS03 statics (written in checks/).
 FK_BOSS = pl((RX + 9.0, RY + 15.59, ROLL_OUT))   # r 18 at 60 deg: clear of the screw holes (30/90) and the pin holes (0/120)
 FK_SEAT6808 = cyl(BRG_SEAT_R, [RX - 27, RY - 27, BRG_LIP_Z - 0.1, RX + 27, RY + 27, HOUSE_Z0 + 1.1])   # follows the seat (r 26.1 since check (d))
-_sa = [-150.0, -116.0, -76.0, 84.0, 130.0]
+_sa = [-150.0, -40.0, 0.0, 84.0, 130.0] if FORK_REV == 'optC' else [-150.0, -116.0, -76.0, 84.0, 130.0]
 FK_RS02 = [pl((RX + 37.0 * math.cos(math.radians(a_)), SEAT_Y[0], YZ + 37.0 * math.sin(math.radians(a_)))) for a_ in _sa] +           [cyl(1.8, [RX - 45, SEAT_Y[0] - 6, YZ - 45, RX + 45, SEAT_Y[1] + 0.1, YZ + 45])]
 FK_DISP = dict(seat6808=[RX - 27, RY - 27, -47.4, RX + 27, RY + 27, -40.7], rs02_seat=[RX - 45, SEAT_Y[0] - 0.2, YZ - 45, RX + 45, SEAT_Y[0] + 0.2, YZ + 45],
                cheek_top=[RX - 50, RY + 45, 38.0, RX + 50, RY + 60, 50.0], rear_top=[RX - 40, RY + 25, -57.0, RX + 40, RY + 40, -45.0])
@@ -1281,7 +1287,10 @@ def joint_setup(preload):
         from swk import edges_where
         out = []
         for dx, jy in JOINT_PTS:
-            zf = JZ0 - (5.5 if abs(dx) < 20 else JOINT_FLOOR)
+            if FORK_REV in ('optA', 'optC'):
+                zf = JZ0 - (5.5 if abs(dx) < 25 and jy > 350 else (3.5 if abs(dx) >= 25 else JOINT_FLOOR))
+            else:
+                zf = JZ0 - (5.5 if abs(dx) < 20 else JOINT_FLOOR)
             cx = RX + dx
             head = edges_where(d, lambda p, cx=cx, jy=jy, zf=zf: abs(p[2] - zf) < 0.08 and math.hypot(p[0] - cx, p[1] - jy) < 2.4,
                                pair=lambda p0, p1, cx=cx, jy=jy: all(abs(math.hypot(q[0] - cx, q[1] - jy) - 2.25) < 0.12 for q in (p0, p1)))
@@ -1307,9 +1316,16 @@ def joint_setup(preload):
             out.append((dx, jy, len(head), len(thr), rc))
         print(' bolts', out, flush=True)
         fr, rr = [], []
-        for f, (t_, r_, n_, bx, a_) in infos(d):
-            if t_ == 'plane' and abs(bx[2] - JZ0) < 0.02 and abs(bx[5] - JZ0) < 0.02 and n_ is not None:
-                (fr if n_[2] < -0.9 else rr if n_[2] > 0.9 else []).append(f)
+        bs = list(d.GetBodies2(0, True))
+        # Match joint pad faces by body (fork_front has Z max > 0; fork_rear has Z max < -20) rather than fragile normal sign
+        for b in bs:
+            bb_b = b.GetBodyBox()
+            is_front = bb_b[5] * 1000.0 > 0.0
+            for f in b.GetFaces():
+                t_, r_, n_, bx, a_ = info(f)
+                z_lo, z_hi = min(bx[2], bx[5]), max(bx[2], bx[5])
+                if t_ == 'plane' and abs(z_lo - JZ0) < 0.08 and abs(z_hi - JZ0) < 0.08 and a_ > 20.0:
+                    (fr if is_front else rr).append(f)
         err = I()
         cs = cm.CreateContactSet2(0, 0, fr, rr, err)
         print(' joint contact set: fork front faces', len(fr), 'fork rear faces', len(rr), 'err', err.value, 'set', cs is not None, flush=True)
@@ -1349,7 +1365,7 @@ CASES['FF_STOP'] = dict(_ff, remote=(FF_JOINT, _rp(35.0, _ta, -37.0), (STOP_F, 0
 #   DRUM_PSTALL  the pitch RS03's 60 N.m peak about the pitch axis, alone
 #   DRUM_RSTALL  the roll RS03's 60 N.m peak about the roll axis, alone (the housing's reaction on the lip)
 DRUM_PAD = [pl(pitch_pt(19.5, -104.0, PITCH_OUT)), cyl(2.25, [PITCH_OUT - 0.1, RY - 25, PZ - 25, PAD_X[1] + 0.1, RY + 25, PZ + 25])]
-DRUM_LIP = [cyl(2.25, [RX - 60, RY - 60, LIP_Z0 - 0.1, RX + 60, RY + 60, 31.9])]
+DRUM_LIP = [cyl(2.25, [RX - 60, RY - 60, LIP_Z0 - 0.1, RX + 60, RY + 60, LIP_Z1 - LIP_CB_D + 0.15])]
 DRUM_DISP = dict(lip=[RX - 58, RY - 58, LIP_Z0 - 0.2, RX + 58, RY + 58, LIP_Z1 + 0.2])
 _dr = dict(part='drum', fix=[('fixed', s_) for s_ in DRUM_PAD], coupling=0, el=2.5, disp=DRUM_DISP, react=dict(pad=DRUM_PAD))
 CASES['DRUM_MX'] = dict(_dr, remote=(DRUM_LIP, AT, (0.0, -330.0, 0.0), (23.0, YAW_T, 0.0)))
@@ -1359,7 +1375,7 @@ CASES['DRUM_RSTALL'] = dict(_dr, remote=(DRUM_LIP, AT, (0.0, 0.0, 0.0), (0.0, 0.
 # second mesh: 0.7 mm on the small faces round the three worst places of the 2.5 mm runs (the lip's rear corner at the bell,
 # the bell's root at the pad, the corner of the top connector window); suffix f
 _b = lambda p_, h_=6.0: [p_[0] - h_, p_[1] - h_, p_[2] - h_, p_[0] + h_, p_[1] + h_, p_[2] + h_]
-DRUM_HOT = dict(lip_bell=(123.0, 434.3, 27.7), bell_root=(109.4, 435.0, -24.4), topwin=(184.5, 473.0, -7.1))
+DRUM_HOT = dict(lip_bell=(123.0, 434.3, 27.7), bell_root=(109.4, 435.0, -24.4), topwin=(RX + TOPWIN['x'], 473.0, TOPWIN['z1'] - 1.0))
 for k_ in ('DRUM_MZ', 'DRUM_PSTALL', 'DRUM_RSTALL'):
     CASES[k_ + 'f'] = dict(CASES[k_], ctrl=[(('touch', _b(p_), 500.0), 0.7) for p_ in DRUM_HOT.values()])
     CASES[k_ + 'f_r2'] = dict(CASES[k_ + 'f'], part='drum_r2')      # the same case on the rounded-corner candidate
@@ -1409,7 +1425,9 @@ if __name__ == '__main__':
             run(n, CASES[n])
     finally:
         if not os.environ.get('SW_KEEP'):      # one instance per run: exit it when the run ends
-            from sw_instance import end_session
+            from cad_daddy import import_sw_instance
+            SI = import_sw_instance()
+            end_session = SI.end_session
             try:
                 app().CloseAllDocuments(True)
             except Exception:
@@ -1417,7 +1435,6 @@ if __name__ == '__main__':
             try:
                 end_session(STATE)
             except Exception as e_:      # a dropped COM handle (AttributeError) escapes end_session: stop our own instance
-                import sw_instance as SI
                 print(' end_session failed:', type(e_).__name__, e_, '- stopping our instance', flush=True)
                 pid_ = SI._session_pid(str(STATE))
                 if pid_ is not None:

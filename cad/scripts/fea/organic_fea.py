@@ -106,17 +106,17 @@ SIMF = _P(__file__).resolve().parents[2] / '_sim' / 'forearm'
 PARTS['rot'] = SIMF / 'ROT_A2_v2.SLDPRT'
 PARTS['stub'] = SIMF / 'STUB_A2_v2.SLDPRT'
 HP2 = (170.49, -68.8, CZ)
-BORE = cyl(26.05, [135, 68, -30, 206, 92, 42])
+BORE = cyl(26.05, [135, 55, -30, 206, 92, 42])
 FACE = pl((170.49 + 25.0, 14.9, CZ))
-STUB_OD = cyl(20.0, [145, 69, -20, 196, 91, 32])
+STUB_OD = cyl(20.0, [145, 63, -20, 196, 91, 32])
 RING_TOP = pl((170.49 + 30.0, 98.3, CZ))
-RREG = {'hub': [135, 64, -30, 206, 92, 42], 'shell': [133, 14, -32, 208, 84, 44], 'wrist': [135, 14, -30, 206, 23, 42]}
+RREG = {'hub': [135, 56, -30, 206, 92, 42], 'shell': [133, 14, -32, 208, 84, 44], 'wrist': [135, 14, -30, 206, 23, 42]}
 for k, f, m in (('ROT_P90', (0, 0, -54.0), (0, 0, 0)), ('ROT_LAT', (54.0, 0, 0), (0, 0, 0)), ('ROT_TW', (0, 0, 0), (0, 14.0, 0))):
     CASES[k] = dict(part='rot', fix=[('fixed', BORE)], remote=(FACE, HP2, f, m), regions=RREG, el=2.5)
     CASES[k + '_fine'] = dict(CASES[k], el=1.8)
-CASES['STUB_P90'] = dict(part='stub', fix=[('fixed', RING_TOP)], remote=(STUB_OD, HP2, (0, 0, -54.0), (0, 0, 0)), el=1.5, regions={'stub': [148, 69, -20, 193, 93, 32]})
+CASES['STUB_P90'] = dict(part='stub', fix=[('fixed', RING_TOP)], remote=(STUB_OD, HP2, (0, 0, -54.0), (0, 0, 0)), el=1.5, regions={'stub': [148, 64, -20, 193, 93, 32]})
 CASES['STUB_P90_fine'] = dict(CASES['STUB_P90'], el=1.0)
-CASES['STUB_TW'] = dict(part='stub', fix=[('fixed', RING_TOP)], remote=(STUB_OD, HP2, (0, 0, 0), (0, 14.0, 0)), el=1.5, regions={'stub': [148, 69, -20, 193, 93, 32]})
+CASES['STUB_TW'] = dict(part='stub', fix=[('fixed', RING_TOP)], remote=(STUB_OD, HP2, (0, 0, 0), (0, 14.0, 0)), el=1.5, regions={'stub': [148, 64, -20, 193, 93, 32]})
 
 # RS02 mounting ring on its own (organic_parts.py ring). The RS02 housing torque comes in through the screw holes as one rigid
 # connector at the elbow centre (the ring is clamped to the aluminium flange); each key is fixed on the face that bears for

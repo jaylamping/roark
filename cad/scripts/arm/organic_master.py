@@ -36,8 +36,10 @@ FORE_T = 2.1              # forearm belly skin: belly FEA bulk SF 7.8 at 2.4 mm;
 OUT = {'upper': CAD / 'upper-arm' / 'upper_arm_organic_master_left.SLDPRT',
        'fore': CAD / 'forearm' / 'forearm_organic_master_left.SLDPRT'}
 WIP = CAD / '_wip' / 'organic-arm' / 'cad'
-# R2 (2026-11-11, trial): the neck opening narrowed to phi +-15 next to the rib, inside the drum only. ARM_R2=1 builds it into
-# cad/_wip/r2 so R1's master and its STL stay as they are.
+# ARM_REV = '2' (pre-print remediation: F-15, F-18..F-22, I-10..I-11): enables R1d/R1g/R1h defaults, shifted/stepped
+# Elbow RS02 Ring (3.7 mm bore wall, M3x20 + Ø6 washer, zero chamfer clash), clamped split 6808 stub (r_in=14.5 + 2xM2.5
+# retainer), deepened 5.5 mm forearm inboard coil pocket, official 2026 RS00 belly relief, and breakout-free rim inserts.
+ARM_REV = os.environ.get('ARM_REV', '2')
 R2 = os.environ.get('ARM_R2') == '1'
 R1B = os.environ.get('ARM_R1B') == '1'      # R1b: round the rib/opening-edge corners (see upper_details)
 R1B_DONE = []
@@ -45,16 +47,19 @@ R1C = os.environ.get('ARM_R1C') == '1'      # R1c (2026-11-11): hub band: fins o
 SEAT_R = 35.9      # R1c keeps R1's 0.1 radial on the r 35.8 spigot (no interference risk; the fins carry the joint)
 RIDGE_LAND = float(os.environ.get('ARM_RIDGE_LAND', '2.0'))      # option (d): spigot land below the groove, Y 296 to the groove opening (2026-11-11: 2 mm)
 RIDGE_ARC = (35.0, 145.0)      # ridge arcs theta 35-145 and 215-325 (groove full depth 30-150 / 210-330, run-outs to 20 / 160)
-# R1d (2026-11-12, after the R1c delta review): one axial datum (the end face on the hub disc at Y 302), the seat floor and post
-# tops 0.3 below the spigot (Y 295.7), the load flank 0.1 off the groove's (ARM_FLANK_GAP) with crush ribs proud of it
-# (ARM_RIB_PROUD: 0.25 to print, 0.1 = touching for the FEA, 0 = none), tip relieved to r 34.8, no floor corner ring, the collar
-# foot chamfered into the arm's inside. Implies R1C. ARM_WIP_TAG keeps FEA variants apart.
-R1D = os.environ.get('ARM_R1D') == '1'
+R1D = os.environ.get('ARM_R1D', '1' if ARM_REV == '2' else '0') == '1'
 if R1D:
     R1C = True
 FLOOR_Y = 295.7 if R1D else 296.0
-if R1C:
-    WIP = CAD / '_wip' / ('r1d' + os.environ.get('ARM_WIP_TAG', '') if R1D else 'r1c')
+ARM_WIP_TAG = os.environ.get('ARM_WIP_TAG', '')
+ARM_ADOPT = os.environ.get('ARM_ADOPT') == '1'
+if ARM_WIP_TAG:
+    WIP = CAD / '_wip' / ARM_WIP_TAG
+    OUT['upper'] = WIP / 'upper_arm_organic_master_left.SLDPRT'
+    OUT['fore'] = WIP / 'forearm_organic_master_left.SLDPRT'
+    WIP.mkdir(parents=True, exist_ok=True)
+elif R1C and not ARM_ADOPT:
+    WIP = CAD / '_wip' / ('r1d' if R1D else 'r1c')
     OUT['upper'] = WIP / ('upper_arm_organic_master_left_r1d.SLDPRT' if R1D else 'upper_arm_organic_master_left_r1c.SLDPRT')
     WIP.mkdir(parents=True, exist_ok=True)
 R2_NECK = dict(x0=145.0, x1=156.0, hi=(15.0, 48.0), lo=(-32.0, -15.0), runout=(3.0, 2.0, 1.5))
@@ -67,12 +72,17 @@ if R2:
 HUB_JOINT = 302.0                      # today's hub disc (Y 302-319.86) stays: the skin starts under it
 UPPER = [(HUB_JOINT, 39.0, 39.0, 39.0, 39.0, 2.0), (294, 38.3, 38.3, 37.5, 39, 2.2), (284, 35, 35, 29, 38, 2.5),
          (266, 29, 29, 17.5, 34, 2.4), (250, 26, 26, 13.5, 30, 2.3), (232, 26, 26, 13.5, 28, 2.2)]
-FORE = [(98.3, 36.0, 36.0, 36.0, 36.0, 2.0), (108, 35.5, 35.5, 35.0, 36.0, 2.0), (128, 38.5, 38.5, 33, 36.5, 2.2),
-        (148, 42.0, 43.0, 31.5, 38.5, 3.2), (165, 42.51, 43.49, 27, 39, 10.0)]
-# from Y 165 the sides sit on the cheek outer faces (X 127.0 / 213.0); the cheeks are plates whose side outline is the r 42
-# circle with tangent lines down to the belly's front and back at Y 165, so each side runs up into its cheek
+if ARM_REV == '2':
+    # Rev 2 forearm belly: +5 mm rear -Z relief for official 2026 RS00 (51.1 mm tall, upper XT30PB sockets at Y 136..147)
+    # and -3.5 mm inboard cheek shift (CHEEKS[0][0]=123.5 -> xm=46.99 at Y 165) for 6.5 mm braided-loom coil pocket (F-20/F-22).
+    FORE = [(98.3, 36.0, 36.0, 36.0, 36.0, 2.0), (108, 35.5, 35.5, 35.0, 37.5, 2.0), (128, 38.5, 38.5, 33.0, 41.0, 2.2),
+            (148, 42.0, 45.0, 31.5, 43.5, 3.2), (165, 42.51, 46.99, 27.0, 40.5, 10.0)]
+    CHEEKS = [(123.5, 141.0), (199.0, 213.0)]
+else:
+    FORE = [(98.3, 36.0, 36.0, 36.0, 36.0, 2.0), (108, 35.5, 35.5, 35.0, 36.0, 2.0), (128, 38.5, 38.5, 33, 36.5, 2.2),
+            (148, 42.0, 43.0, 31.5, 38.5, 3.2), (165, 42.51, 43.49, 27, 39, 10.0)]
+    CHEEKS = [(127.0, 141.0), (199.0, 213.0)]
 DRUM = dict(x0=141.5, x1=198.5, r=44.5, edge=7.0)
-CHEEKS = [(127.0, 141.0), (199.0, 213.0)]
 CHEEK_R, CHEEK_EDGE, CLEAR_R = 42.0, 5.0, 48.0
 
 
@@ -208,39 +218,24 @@ def save(d, job):
 # so 6 of the 9 can take screws. (Until 2026-11-10 the flange sat 30.9 behind the front here, a misreading of the drawing.)
 RS02_X = dict(back=152.3, shoulder=165.7, front=193.7, output=197.2)
 STOP_PLAY = 0.4          # RS02 front face to the end-wall stop, nominal (R1, 2026-11-11: 0.2 could bind at +-0.1 per face; 0.4 gives 0.5 total axial freedom)
-BULKHEAD = (153.8, 165.7)              # RS02 mounting ring (a separate part, organic_parts.py): screwed to the RS02 on the bench,
-RIB = (147.4, 153.8)                   # then dropped into the halves behind this rib (ring 11.8 thick since 2026-11-11), keyed by the rib's keys
+BULKHEAD = (148.1, 165.7) if ARM_REV == '2' else (153.8, 165.7)
+RIB = (144.5, 148.1) if ARM_REV == '2' else (147.4, 153.8)
 RIB_R0 = 33.5
-# RS02 clocking on the ring: the used socket faces the neck (phi 1.5), the only place a plug and its cable have room; the plug
-# goes in on the bench through a window in the ring. The other socket (phi 181.5) is not used (one trunk drop per motor, no
-# pass-through via a drive's second port: marengo hardware/electrical/pdb/PLAN.md) and sits in a clearance notch in the bore.
-SOCKET = dict(phi=1.5, other=181.5, half=16.0, notch_r=36.9)
+SOCKET = dict(phi=1.5, other=181.5, half=16.0, notch_r=38.6 if ARM_REV == '2' else 36.9)
 RING_SCREWS = [60.0, 100.0, 140.0, 220.0, 260.0, 300.0]     # the 6 usable flange holes; 20, 180 and 340 are under the tabs
-# Torque path ring -> halves (2026-11-11): four straight keys on the halves' rib, two per half, running from the rib face (+X)
-# through open slots in the ring to 0.3 mm short of the RS02 flange, so the key load reaches the flange with no lever through the
-# ring's thickness. Each key's bearing faces are Y-normal and it merges into the drum wall on its outer side.
-# Both parts carry the key load in their layer plane: the halves print seam face down (layers normal to Z), so the key's
-# bending (sigma x) and shear (tau xy) lie in the layers; the ring prints flat (layers normal to X) and its slot flanks take the
-# key in bearing (sigma y) and in-plane shear. Any one key carries the full 34 N.m (organic_fea.py RINGK / HALFK cases).
-# The ring drops into the back half along -Z and the front half closes along -Z, so every slot in the ring runs out through the
-# ring's rim in the direction its key comes from. (dy0, dy1, dz0, dz1) from the elbow axis; phi 80 and 120 in the back half,
-# 240 and 280 in the front half, between the ring screws. Keys 0 and 3 (phi 80, 280) are the main ones: each bears on either
-# face, so each alone carries 34 N.m in either direction. Keys 1 and 2 are smaller (the RS02 back and the skin squeeze them)
-# and only share load.
-RIB_KEYS = [(0.6, 13.6, -41.8, -34.6), (-24.2, -12.4, -42.5, -32.3), (-24.2, -12.4, 32.3, 42.5), (0.6, 13.6, 34.6, 41.8)]   # clipped to r 42.1, so every key runs into the drum wall; inner sides 0.85+ mm off the ring bore after the slot relief
+RIB_KEYS = ([(0.6, 13.6, -41.8, -34.6), (-24.2, -12.4, -42.5, -33.2), (-24.2, -12.4, 33.2, 42.5), (0.6, 13.6, 34.6, 41.8)]
+            if ARM_REV == '2' else
+            [(0.6, 13.6, -41.8, -34.6), (-24.2, -12.4, -42.5, -32.3), (-24.2, -12.4, 32.3, 42.5), (0.6, 13.6, 34.6, 41.8)])
 KEY_TIP = BULKHEAD[1] - 0.3   # the keys run the ring's full thickness, 0.3 short of the RS02 flange; the ring slots go right through
 KEY_CL = 0.1             # slot clearance on the bearing faces; the crush ribs close it
 CRUSH = 0.25             # crush-rib height on the bearing faces
 KEY_CL_FREE = 1.0        # on the faces that must never bear first (keys 0 and 3, their +Y faces)
 KEY_ROOT_R = 0.8         # root round; the ring slot mouths are relieved 0.9 mm for it
-STUB = dict(x0=134.0, r_out=20.0, r_in=16.0)        # hollow inboard stub; 6808 (Ø40 / Ø52 x 7) on X 134-141
+STUB = dict(x0=134.0, r_out=20.0, r_in=14.5 if ARM_REV == '2' else 16.0)        # Rev 2: 5.5 mm wall + 2xM2.5 retainer screws (F-21)
 STOP = dict(r0=29.5, r1=36.5, lug_phi=90.0, lug_span=60.0, travel=124.0, depth=6.0)   # the printed lug (commit b3f3984), kept for STOP_KIND 'lug'
 STOP_KIND = os.environ.get('STOP_KIND', 'lug')        # Joey 2026-11-10: printed lug, rated to the RS02's 17 N.m
-# Stop as a steel dowel (Ø8 x 15 hardened, h6): the printed lug's root fails the 889 N back-driven stop (FEA SF 0.88). The
-# pin sits at r 35 on the drum's inboard end, 9 mm in a printed socket (boss inside the drum, stopping short of the RS02
-# back), 5 mm proud into a slot in the inboard cheek whose ends are R4.1, conformal with it. Ø3 knock-out hole behind it.
 PIN = dict(r=35.0, phi=90.0, d=8.0, proud=5.0, embed=9.0, hole=8.15, boss=8.0)   # 5 mm rim outside the slot
-CAP = dict(r=38.3, recess=1.5, pocket=3.0)       # inboard cap Ø76.6 over a 3 mm pocket: the flat bundle coils at r 22-35 in one layer (seat inside the R6 rim round)
+CAP = dict(r=38.3, recess=1.5, pocket=6.5 if ARM_REV == '2' else 3.0)       # Rev 2: 6.5 mm deep braided-loom coil pocket (F-20, 4.9 mm clear under cap lip, 7.8 mm at center)
 OUT_HOLES = [(12.0, 30.0 + 60.0 * k) for k in range(6)]          # 6 x M4 on Ø24
 OUT_PINS = [(12.0, 120.0 * k) for k in range(3)]                  # 3 printed Ø3.95 x 8.7 pins (organic_parts.py) in Ø4.05 holes, into the RS02 output's Ø4 pin holes on Ø24
 
@@ -462,7 +457,14 @@ def upper_details(d):
     # drum ends: the output passes the outboard end wall; the inboard end carries the hollow stub for the 6808
     x_revolve(d, 'OUTPUT_BORE', [(RS02_X['front'], 0), (DRUM['x1'] + 1, 0), (DRUM['x1'] + 1, 22.5), (RS02_X['front'], 22.5)], cut=True)
     x_revolve(d, 'STUB', [(STUB['x0'], STUB['r_in']), (DRUM['x0'] + 1.5, STUB['r_in']), (DRUM['x0'] + 1.5, STUB['r_out']), (STUB['x0'], STUB['r_out'])])
-    x_revolve(d, 'STUB_BORE', [(STUB['x0'] - 1, 0), (DRUM['x0'] + 4, 0), (DRUM['x0'] + 4, STUB['r_in']), (STUB['x0'] - 1, STUB['r_in'])], cut=True)
+    if ARM_REV == '2':
+        # Stepped inner relief (r=15.6 over X=134.0..136.5, 45 deg taper to r=14.5) accepts inner lip of OTS Amazon 25 mm silicone grommet snapped into stub_retainer
+        x_revolve(d, 'STUB_BORE', [(STUB['x0'] - 1, 0), (DRUM['x0'] + 4, 0), (DRUM['x0'] + 4, STUB['r_in']),
+                                   (STUB['x0'] + 3.6, STUB['r_in']), (STUB['x0'] + 2.5, 15.6), (STUB['x0'] - 1, 15.6)], cut=True)
+        # 2 x Ø2.1 x 8.5 mm axial pilot bores for M2.5x8 thread-forming screws clamping upper_arm_elbow_stub_retainer_left (F-21)
+        x_holes(d, 'STUB_PILOTS', [(CY, CZ - 17.7), (CY, CZ + 17.7)], 1.05, STUB['x0'] - 0.5, STUB['x0'] + 8.5)
+    else:
+        x_revolve(d, 'STUB_BORE', [(STUB['x0'] - 1, 0), (DRUM['x0'] + 4, 0), (DRUM['x0'] + 4, STUB['r_in']), (STUB['x0'] - 1, STUB['r_in'])], cut=True)
     # RS02 seat: bulkhead ring at the shoulder, bore for the Ø65 back, 9 x M3 on Ø73
     x_revolve(d, 'RS02_RIB', [(RIB[0], RIB_R0), (RIB[1], RIB_R0), (RIB[1], DRUM['r'] - SHELL_T + 0.3), (RIB[0], DRUM['r'] - SHELL_T + 0.3)])   # just into the wall: under the neck opening it ends as a free edge, no lip
     # the harness passes the rib at the top, from the neck to the stub: the rib is open there (phi -15 to 15)
@@ -506,8 +508,9 @@ def upper_details(d):
                  DRUM['x0'] - STOP['depth'], DRUM['x0'] + 1.5, cut=False)
         # backing behind the lug: the 3 mm end wall alone bends under the 889 N stop load (FEA SF 0.55); 4.6 mm more wall over
         # the lug's sector, inside the bay (the harness enters the stub from the top, away from it)
+        _lb_x1 = min(DRUM['x0'] + SHELL_T + 4.6, RIB[1] - 0.05) if ARM_REV == '2' else DRUM['x0'] + SHELL_T + 4.6
         arc_band(d, 'LUG_BACKING', STUB['r_out'], DRUM['r'] - SHELL_T + 0.05, STOP['lug_phi'] - 40.0, STOP['lug_phi'] + 40.0,
-                 DRUM['x0'] + SHELL_T - 0.1, DRUM['x0'] + SHELL_T + 4.6, cut=False)
+                 DRUM['x0'] + SHELL_T - 0.1, _lb_x1, cut=False)
         # R1 root fillets on the lug (a sharp root is a stress singularity under the 889 N stop load); the slot mouth is relieved for them
         def at_lug_root(p):
             r = math.hypot(p[1] - CY, p[2] - CZ)
@@ -524,10 +527,10 @@ def upper_details(d):
         x_holes(d, 'PIN_BOSS', [(px, pz)], PIN['boss'], DRUM['x0'] + SHELL_T - 0.1, DRUM['x0'] + PIN['embed'] + 1.0, cut=False)
         x_holes(d, 'PIN_SOCKET', [(px, pz)], PIN['hole'] / 2, DRUM['x0'] - 1.0, DRUM['x0'] + PIN['embed'])
         x_holes(d, 'PIN_KNOCKOUT', [(px, pz)], 1.5, DRUM['x0'] + PIN['embed'] - 0.5, DRUM['x0'] + PIN['embed'] + 2.0)
-    # the rib meets the drum wall in a concave corner on both faces: R1.5
+    # the rib meets the drum wall in a concave corner on both faces: R1.2 in Rev 2 (clears 1.4 mm RIB_CLEAR with zero CB overlap)
     rib_c = edges_where(d, lambda p: abs(math.hypot(p[1] - CY, p[2] - CZ) - (DRUM['r'] - SHELL_T)) < 0.1 and abs(p[0] - RIB[1]) < 0.05)   # ring side only: on the back face it left slivers at the neck opening
     print('  rib corner edges', len(rib_c), flush=True)
-    fillet_edges(d, rib_c, (2.0, 1.5, 1.0), 'RIB_CORNER')   # R2 (2026-11-11: the elbow torque peaks here at the neck-opening edges); the ring's 2.2 chamfer clears it
+    fillet_edges(d, rib_c, (1.2, 1.0) if ARM_REV == '2' else (2.0, 1.5, 1.0), 'RIB_CORNER')
     if R1B:
         # R1b (2026-11-11): the R2 round ends at the neck opening's edges (phi 41 and -24), where the rib's top (r 41.8, 0.3 proud
         # of the wall) meets the opening's edge face in a sharp corner: the elbow-torque peak there does not converge (singular).
@@ -571,7 +574,8 @@ def upper_details(d):
         a0, a1 = sorted(math.degrees(math.acos(v / 41.0)) for v in (q[0], q[1]))
         if q[2] > 0:
             a0, a1 = 360.0 - a1, 360.0 - a0
-        for j, (r0, x0_, x1_) in enumerate(((39.8, KEY_TIP - 0.5, KEY_TIP + 1.5), (40.6, KEY_TIP + 1.5, KEY_TIP + 3.0), (41.4, KEY_TIP + 3.0, KEY_TIP + 4.5))):
+        _kt0 = KEY_TIP + 0.4 if ARM_REV == '2' else KEY_TIP - 0.5
+        for j, (r0, x0_, x1_) in enumerate(((39.8, _kt0, KEY_TIP + 1.5), (40.6, KEY_TIP + 1.5, KEY_TIP + 3.0), (41.4, KEY_TIP + 3.0, KEY_TIP + 4.5))):
             arc_band(d, f'KEY_TAPER{k}{j}', r0, DRUM['r'] - SHELL_T + 0.8, a0 + 1.0, a1 - 1.0, x0_, x1_, cut=False)   # 1 deg inside the key's faces: clear of the ring's slot flanks
     # root rounds where the keys leave the rib face (all round, except where they run into the wall)
     def key_root(p0, p1):
@@ -615,7 +619,7 @@ def fore_details(d):
     # outboard cap: a Ø70 ring in a 1.5 mm recess with a snap groove; the M4 heads show through its middle
     x_revolve(d, 'OUT_CAP_SEAT', [(ox[1] - 1.5, 0), (ox[1] + 1, 0), (ox[1] + 1, 35.1), (ox[1] - 1.5, 35.1)], cut=True)
     x_revolve(d, 'OUT_CAP_GROOVE', [(ox[1] - 3.5, 32.4), (ox[1] - 1.4, 32.4), (ox[1] - 1.4, 33.6), (ox[1] - 3.5, 33.6)], cut=True)
-    x_holes(d, 'OUTPUT_PINS', [P(r, a) for r, a in OUT_PINS], 2.025, RS02_X['output'] - 0.1, RS02_X['output'] + 6.0)
+    x_holes(d, 'OUTPUT_PINS', [P(r, a) for r, a in OUT_PINS], 1.975 if ARM_REV == '2' else 2.025, RS02_X['output'] - 0.1, RS02_X['output'] + 6.0)
     # inboard cheek: 6808 bore with a shoulder at X 134, cable pocket under the cap, channel down into the forearm
     x_revolve(d, 'BEARING_BORE', [(STUB['x0'], 0), (ix[1] + 1, 0), (ix[1] + 1, 26.025), (STUB['x0'], 26.025)], cut=True)
     x_revolve(d, 'CAP_SEAT', [(ix[0] - 1, 0), (ix[0] + CAP['recess'], 0), (ix[0] + CAP['recess'], CAP['r'] + 0.1), (ix[0] - 1, CAP['r'] + 0.1)], cut=True)
@@ -628,7 +632,7 @@ def fore_details(d):
     x_revolve(d, 'STUB_PASS', [(ix[0] + 4.5, 0), (STUB['x0'] + 0.6, 0), (STUB['x0'] + 0.6, 21.5), (ix[0] + 4.5, 21.5)], cut=True)
     with Sk(d, plane(d, 'Z', CZ, 'POCKET_DROP_P'), 'POCKET_DROP') as s:     # flush with the pocket floor: no step for a sliver
         s.poly([(ix[0] + 1.5, CY - 36.0, CZ), (ix[0] + CAP['recess'] + CAP['pocket'], CY - 36.0, CZ), (ix[0] + CAP['recess'] + CAP['pocket'], 150.0, CZ), (ix[0] + 1.5, 150.0, CZ)])
-    feat(d, s.feat, 'POCKET_DROP', 10.0, True, mode=MID)
+    feat(d, s.feat, 'POCKET_DROP', 14.0 if ARM_REV == '2' else 10.0, True, mode=MID)
     if STOP_KIND == 'lug':
         # stop slot: the lug's path over 0-124 deg plus its span (forearm frame: a drum point at phi sits at phi - flex)
         lo = STOP['lug_phi'] - STOP['travel'] - STOP['lug_span'] / 2
@@ -655,17 +659,22 @@ def fore_details(d):
 
 def yaw_interface(d):
     """The belly's bottom rim (layout A2): a rim band under the Ø72 skin at Y 98.3, the Ø58.2 bore the RS00 goes up through,
-    six M3 x 5.7 inserts on r 32.6 for the stub ring's screws, and the low cable channel at the back. The front of the belly
-    near the elbow is 1.5 mm fuller (Y 148) so the RS00, 8 mm higher than in draft 4, clears it."""
-    y_revolve(d, 'RIM_BAND', [(29.1, 98.3), (34.5, 98.3), (34.5, 105.5), (31.5, 107.5), (29.1, 107.5)])   # just past the 7 mm inserts
+    six M3 x 5.7 inserts on r 32.2 (Rev 2) for the stub ring's screws, and the low cable channel at the back."""
+    if ARM_REV == '2':
+        # Thickened rim band (r 29.1..35.2 up to Y 106.5) + r 32.2 inserts -> >= 1.5 mm outer wall, zero skin breakout (F-22)
+        y_revolve(d, 'RIM_BAND', [(29.1, 98.3), (35.2, 98.3), (35.2, 106.5), (31.5, 109.5), (29.1, 109.5)])
+        r_ins = 32.2
+    else:
+        y_revolve(d, 'RIM_BAND', [(29.1, 98.3), (34.5, 98.3), (34.5, 105.5), (31.5, 107.5), (29.1, 107.5)])
+        r_ins = 32.6
     with Sk(d, plane(d, 'Y', 98.3, 'SLEEVE_INSERTS_P'), 'SLEEVE_INSERTS') as s:
         for a in range(0, 360, 60):
             t = math.radians(a)
-            s.circle((HX + 32.6 * math.cos(t), 98.3, CZ + 32.6 * math.sin(t)), 2.0)
+            s.circle((HX + r_ins * math.cos(t), 98.3, CZ + r_ins * math.sin(t)), 2.0)
     feat(d, s.feat, 'SLEEVE_INSERTS', 7.0, True, want=(1, 1, 98.3))
     with Sk(d, plane(d, 'Y', 98.3, 'CABLE_CHANNEL_LOW_P'), 'CABLE_CHANNEL_LOW') as s:
-        s.poly([(HX - 6.0, 98.3, CZ - 23.0), (HX + 6.0, 98.3, CZ - 23.0), (HX + 6.0, 98.3, CZ - 32.0), (HX - 6.0, 98.3, CZ - 32.0)])   # 12 x 9: 1 mm+ off the 2.4 mm skin
-    feat(d, s.feat, 'CABLE_CHANNEL_LOW', 13.0, True, want=(1, 1, 98.3))   # through the rim band; above it the cable runs behind the RS00
+        s.poly([(HX - 6.0, 98.3, CZ - 23.0), (HX + 6.0, 98.3, CZ - 23.0), (HX + 6.0, 98.3, CZ - 32.0), (HX - 6.0, 98.3, CZ - 32.0)])
+    feat(d, s.feat, 'CABLE_CHANNEL_LOW', 13.0, True, want=(1, 1, 98.3))
 
 
 def upper():

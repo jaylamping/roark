@@ -25,17 +25,23 @@ Source: [B_ROLL_STOPS.md, "FOR SOFTWARE"](study-20261111/checks/B_ROLL_STOPS.md)
 ## Yaw joint (RS02): zero offset, connector, torque
 
 - **Zero offset:**
-  - The RS02 is mounted turned +40° from its original clocking, so its power and CAN plug fits inside the fork front.
-  - The yaw joint's zero therefore carries a **+40° offset** against the motor's own zero.
+  - The RS02 is mounted turned **+80°** from its original clocking (`FORK_REV = optC`, vendor x-axis at `178°`; +40° beyond the earlier `pp_r` clock), so its power and CAN plug enters straight out the rear plug bay into the fork-rear power/CAN channel and all 6 M3 flange screws sit clear of the front cheek.
+  - The yaw joint's zero therefore carries a **+80° offset** against the motor's own zero.
   - Set it once in the joint configuration; the hardware has no other reference for it.
 - **Connector:**
-  - The RS02's XT30(2+2) socket at **228°** (in the fork front's frame) is the one in use.
-  - The second socket, at 48°, is capped and must stay unused (one connector per motor, robot-wide).
+  - The RS02's XT30(2+2) socket at **268°** (straight rear in the fork front's frame) is the one in use.
+  - The second socket, at **88°** (front), is capped and must stay unused (one connector per motor, robot-wide).
 - **Torque limit:**
   - Yaw torque must not exceed the RS02's **17 N·m** peak.
   - That peak is the design load of the hub's two lugs, which carry the yaw torque into the arm: 304 N per lug at 17 N·m.
   - The hub meets its strength target at that load with some margin, and at the conservative 370 N per lug. No margin is
     left for anything above the motor's own peak.
+
+## Forearm yaw joint (RS00): limits and calibration
+
+- **Actuator specs (2026 official manual):** 48 V nominal, 5 N·m rated (4.7 Apk), **14 N·m peak** (15.5 Apk), 315 rpm (**33 rad/s**), 10:1 reduction.
+- **Mechanical stops:** ±170° hard stop between static stub-ring lug and rotating hub tab. Enforce **±165°** soft position limits and cap torque/speed within 5° of stops.
+- **MIT scales:** `crates/robstride/src/model.rs` keeps RS00 fail-closed (`UnvouchedModel`) until a single live bench motion capture on Joey's RS00 verifies the `±33 rad/s` and `±14 N·m` scaling on firmware.
 
 Sources:
 - [CAD_NOTES.md, "RS02 re-clocked +40°"](study-20261111/cad-pass1/CAD_NOTES.md)
@@ -54,7 +60,7 @@ Sources:
 - **A runaway winds the cable.** The arm's wires cross the joint in a flat loop under the RS02. Past about +130° (with
   the hub's cable window at 68°) the loop is pulled tight; past +166° the window passes the fork's exit and the bundle is
   wrapped. On the other side it wraps at about -194°.
-- **The zero must be right first.** A yaw zero that is off by the +40° offset, or by a 60° step of the hub's screw
+- **The zero must be right first.** A yaw zero that is off by the +80° offset, or by a 60° step of the hub's screw
   pattern, eats most of the margin. Set and check the zero before the first enable.
 - The design was checked for yaw -90° to +90° only.
 

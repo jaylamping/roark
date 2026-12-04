@@ -37,30 +37,35 @@ EXP = {'upper': CAD / 'exports' / 'upper-arm', 'fore': CAD / 'exports' / 'forear
 NAMES = {'front': ('upper', 'upper_arm_organic_front_left'), 'back': ('upper', 'upper_arm_organic_back_left'),
          'inboard': ('fore', 'forearm_organic_shell_inboard_left'), 'outboard': ('fore', 'forearm_organic_shell_outboard_left'),
          'disc_in': ('fore', 'forearm_organic_cheek_inboard_left'), 'disc_out': ('fore', 'forearm_organic_cheek_outboard_left'),
-         'ring': ('upper', 'upper_arm_organic_rs02_ring_left'), 'pin': ('fore', 'forearm_organic_output_pin'), 'cap_in': ('fore', 'forearm_organic_cap_inboard_left'), 'cap_out': ('fore', 'forearm_organic_cap_outboard_left')}
+         'ring': ('upper', 'upper_arm_organic_rs02_ring_left'), 'stub_retainer': ('upper', 'upper_arm_elbow_stub_retainer_left'),
+         'pin': ('fore', 'forearm_organic_output_pin'), 'cap_in': ('fore', 'forearm_organic_cap_inboard_left'), 'cap_out': ('fore', 'forearm_organic_cap_outboard_left')}
 DIRS = {'upper': CAD / 'upper-arm', 'fore': CAD / 'forearm'}
-if M.R1C:      # R1c trial parts and exports go to cad/_wip/r1c, so R1's files stay as released
+if M.ARM_WIP_TAG:
+    DIRS['upper'] = M.WIP
+    DIRS['fore'] = M.WIP
+    EXP['upper'] = M.WIP / 'exports'
+    EXP['fore'] = M.WIP / 'exports'
+elif M.R1C and not M.ARM_ADOPT:
     DIRS['upper'] = M.WIP
     EXP['upper'] = M.WIP / 'exports'
 CL = 0.1
-# R1f (2026-11-12, hub rev D3 extended lugs; WIP, off by default): the lug slot faces sit SLOT_CL off the lug's Z faces
-# (0.5 per side for the picked flat shim plates, nominal 0.5). ARM_SLOT_CL; default the printed 0.1.
-SLOT_CL = float(os.environ.get('ARM_SLOT_CL', str(CL)))
-SECTOR = (131.0, 190.0)
+SLOT_CL = float(os.environ.get('ARM_SLOT_CL', '0.6' if M.ARM_REV == '2' else str(CL)))
+SECTOR = (130.0, 215.5) if M.ARM_REV == '2' else (131.0, 190.0)
 R_FULL, R_LAP = 30.0, 38.5
-R_LAP_OUT = R_LAP                     # (45 put the disc edge on the saddle fillet: a feather edge, and no gain)
-Y_SHELF = 171.5                       # above the saddle fillet, so the split plane doesn't feather it
-SCREW_R, SCREW_PHI = 34.75, (138.0, 152.0, 170.0, 182.0)
-IN = dict(outer=CHEEKS[0][0], inner=CHEEKS[0][1], lap=134.3, floor=M.CHEEKS[0][0] + M.CAP['recess'] + M.CAP['pocket'])  # floor 131.5
+R_LAP_OUT = R_LAP
+Y_SHELF = 171.5
+SCREW_R = 34.75
+SCREW_PHI = (138.0, 154.0, 198.0, 210.0) if M.ARM_REV == '2' else (138.0, 152.0, 170.0, 182.0)
+IN = dict(outer=CHEEKS[0][0], inner=CHEEKS[0][1], lap=135.3 if M.ARM_REV == '2' else 134.3,
+          floor=M.CHEEKS[0][0] + M.CAP['recess'] + M.CAP['pocket'])  # floor 131.5
 OUT = dict(outer=CHEEKS[1][1], inner=CHEEKS[1][0], lap=205.0)
 UA_POSTS = [(151.0, 272.0), (190.0, 272.0)]
 POST_R = 4.5
-# today's hub: two lugs (Z CZ +-5) at the seam sides reach down from the spigot; a seam bolt through each ties both halves to it
 HUB_COLS = [(147.5, 292.0), (193.5, 292.0)]
 HUB_LUGS = [(141.0, 151.75), (189.25, 200.0)]
 HUB_LUG_Y = (288.0, 300.0)
 HUB_LUG_HZ = 5.0
-FA_POSTS = [(150.5, CZ + 13.0), (150.5, CZ - 13.0)]   # (Y, Z): forearm seam posts above the RS00 (top Y 144.4), the harness passes between
+FA_POSTS = [(156.5, CZ + 13.0), (156.5, CZ - 13.0)] if M.ARM_REV == '2' else [(150.5, CZ + 13.0), (150.5, CZ - 13.0)]   # Rev 2: +2.6 mm above official 2026 RS00 top (Y 149.4)
 FA_POST_R = 4.5
 HUB_POST_Y = 291.4                    # post top 295.9, just under the spigot (Y 296)
 
@@ -149,19 +154,45 @@ _MESH = {}
 AX = {'Z': (2, CZ, (0, 1)), 'X': (0, HX, (1, 2))}       # axis: (index, seam coordinate, indices of the two other coordinates)
 
 
+def _load_stl_tris(path: Path) -> np.ndarray:
+    """Fast pure-numpy binary STL reader (avoids trimesh/rtree dependency on VM)."""
+    raw = path.read_bytes()
+    n = int(np.frombuffer(raw, dtype='<u4', count=1, offset=80)[0])
+    dt = np.dtype([('n', '<f4', 3), ('v', '<f4', (3, 3)), ('a', '<u2')])
+    arr = np.frombuffer(raw, dtype=dt, count=n, offset=84)
+    return arr['v'].astype(np.float64)
+
+
 def skin_hits(q, sign, axis='Z', master='upper'):
     """Inner and outer skin depth (along sign, from the seam plane) through the point q (the two other coordinates)."""
     if master not in _MESH:
-        import trimesh
-        _MESH[master] = trimesh.load(M.WIP / f'{master}_master.stl')
+        tris = _load_stl_tris(M.WIP / f'{master}_master.stl')
+        _MESH[master] = (tris[:, 0], tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    v0, e1, e2 = _MESH[master]
     i, c0, (j, k) = AX[axis]
-    o = [0.0, 0.0, 0.0]
+    o = np.zeros(3, dtype=np.float64)
     o[i], o[j], o[k] = c0, q[0], q[1]
-    dr = [0.0, 0.0, 0.0]
-    dr[i] = sign
-    loc, _, _ = _MESH[master].ray.intersects_location([o], [dr])
-    t = sorted((loc[:, i] - c0) * sign)
-    return t[0], t[1]
+    dr = np.zeros(3, dtype=np.float64)
+    dr[i] = float(sign)
+    # Vectorized Moller-Trumbore ray-triangle intersection
+    pvec = np.cross(dr, e2)
+    det = np.einsum('ij,ij->i', e1, pvec)
+    ok = np.abs(det) > 1e-12
+    inv_det = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+    tvec = o - v0
+    u = np.einsum('ij,ij->i', tvec, pvec) * inv_det
+    ok &= (u >= -1e-7) & (u <= 1.0 + 1e-7)
+    qvec = np.cross(tvec, e1)
+    v = np.einsum('j,ij->i', dr, qvec) * inv_det
+    ok &= (v >= -1e-7) & (u + v <= 1.0 + 1e-7)
+    t = np.einsum('ij,ij->i', e2, qvec) * inv_det
+    hits = np.sort(t[ok & (t > 1e-4)])
+    # Deduplicate edge/vertex double hits within 0.05 mm
+    uniq = []
+    for val in hits:
+        if not uniq or val - uniq[-1] > 0.05:
+            uniq.append(float(val))
+    return uniq[0], uniq[1]
 
 
 def pt3(axis, a, q):
@@ -263,7 +294,7 @@ R1F_LUG_SIDES = (-1, 1)      # the -X lug (theta 180) and the +X lug (theta 0)
 
 
 def r1f_on():
-    return M.R1D and os.environ.get('ARM_LUG_POCKET') == '1'
+    return M.R1D and os.environ.get('ARM_LUG_POCKET', '1' if M.ARM_REV == '2' else '0') == '1'
 
 
 def r1f_lug_web(d, sg, zl):
@@ -354,8 +385,70 @@ def r1c_fins(d, sg, zl):
 # two posts 1.5 long at its ends embedded 0.7 into the wall, and a 3.0 x 1.6 slot between them for a 2.5 x 1.0 cable tie passing along
 # Z round the bar and the bundle. 4.0 deep (Z CZ-4 to CZ). Every corner the wires can touch is rounded: the outline's vertical edges
 # R 0.5 and the lower edges R 0.5, both as fillets on the solid (2026-11-13; see r1h_tie_bridge). The seam face stays flat.
-TIE_BRIDGE = os.environ.get('ARM_TIE_BRIDGE') == '1'
+TIE_BRIDGE = os.environ.get('ARM_TIE_BRIDGE', '1' if M.ARM_REV == '2' else '0') == '1'
 TIE = dict(x_wall=145.6, x_bar0=147.9, x_bar1=149.9, y0=255.0, y1=261.0, post=1.5, depth=4.0, r=0.5)
+# Keystone 3568 ATO blade fuse holder (16.0 x 7.4 x 17.0 mm incl. Littelfuse 0997010.WXN 10A 58V fuse):
+# snap-in cradle integrated into back-half neck cavity (+X side, clear of -X harness, UA_POSTS, HUB_COLS, and elbow drum).
+FUSE_CRADLE = dict(x0=170.3, x1=181.7, y0=259.0, y1=280.0, wall=1.8, depth=17.5, wire_w=5.0, seam_drop=0.8)
+
+
+def keystone_3568_cradle(d):
+    """Integrated zero-support snap-in cradle for Keystone 3568 + Littelfuse 0997010.WXN 10A ATO fuse (F-19).
+    Extrudes from Z=CZ-seam_drop to 1.0 mm inside the curved back outer skin (Offset-From-Surface, same as post_z),
+    then cuts the 7.8 x 16.4 x 17.5 mm holder pocket and 5.0 mm +-Y wire slots opening at the seam for tool-free swaps."""
+    fc = FUSE_CRADLE
+    xc, yc = (fc['x0'] + fc['x1']) / 2, (fc['y0'] + fc['y1']) / 2
+    t_in, t_out = skin_hits((xc, yc), -1, 'Z', 'upper')
+    zo = CZ - t_out
+    z0 = CZ - fc['seam_drop']
+    want = (fc['x1'] - fc['x0']) * (fc['y1'] - fc['y0']) * (t_in - fc['seam_drop'])
+    with Sk(d, plane(d, 'Z', z0, 'FUSE_CRADLE_P'), 'FUSE_CRADLE') as s:
+        s.poly([(fc['x0'], fc['y0'], z0), (fc['x1'], fc['y0'], z0), (fc['x1'], fc['y1'], z0), (fc['x0'], fc['y1'], z0)])
+    fm = d.FeatureManager
+    built = False
+    for rev in (True, False):
+        for orev in (False, True):
+            v0 = vol(d)
+            d.ClearSelection2(True)
+            s.feat.Select2(False, 0)
+            sd = d.SelectionManager.CreateSelectData
+            sd.Mark = 1
+            d.Extension.SelectByID2('', 'FACE', xc * m, yc * m, zo * m, True, 1, NUL, 0)
+            f = fm.FeatureExtrusion3(True, False, rev, 5, 0, 1.0 * m, 1.0 * m, False, False, False, False, 0, 0, orev, False,
+                                     False, False, True, False, True, 0, 0, False)
+            if f is None:
+                continue
+            d.ForceRebuild3(False)
+            dv = vol(d) - v0
+            vals = []
+            for fface in (f.GetFaces or []):
+                b = fface.GetBox
+                vals += [b[2] * 1e3, b[5] * 1e3]
+            right_way = bool(vals) and (sum(vals) / len(vals) < z0) and (len(bodies(d)) == 1)
+            print(f'   FUSE_CRADLE rev={rev} orev={orev}: dv={dv:.0f} (want ~{want:.0f}) right_way={right_way}', flush=True)
+            if right_way and 0.65 * want < dv < 1.35 * want:
+                f.Name = 'FUSE_CRADLE'
+                print(f'  FUSE_CRADLE built: dv={dv:.0f} mm3 (rev={rev} orev={orev})', flush=True)
+                built = True
+                break
+            d.EditUndo2(1)
+        if built:
+            break
+    if not built:
+        raise SystemExit('FUSE_CRADLE extrude failed')
+    # Cut 7.8 x 16.4 x 17.5 mm pocket for Keystone 3568 + ATO fuse (opens toward +Z seam)
+    w_ = fc['wall']
+    z_top = CZ + 0.5
+    with Sk(d, plane(d, 'Z', z_top, 'FUSE_POCKET_P'), 'FUSE_POCKET') as sp:
+        sp.poly([(fc['x0'] + w_, fc['y0'] + w_ + 0.5, z_top), (fc['x1'] - w_, fc['y0'] + w_ + 0.5, z_top),
+                 (fc['x1'] - w_, fc['y1'] - w_ - 0.5, z_top), (fc['x0'] + w_, fc['y1'] - w_ - 0.5, z_top)])
+    feat(d, sp.feat, 'FUSE_POCKET', fc['depth'] + fc['seam_drop'] + 0.5, True, want=(2, -1, z_top))
+    # Cut 5.0 mm wide +-Y wire slots for 16 AWG crimp leads
+    hw = fc['wire_w'] / 2
+    with Sk(d, plane(d, 'Z', z_top, 'FUSE_WIRES_P'), 'FUSE_WIRES') as sw_:
+        sw_.poly([(xc - hw, fc['y0'] - 0.5, z_top), (xc + hw, fc['y0'] - 0.5, z_top),
+                  (xc + hw, fc['y1'] + 0.5, z_top), (xc - hw, fc['y1'] + 0.5, z_top)])
+    feat(d, sw_.feat, 'FUSE_WIRES', fc['depth'] + fc['seam_drop'] - 1.0, True, want=(2, -1, z_top))
 
 
 def r1h_tie_bridge(d):
@@ -419,6 +512,8 @@ def upper_half(front):
         z_cyl(d, 'HUB_CBORES', HUB_COLS, 3.0 if M.R1D else 3.25, zl - 7.0, CZ - 60.0, True)    # M3 x 25 through the lug into 5.7; R1d: Dia 6.0 (DIN 912 socket head Dia 5.5) so the post top at Y 295.7 keeps 0.7 over it
         if TIE_BRIDGE:
             r1h_tie_bridge(d)
+        if M.ARM_REV == '2':
+            keystone_3568_cradle(d)
     finish(d, p, job)
 
 
@@ -453,8 +548,9 @@ def fore_shell(side):
     else:
         region_x(d, 'DISC_FULL', disc_region(R_FULL), IN['floor'] - 0.01, IN['inner'] + 3.0)
         region_x(d, 'DISC_LAP', disc_region(R_LAP), IN['floor'] - 0.01, IN['lap'])
-        x_holes(d, 'LAP_INSERTS', [P(SCREW_R, a) for a in SCREW_PHI], 2.0, IN['lap'] - 0.1, IN['lap'] + 5.8)      # M3 x 5.7, 1 mm floor ring
-        x_holes(d, 'LAP_TIPS', [P(SCREW_R, a) for a in SCREW_PHI], 1.6, IN['lap'] + 5.7, IN['inner'] + 0.1)
+        ins_d = 4.8 if M.ARM_REV == '2' else 5.8
+        x_holes(d, 'LAP_INSERTS', [P(SCREW_R, a) for a in SCREW_PHI], 2.0, IN['lap'] - 0.1, IN['lap'] + ins_d)      # Rev 2: M3 x 4.0 (4.8 mm) + 0.9 mm Ø3.2 tip
+        x_holes(d, 'LAP_TIPS', [P(SCREW_R, a) for a in SCREW_PHI], 1.6, IN['lap'] + ins_d - 0.1, IN['inner'] + 0.1)
     sg = -1 if side == 'in' else 1
     for i, q in enumerate(FA_POSTS):
         post_z(d, f'FA_POST{i}', q, sg, axis='X', master='fore', r=FA_POST_R)
@@ -484,7 +580,8 @@ def disc(side):
         region_x(d, 'ROOT_POCKET_SIDE', root_region(R_LAP), IN['floor'] - 1.0, IN['lap'])
         region_x(d, 'ROOT_SLOT_SIDE', root_region(R_FULL), IN['lap'], IN['inner'] + 1.0)
         x_holes(d, 'LAP_HOLES', [P(SCREW_R, a) for a in SCREW_PHI], 1.7, IN['floor'] - 1.0, IN['lap'] + 0.1)
-        x_holes(d, 'LAP_CBORES', [P(SCREW_R, a) for a in SCREW_PHI], 3.1, IN['floor'] - 1.0, IN['floor'] + 1.2)   # button heads 0.45 proud of the pocket floor
+        _cb_d = 2.0 if M.ARM_REV == '2' else 1.2   # Rev 2: ISO 7380 M3 button heads recessed 0.35 mm below pocket floor (F-20)
+        x_holes(d, 'LAP_CBORES', [P(SCREW_R, a) for a in SCREW_PHI], 3.1, IN['floor'] - 1.0, IN['floor'] + _cb_d)
     finish(d, p, job)
 
 
@@ -497,7 +594,13 @@ def ring():
     d = M.new_part(p)
     x0, x1 = M.BULKHEAD[0] + 0.1, M.BULKHEAD[1]
     r_in, r_out = 32.75, M.DRUM['r'] - M.SHELL_T - 0.2
-    x_revolve(d, 'RING', [(x0, r_in), (x1, r_in), (x1, r_out), (x0, r_out)])
+    if M.ARM_REV == '2':
+        # Stepped bore behind RS02 back (X < 152.0): r_in_rear=29.5 gives 3.70 mm radial wall around M3x20 + Ø6 washer CBs (F-18)
+        x_step = 152.0
+        r_in_rear = 29.5
+        x_revolve(d, 'RING', [(x0, r_in_rear), (x_step, r_in_rear), (x_step, r_in), (x1, r_in), (x1, r_out), (x0, r_out)])
+    else:
+        x_revolve(d, 'RING', [(x0, r_in), (x1, r_in), (x1, r_out), (x0, r_out)])
     # slots for the halves' four keys, each running out through the rim the way its key comes in (back half -Z, front +Z)
     for k, q in enumerate(M.RIB_KEYS):
         c, cf = M.KEY_CL, (M.KEY_CL_FREE if q[0] > -20 else M.KEY_CL)    # keys 0 and 3: their +Y faces never bear first
@@ -518,13 +621,19 @@ def ring():
         if q[0] > -20:      # keys 0 and 3: clear the round where the key meets the drum wall, at the flank's outer end
             M.rect_x(d, f'SLOT_WALL_ROUND{k}', (q[0] - 2.5, q[0] + 0.1, *sorted((sz * 40.3, sz * 44.0))), x0 - 1.0, x1 + 1.0, cut=True)
     holes = [P(36.5, a) for a in M.RING_SCREWS]
-    # 1.2 x 45 deg chamfer on the rib-side outer edge: clears the R1 fillet where the rib meets the drum wall
-    x_revolve(d, 'RIB_CLEAR', [(x0 - 0.1, r_out - 2.3), (x0 + 2.3, r_out + 0.1), (x0 - 0.1, r_out + 0.1)], cut=True)   # 2.2 x 45 deg: clears the R2 rib corner round
-    x_holes(d, 'RS02_SCREWS', holes, 1.7, x0 - 1, x1 + 1)
-    x_holes(d, 'RS02_CBORES', holes, 3.1, x0 - 0.01, x0 + 2.0)
+    if M.ARM_REV == '2':
+        # 1.4 x 45 deg chamfer clears Rev 2 R1.2 RIB_CORNER without overlapping r=36.5+3.3=39.8 CBs (41.3-1.4=39.9)
+        x_revolve(d, 'RIB_CLEAR', [(x0 - 0.1, r_out - 1.5), (x0 + 1.5, r_out + 0.1), (x0 - 0.1, r_out + 0.1)], cut=True)
+        x_holes(d, 'RS02_SCREWS', holes, 1.7, x0 - 1, x1 + 1)
+        x_holes(d, 'RS02_CBORES', holes, 3.3, x0 - 0.01, x0 + 3.8)   # M3x20 DIN 912 + Ø6 DIN 433 washer = 3.5 mm (0.3 mm recessed)
+    else:
+        x_revolve(d, 'RIB_CLEAR', [(x0 - 0.1, r_out - 2.3), (x0 + 2.3, r_out + 0.1), (x0 - 0.1, r_out + 0.1)], cut=True)
+        x_holes(d, 'RS02_SCREWS', holes, 1.7, x0 - 1, x1 + 1)
+        x_holes(d, 'RS02_CBORES', holes, 3.1, x0 - 0.01, x0 + 2.0)
     # socket window (the plug goes in through it on the bench and its cable leaves up the neck) and the notch for the unused socket
     S = M.SOCKET
-    arc_band(d, 'SOCKET_WINDOW', r_in - 1.0, r_out + 1.0, S['phi'] - S['half'], S['phi'] + S['half'], x0 - 1.0, x1 + 1.0, cut=True)
+    _r_win = 28.5 if M.ARM_REV == '2' else (r_in - 1.0)
+    arc_band(d, 'SOCKET_WINDOW', _r_win, r_out + 1.0, S['phi'] - S['half'], S['phi'] + S['half'], x0 - 1.0, x1 + 1.0, cut=True)
     # the screw heads that hold the socket tabs stand 2.4 proud of the flange (Ø5.6 on r 36.5 at phi 20, 180 and 340)
     # (the two beside the window as 3 mm deep steps running on from the window edges, so no sliver is left between them)
     x_holes(d, 'TAB_HEAD_BOTTOM', [P(36.5, 180.0)], 3.7, x1 - 3.0, x1 + 1.0)
@@ -534,6 +643,38 @@ def ring():
     d.ForceRebuild3(False)
     e, w = L(), L()
     d.Save3(1, e, w)
+    for ext in ('.stl', '.step'):
+        d.Extension.SaveAs(str(EXP[region] / (name + ext)), 0, 1, NUL, e, w)
+    fine_stl(d, M.WIP / f'{name}.stl')
+    print('  bodies', bodies(d), flush=True)
+    sw.CloseDoc(d.GetTitle)
+
+
+def stub_retainer():
+    """Printed clamping & axial retainer collar for the split upper-arm elbow 6808 stub (F-21) + OTS Amazon 25 mm silicone grommet seat.
+    Seats flush on stub end face (X 131.5..134.0, 2.5 mm thick, r 12.5..21.1 -> Ø25.0 mm grommet hole), axially retains the 6808
+    inner race (r 20..21.1, clear of seal & STUB_PASS r=21.5), and clamps the front/back split stub halves together with 2 x M2.5x8
+    ISO 10642 flush countersunk screws at r=17.7 (100% clear of Ø30 mm silicone grommet flange)."""
+    region, name = NAMES['stub_retainer']
+    p = DIRS[region] / (name + '.SLDPRT')
+    d = M.new_part(p)
+    x0 = M.STUB['x0']
+    # 2.5 mm thick flat collar X=[131.5..134.0], r=[12.5..21.1] (Ø25.0 mm snap-in seat for standard Amazon 25 mm / 20 mm ID silicone grommet)
+    x_revolve(d, 'RETAINER', [(x0 - 2.5, 12.5), (x0, 12.5), (x0, 21.1), (x0 - 2.5, 21.1)])
+    pts = [(CY, CZ - 17.7), (CY, CZ + 17.7)]
+    x_holes(d, 'SCREW_HOLES', pts, 1.4, x0 - 3.0, x0 + 0.5)
+    # 90 deg flush countersinks for M2.5 ISO 10642 heads (Ø5.0 -> Ø5.2 at X=131.5, depth 1.25 mm)
+    for k, (yy, zz) in enumerate(pts):
+        pl = plane(d, 'Z', zz, f'CSK{k}_P')
+        with Sk(d, pl, f'CSK{k}') as s:
+            s.poly([(x0 - 2.7, yy + 1.3, zz), (x0 - 2.7, yy + 2.8, zz), (x0 - 2.5, yy + 2.6, zz),
+                    (x0 - 1.25, yy + 1.35, zz), (x0 - 1.25, yy + 1.3, zz)])
+            centerline(s, (x0 - 3.5, yy, zz), (x0 + 1.0, yy, zz))
+        revolve(d, s.feat, f'CSK{k}', None, True)
+    d.ForceRebuild3(False)
+    e, w = L(), L()
+    d.Save3(1, e, w)
+    EXP[region].mkdir(parents=True, exist_ok=True)
     for ext in ('.stl', '.step'):
         d.Extension.SaveAs(str(EXP[region] / (name + ext)), 0, 1, NUL, e, w)
     fine_stl(d, M.WIP / f'{name}.stl')
@@ -663,25 +804,43 @@ def cap(side):
     rec = M.CAP['recess']
     if side == 'in':
         x_face, sg, r_out, r_in = IN['outer'], -1, M.CAP['r'], 0.0
-        lip_r0, lip_r1 = M.CAP['r'] - 2.4, M.CAP['r'] - 1.0 + 0.15   # press-fit lip in the pocket wall, 0.15 interference
+        if M.ARM_REV == '2':
+            # Clean 0.15 mm radial clearance inside pocket wall (r=37.3 -> lip_r1=37.15) & 1.6 mm lip depth -> 3.9 mm coil room (F-20)
+            lip_r0, lip_r1 = M.CAP['r'] - 2.4, M.CAP['r'] - 1.0 - 0.15
+        else:
+            lip_r0, lip_r1 = M.CAP['r'] - 2.4, M.CAP['r'] - 1.0 + 0.15
     else:
         x_face, sg, r_out, r_in = OUT['outer'], 1, 35.0, 17.0
         lip_r0, lip_r1 = 32.5, 33.65                         # press-fit lip in the groove (r 32.4-33.6), 0.05 interference
-    x_top = x_face + sg * 1.4                                # 1.4 proud of the cheek face
     x_seat = x_face - sg * rec                               # bottom of the recess
-    lip = x_seat - sg * 1.8
-    prof = [(x_top, r_in), (x_top, r_out - 1.2), (x_top - sg * 1.2, r_out), (x_seat, r_out), (x_seat, lip_r1),
-            (lip, lip_r1), (lip, lip_r0), (x_seat, lip_r0), (x_seat, r_in)]
-    x_revolve(d, 'CAP', prof)
-    # hollow underside: 1.3 mm off the inside of the disc (prints top face down, so the recess opens upward)
-    if side == 'in':
-        x_revolve(d, 'UNDERSIDE', [(x_seat - sg * 0.5, 0.0), (x_seat - sg * 0.5, r_out - 3.5), (x_top - sg * 1.6, r_out - 3.5), (x_top - sg * 1.6, 0.0)], cut=True)
+    lip = x_seat - sg * (1.6 if (side == 'in' and M.ARM_REV == '2') else 1.8)
+    if M.ARM_REV == '2':
+        # Concept B stepped concentric medallion profile (prints outer-face down with zero supports, unified r=25.5..26.3 step on both sides)
+        x_top = x_face + sg * 1.8
+        x_step = x_face + sg * 1.2
+        r_m0, r_m1 = 25.5, 26.2
+        if side == 'in':
+            prof = [(x_top, r_in), (x_top, r_m0), (x_step, r_m1), (x_step, r_out - 1.2), (x_face, r_out),
+                    (x_seat, r_out), (x_seat, lip_r1), (lip, lip_r1), (lip, lip_r0), (x_seat, lip_r0), (x_seat, r_in)]
+        else:
+            prof = [(x_top - sg * 0.6, r_in), (x_top, r_in + 0.6), (x_top, r_m0), (x_step, r_m1), (x_step, r_out - 1.2), (x_face, r_out),
+                    (x_seat, r_out), (x_seat, lip_r1), (lip, lip_r1), (lip, lip_r0), (x_seat, lip_r0), (x_seat, r_in)]
     else:
-        x_revolve(d, 'UNDERSIDE', [(x_seat - sg * 0.5, r_in + 2.0), (x_seat - sg * 0.5, 31.0), (x_top - sg * 1.6, 31.0), (x_top - sg * 1.6, r_in + 2.0)], cut=True)
+        x_top = x_face + sg * 1.4                            # 1.4 proud of the cheek face
+        prof = [(x_top, r_in), (x_top, r_out - 1.2), (x_top - sg * 1.2, r_out), (x_seat, r_out), (x_seat, lip_r1),
+                (lip, lip_r1), (lip, lip_r0), (x_seat, lip_r0), (x_seat, r_in)]
+    x_revolve(d, 'CAP', prof)
+    # hollow underside: prints top face down, so the recess opens upward (Rev 2 keeps >= 1.3 mm wall under the stepped bezel)
+    _u_in = (x_face - sg * 0.1) if M.ARM_REV == '2' else (x_top - sg * 1.6)
+    if side == 'in':
+        x_revolve(d, 'UNDERSIDE', [(x_seat - sg * 0.5, 0.0), (x_seat - sg * 0.5, r_out - 3.5), (_u_in, r_out - 3.5), (_u_in, 0.0)], cut=True)
+    else:
+        x_revolve(d, 'UNDERSIDE', [(x_seat - sg * 0.5, r_in + 2.0), (x_seat - sg * 0.5, 31.0), (_u_in, 31.0), (_u_in, r_in + 2.0)], cut=True)
     # pry notch at the back (phi 90): a 6 x 1.2 slot in the rim
-    with Sk(d, plane(d, 'X', x_top - sg * 0.6, 'PRY_P'), 'PRY') as s:
+    _x_pry = (x_face + sg * 0.6) if M.ARM_REV == '2' else (x_top - sg * 0.6)
+    with Sk(d, plane(d, 'X', _x_pry, 'PRY_P'), 'PRY') as s:
         yc, zc = P(r_out - 0.5, 90.0)
-        s.poly([(x_top - sg * 0.6, yc - 3, zc - 1.5), (x_top - sg * 0.6, yc + 3, zc - 1.5), (x_top - sg * 0.6, yc + 3, zc + 1.5), (x_top - sg * 0.6, yc - 3, zc + 1.5)])
+        s.poly([(_x_pry, yc - 3, zc - 1.5), (_x_pry, yc + 3, zc - 1.5), (_x_pry, yc + 3, zc + 1.5), (_x_pry, yc - 3, zc + 1.5)])
     feat(d, s.feat, 'PRY', 1.2, True, mode=MID, lo=0.01)
     d.ForceRebuild3(False)
     e, w = L(), L()
@@ -696,7 +855,8 @@ def cap(side):
 if __name__ == '__main__':
     jobs = dict(front=lambda: upper_half(True), back=lambda: upper_half(False), inboard=lambda: fore_shell('in'),
                 outboard=lambda: fore_shell('out'), disc_in=lambda: disc('in'), disc_out=lambda: disc('out'),
-                caps=lambda: (cap('in'), cap('out')), ring=ring, pin=pin, fea_upper=fea_upper, fea_fore=fea_fore, fea_contact=fea_contact, fea_ring_old=lambda: fea_ring(True))
+                caps=lambda: (cap('in'), cap('out')), ring=ring, stub_retainer=stub_retainer, pin=pin,
+                fea_upper=fea_upper, fea_fore=fea_fore, fea_contact=fea_contact, fea_ring_old=lambda: fea_ring(True))
     for k in sys.argv[1:] or jobs:
         print('==', k, flush=True)
         jobs[k]()

@@ -40,10 +40,10 @@ image, best plane through the axis):
 
 | Item | Left | Right |
 |---|---|---|
-| RS02 clock | Vendor x-axis at 138° (re-clocked +40°) | The clock that puts the real RS02's mirror plane where the mirror image's is. To be computed from the model, not assumed |
-| RS02 socket in use | The one at 228° (fork front frame) | The one that lands in the mirrored channel (312°). One connector per motor; the other capped |
-| Yaw zero offset | +40° | **Not simply -40°.** It follows from the right-side clock above and from which of the six hub positions is used. Compute it in the build and write it into SOFTWARE_HANDOFF.md; it is set once at zeroing either way |
-| Hub cable window | 68° | 112° |
+| RS02 clock | Vendor x-axis at 178° (`FORK_REV = optC`, +80° total) | The clock that puts the real RS02's mirror plane where the mirror image's is (nearly symmetric straight-rear plug bay) |
+| RS02 socket in use | The one at **268°** (straight rear in fork front frame) | The mirrored straight-rear socket (**272°**). One connector per motor; the front socket (88° / 92°) capped |
+| Yaw zero offset | **+80°** | **Not simply -80°.** Compute from the right-side clock and hub bolt step during right-side build and write into SOFTWARE_HANDOFF.md |
+| Hub cable window | 68° (Hub E2: 6.0 × 13.0 mm `P12` tunnel) | 112° (Hub E2 mirrored) |
 | Yaw exit on the fork rear | 261.7° | 278.3° |
 | Cable loop direction | Round the +X side | Round the -X side |
 | Roll soft limits | -9° to +108° | The same numbers in the right joint's own sign convention |

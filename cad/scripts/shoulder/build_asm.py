@@ -49,7 +49,7 @@ def about(R, o):
 
 # placements of the purchased parts in the torso frame (column vectors, mm)
 T_ROLL_RS03 = M4(Rz(180), (RX, RY, ROLL_OUT - 37.5))           # vendor output face z 37.5 -> Z 30.64
-_CLK = 98.0 + (40.0 if RS02_RECLOCK else 0.0)   # plug pocket pp_r: the RS02 re-clocked +40 deg (in-use socket at 228 deg)
+_CLK = 178.0 if FORK_REV == 'optC' else (98.0 + (40.0 if RS02_RECLOCK else 0.0))   # optC: +80 deg total (socket straight rear at 264/268 deg)
 _c, _s = math.cos(math.radians(_CLK)), math.sin(math.radians(_CLK))
 T_RS02 = M4(np.array([[_c, -_s, 0], [0, 0, -1], [_s, _c, 0]]), (RX, RS02_UNDER, YZ))  # vendor z (output +4) -> -Y; clock fitted to the placed STEP
 T_BRG = M4(np.eye(3), (RX, RY, BRG_Z[1]))
@@ -57,26 +57,27 @@ T_UA = M4(np.eye(3), (0.0, -HUB_ARM_DROP, 0.0))      # hub rev E1: the arm's ref
 
 PARTS = [  # (key, file, group, base transform, colour)
     ('skeleton', OUT / 'shoulder_skeleton_left.SLDPRT', 'fixed', None, None),
-    ('cover', OUT / 'shoulder_pitch_loop_cover_left.SLDPRT', 'fixed', None, 'petg'),
+    ('cover', OUT / 'shoulder_pitch_loop_cover_left.SLDPRT', 'fixed', None, 'black_petg'),
     ('torso_frame', REF / 'shoulder_ref_torso_frame_left.SLDPRT', 'cage', None, 'frame'),   # rev A, its own frame: X - 38 here
     ('pitch_rs03', REF / 'shoulder_ref_pitch_rs03_left.SLDPRT', 'fixed', None, 'motor'),
     ('drum', OUT / 'shoulder_roll_drum_left.SLDPRT', 'pitch', None, 'petg'),
-    ('ring', OUT / 'shoulder_pitch_flange_ring_left.SLDPRT', 'pitch', None, 'petg'),
+    ('ring', OUT / 'shoulder_pitch_flange_ring_left.SLDPRT', 'pitch', None, 'black_petg'),
     ('port_cap', OUT / 'shoulder_roll_drum_port_cap_left.SLDPRT', 'pitch', None, 'petg'),
-    ('cap', OUT / 'shoulder_roll_cap_left.SLDPRT', 'pitch', None, 'petg'),
+    ('top_port_cap', OUT / 'shoulder_roll_drum_top_port_cap_left.SLDPRT', 'pitch', None, 'petg'),
+    ('cap', OUT / 'shoulder_roll_cap_left.SLDPRT', 'pitch', None, 'black_petg'),
     ('cover_ring', OUT / 'shoulder_roll_cover_ring_left.SLDPRT', 'pitch', None, 'motor'),   # optional dark ring in the drum's lip (2026-11-14)
     ('bearing', BRG, 'pitch', T_BRG, 'steel'),
     ('roll_rs03', VENDOR / 'vendor_robstride_rs03.SLDPRT', 'pitch', T_ROLL_RS03, 'motor'),
     ('fork_front', OUT / 'shoulder_fork_front_left.SLDPRT', 'roll', None, 'petg'),
     ('fork_rear', OUT / 'shoulder_fork_rear_left.SLDPRT', 'roll', None, 'petg'),
     ('rs02', VENDOR / 'vendor_robstride_rs02.SLDPRT', 'roll', T_RS02, 'motor'),
-    ('hub', OUT / 'shoulder_hub_left.SLDPRT', 'yaw', None, 'petg'),
-    ('ua_front', REF / 'shoulder_ref_upper_arm_front_left.SLDPRT', 'yaw', T_UA, 'arm'),
-    ('ua_back', REF / 'shoulder_ref_upper_arm_back_left.SLDPRT', 'yaw', T_UA, 'arm'),
-    ('ua_ring', REF / 'shoulder_ref_upper_arm_rs02_ring_left.SLDPRT', 'yaw', T_UA, 'motor'),
+    ('hub', OUT / 'shoulder_hub_left.SLDPRT', 'yaw', None, 'black_petg'),
+    ('ua_front', REF / 'shoulder_ref_upper_arm_front_left.SLDPRT', 'yaw', T_UA, 'petg'),
+    ('ua_back', REF / 'shoulder_ref_upper_arm_back_left.SLDPRT', 'yaw', T_UA, 'petg'),
+    ('ua_ring', REF / 'shoulder_ref_upper_arm_rs02_ring_left.SLDPRT', 'yaw', T_UA, 'black_petg'),
 ]
 FRAME_SHIFT = 38.0      # rev A frame: the shoulder sits 38 mm further outboard than in the old-frame coordinates used here
-COLOURS = dict(petg=(0.93, 0.93, 0.91), frame=(0.55, 0.57, 0.6), steel=(0.75, 0.76, 0.78), motor=(0.22, 0.23, 0.25), arm=(0.86, 0.86, 0.84))
+COLOURS = dict(petg=(0.93, 0.93, 0.91), black_petg=(0.18, 0.19, 0.21), frame=(0.55, 0.57, 0.6), steel=(0.75, 0.76, 0.78), motor=(0.22, 0.23, 0.25), arm=(0.86, 0.86, 0.84))
 
 
 def pose_matrix(group, pitch=0.0, roll=0.0, yaw=0.0):

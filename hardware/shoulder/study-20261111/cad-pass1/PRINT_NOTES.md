@@ -1,4 +1,6 @@
-# Left shoulder print package (updated 2026-11-14)
+# Left shoulder print package (updated 2026-12-04)
+
+> **Current master build reference:** For the unified left-arm remediation build (`DRUM_REV=C`, `FORK_REV=optC` `+80°`/`268°` rear socket, `HUB_REV=E2`, `16×8.0`/`10×6.5` Happy Curves conduits for Techflex `PTN` braided loom, OTS `25 mm` silicone grommets, low-head `M4` drum lip screws, flush CSK `M3×6` ring screws, `Ø4×12`/`Ø4×10` pins, and `Keystone 3568` + `10 A / 58 V` neck fuse), follow [LEFT_ARM_ASSEMBLY_AND_BOM.md](../../LEFT_ARM_ASSEMBLY_AND_BOM.md). The historical 2026-11 notes below are preserved for record.
 
 Collected from the checks. Each item names where it comes from. **Only the hub has a sliced print file** (its section
 below). For the other parts, orientations and supports are judged from the geometry and a first-look slice, and each

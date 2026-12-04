@@ -142,21 +142,41 @@ TOPWIN = dict(x=14.0, z0=-28.5, z1=-6.0)   # window over the roll RS03 top conne
 # relief_round, ledge_round, lip_round (rounds at the lip's rear face: no gain, or would not build), driver_holes (six
 # holes of this diameter in place of the dia 42 driver bore: little gain for a harder assembly).
 # DRUM_REV=A builds rev A.
-DRUM_REV = os.environ.get('DRUM_REV', 'B')
-_db = lambda k_, d_: type(d_)(os.environ.get('DRUM_B_' + k_.upper(), d_ if DRUM_REV == 'B' else type(d_)(0)))
-DRUM_B = dict(collar_r=_db('collar_r', 30.0), relief_y=_db('relief_y', 15.8), relief_trim=_db('relief_trim', 0.5), win_round=_db('win_round', 2.0),
+# DRUM REV C (pre-print remediation: F-09..F-14, I-4..I-9): inherits rev B (collar, wider relief, rounded window, open ovals at
+# 45/270/315) and adds: raised front/rear crown (r 55.6 at both ends) for >= 2.25 mm lip & cap rim walls, low-head M4 lip seats
+# (4.2 mm bridge), 6.5 mm spokes (2.0 mm floor behind M3x4 inserts), 3xØ4 blind pitch pad dowel bores, 3.5 mm bell wall, shortened
+# TOPWIN (Z -11.5, 4.4 mm ahead of official 2026 RS03 rear cap) + flush top connector service hatch, flush-boss rear cap, flush-CSK
+# flange ring (2.2 mm web), and flat-backed smooth-ramp pitch cover feed.
+DRUM_REV = os.environ.get('DRUM_REV', 'C')
+_db = lambda k_, d_: type(d_)(os.environ.get('DRUM_B_' + k_.upper(), d_ if DRUM_REV in ('B', 'C') else type(d_)(0)))
+DRUM_B = dict(collar_r=_db('collar_r', 30.0), relief_y=_db('relief_y', 15.8), relief_trim=_db('relief_trim', 0.5), win_round=_db('win_round', 3.0 if DRUM_REV == 'C' else 2.0),
               bell_solid=_db('bell_solid', 0), relief_round=_db('relief_round', 0.0), ledge_round=_db('ledge_round', 0.0),
               lip_round=_db('lip_round', 0.0), driver_holes=_db('driver_holes', 0.0))
-DRUM_B['open_windows'] = [float(a_) for a_ in os.environ.get('DRUM_B_OPEN_WINDOWS', '45,270,315' if DRUM_REV == 'B' else '').split(',') if a_]
+DRUM_B['open_windows'] = [float(a_) for a_ in os.environ.get('DRUM_B_OPEN_WINDOWS', '45,270,315' if DRUM_REV in ('B', 'C') else '').split(',') if a_]
 RS03_BUMP = dict(RS03_BUMP, x0=RS03_BUMP['x0'] + DRUM_B['relief_trim'], z0=-12.6 if DRUM_B['driver_holes'] else RS03_BUMP['z0'],
                  y=DRUM_B['relief_y'] or RS03_BUMP['y'])
+PAD_PIN_ANGLES = [-104.0 + 120.0 * k for k in range(3)]   # 3 x Ø4 blind locating pins midway between PAD_HOLES on r 15.2 (official RS03 7.0 mm blind)
+if DRUM_REV == 'C':
+    DRUM_CROWN = [(DRUM_Z0, 55.6), (-25.5, 56.6), (-22.0, 57.0), (-17.5, 56.6), (-11.0, 56.1), (17.0, 56.1), (23.0, 56.6), (27.5, 57.0),
+                  (31.5, 56.6), (34.5, 56.2), (LIP_Z1, 55.6)]
+    BELL['x'] = (106.8, 113.0, 120.0, 127.0, 134.0, 141.0)   # 0.1 mm outboard of Rev C RING x1=106.7 (zero clash)
+    BELL['wall'] = 3.5
+    TOPWIN = dict(x=12.5, z0=-28.5, z1=-8.0)   # x=12.5 clears 67.5/112.5 lug slots by >=1.0 mm; z1=-8.0 opens full BRANCH_S
+    CAP_BOSS_R = 49.6
+    CAP_FIX = dict(CAP_FIX, pocket_r=2.65)
+    CAP_POCKET_R = CAP_FIX['pocket_r'] if CAPFIX else 3.25
+    LIP_CB_R, LIP_CB_D = 4.35, 3.5   # ISO 7984 low-head M4 + Ø8 DIN 433 washer = 3.3 mm (0.2 mm recessed, 4.2 mm bridge, >= 2.25 mm rim wall)
+    TOP_PORT = dict(x=10.5, z0=-25.0, z1=-12.5, r=3.0)
+else:
+    LIP_CB_R, LIP_CB_D = 4.8, 4.2
+    TOP_PORT = None
 # pitch adaptor
 PAD_R, PAD_X = 22.0, (97.0, 108.7)
 PAD_HOLES = [-134.0 + 60 * k for k in range(6)]   # 6 x M4 on PCD 30.4 (angle in the Y-Z plane from +Y toward +Z)
 NECK = dict(ri_core=21.0, ro=40.0, ri=35.6, x0=100.5, x_disc=106.0, x1=130.0)
-SPOKES = dict(n=5, a0=108.0, w=9.0, r0=21.0, r1=50.0, x0=100.5, x1=104.5, screw_r=46.0, insert_depth=3.8)   # M3 x 4 inserts   # carry the flange ring
-# ---- flange ring (separate printed part; CHANGED: was the 1.8 mm flange on P1 at X 100.5-102.3) ----
-RING = dict(ri=42.0, ro=77.5, x0=104.5, x1=106.3)   # 1.8 thick, printed flat
+SPOKES = dict(n=5, a0=108.0, w=9.0, r0=21.0, r1=50.0, x0=98.0 if DRUM_REV == 'C' else 100.5, x1=104.5, screw_r=46.0, insert_depth=4.5 if DRUM_REV == 'C' else 3.8)   # M3 x 4 inserts (Rev C: 6.5 mm spoke -> 2.0 mm floor behind insert, 3.5 mm clear of pitch RS03 stator)
+# ---- flange ring (separate printed part; Rev C: 2.2 mm web with 90 deg flush countersinks for M3x6 ISO 10642) ----
+RING = dict(ri=42.0, ro=77.5, x0=104.5, x1=106.7 if DRUM_REV == 'C' else 106.3)
 # ROLLED RIM B on the flange ring, adopted 2026-11-14 (Joey's pick from the render thread's pictures). RIM_B_ON=0: the flat ring
 RIM_B_ON = os.environ.get('RIM_B_ON', '1') != '0'
 RIM_B = dict(deep=4.2, roll=3.2, land=5.0, ease=9.2, blend=6.0)
@@ -169,57 +189,53 @@ COVER['x1'] = RING['x0'] - 2.0
 # Rev A: the bundles rise in the void under the step overhang (rev A X 75-113 = old X 37-75, Y 300-353), run outboard
 # under the cover and turn up into its bottom. Old-frame X below; rev A = +38. Duct section as the trunk (power and signal
 # side by side across Z, 2 mm rib, 2.4 walls), the flat side across Z so both bends are about the bundles' thin axis.
-FEED = dict(x_rise=69.0, x_up=88.0, y0=300.0, y_run=337.6, z=0.0)
+FEED = dict(x_rise=81.5, x_up=91.5, y0=300.0, y_run=330.0, z=-18.0) if DRUM_REV == 'C' else dict(x_rise=69.0, x_up=88.0, y0=300.0, y_run=337.6, z=0.0)
 # Cover fixing (placeholders): M5 into T-nuts in the rev A X 113 outward slots: upper posts (Z +-60, Y 425),
 # step side rail (Y 363.6), top side rail (Y 485). (Y, Z) of each screw, old-frame coordinates.
 COVER_TABS = [(RY, 60.0), (RY, -60.0), (363.6, 30.0), (485.0, -30.0)]
-# ---- wire passages (power 16 x 6, signal 10 x 5, 2 mm rib, 2.4 walls) ----
-PW, PH, SW, SH, RIB, WALL = 16.0, 6.0, 10.0, 5.0, 2.0, 2.4
+# ---- wire passages (Rev C "Happy Curves": 16 x 8.0 power + 10 x 6.5 signal for warm 14/16 AWG + braided sleeve, 2 mm rib, 2.4 walls) ----
+PW, PH, SW, SH, RIB, WALL = (16.0, 8.0, 10.0, 6.5, 2.0, 2.4) if DRUM_REV == 'C' else (16.0, 6.0, 10.0, 5.0, 2.0, 2.4)
 TOT = PW + RIB + SW
-SHW, SHH = TOT + 2 * WALL, PH + 2 * WALL         # 32.8 x 10.8 duct shell
+SHW, SHH = TOT + 2 * WALL, PH + 2 * WALL         # 32.8 x 12.8 duct shell (Rev C) / 32.8 x 10.8 (Rev A/B)
 P_OFF, S_OFF = -TOT / 2 + PW / 2, TOT / 2 - SW / 2   # channel centre offsets across the duct (-6, +9)
 # SMOOTH: the down-run (trunk B) sits at roll angle 135 deg, r 58, its width along the skin; trunk A runs along X at Y 470
-# inside the bell; the outline swells about 7 mm over trunk B only
+# inside the bell; Rev C replaces the orthogonal 90 deg junction with true R23+ 3D Bezier swept tunnels + circular-arc branches.
 TRUNK_ANG, TRUNK_R = 135.0, 58.0
 TRUNK_X, TRUNK_Y = RX + TRUNK_R * math.cos(math.radians(TRUNK_ANG)), RY + TRUNK_R * math.sin(math.radians(TRUNK_ANG))
 TRUNK_AY = 470.0
-TRUNK_B_ZTOP = SHW / 2 + WALL      # trunk B runs forward to take trunk A's full width
-BRANCH_END = (RX - 8.0, 474.5)
+TRUNK_B_ZTOP = SHW / 2 + WALL      # trunk B runs forward to take trunk A's full width (Rev A/B only)
+BRANCH_END = (RX - 8.0, 475.8 if DRUM_REV == 'C' else 474.5)
 TU = (math.cos(math.radians(TRUNK_ANG - 90)), math.sin(math.radians(TRUNK_ANG - 90)), 0.0)
 # ---- rear cap ----
-CAP_Z1 = -39.3                   # rear face of the cap plate
-CAPZ = (DRUM_Z0 + CAP_Z1) / 2    # cap channel centre
-CAP_T, BOSS_R, RIM_T = float(os.environ.get('CAP_T', '3.0')), 24.0, float(os.environ.get('RIM_T', '3.0'))   # CAP_T, RIM_T: weight-trim candidates (2026-12-03)
+CAP_Z1 = -39.3                   # rear face of the cap plate (unchanged axial stack; Rev C opens 8.0 mm channel from front face, 2.8 mm rear plate)
+CAPZ = (DRUM_Z0 - PH / 2) if DRUM_REV == 'C' else ((DRUM_Z0 + CAP_Z1) / 2)
+CAP_T, BOSS_R, RIM_T = float(os.environ.get('CAP_T', '3.0')), 24.0, float(os.environ.get('RIM_T', '3.0'))
 CAP_WINDOWS = [(-112, -72), (-32, 14), (154, 194)]
-LAND_Z, LAND_R = -40.3, 21.5      # check (d): Ø43 inner-race land (was Ø45: reached the seal)
+LAND_Z, LAND_R = -40.3, 21.5
 BRG_Z = (-40.3, -47.3)           # 6808-2RS 40 x 52 x 7, floating
-STUB_R, STUB_BORE = 20.0, 12.5   # stub OD 40.0, bore 25
+STUB_R, STUB_BORE = 20.0, 12.5   # stub OD 40.0, bore 25 (takes optional 95A TPU double-bellmouth grommet)
 STOP_R = (44.0, 55.0)
 # ---- fork ----
 HOUSE_Z0 = CAP_Z1 - 2.5
-RZ = -51.3                       # fork rear channel centre
+JZ0 = -45.9                      # joint plane frozen regardless of PH so fork_front joint face stays fixed
+RZ = (JZ0 - WALL - PH / 2) if DRUM_REV == 'C' else -51.3    # -52.3 in Rev C (8.0 mm deep power channel), -51.3 in Rev A/B
 FRONT_Z = (39.0, 47.0)           # front cheek
 SEAT_Y = (RS02_SEAT, 361.9)      # seat ring on the RS02 rear housing face
 SEAT_RI, SEAT_RO = 33.5, 45.0
-RS02_SCREWS = [-136.0, -96.0, -56.0, 64.0, 104.0]   # 5 x M3 on PCD 73 (yaw angle atan2(z - YZ, x - RX))
-SOCKET_POCKETS = [(162.0, 198.0), (-26.0, 34.0)]   # CHANGED: 4 deg wider each side (RS02 socket body reached 196 deg)
+RS02_SCREWS = [-136.0, -96.0, -56.0, 64.0, 104.0]
+SOCKET_POCKETS = [(162.0, 198.0), (-26.0, 34.0)]
 TAP_Y = (353.4, 359.4)
-RS02_ACCESS_ANG = (64.0, 104.0)  # the two front screws the cheek covers: straight-up driver bores, plugged flush
-# PLUG POCKET pp_r, adopted (Joey "go", 2026-11-13; look-options/plug_pocket): the RS02 re-clocked +40 deg, so its in-use
-# socket sits at 228 deg over the socket tap and the radial XT30(2+2) plug and folded lead stay inside the wall. Its five
-# screws, both socket pockets and the access bores turn with it (144 is under the cheek). RS02_RECLOCK=0 builds the old clock.
-# The RS02's zero is then a +40 deg software offset.
+RS02_ACCESS_ANG = (64.0, 104.0)
 RS02_RECLOCK = os.environ.get('RS02_RECLOCK', '1') != '0' or LOOK == 'pp_r'
 if RS02_RECLOCK:
     RS02_SCREWS = [a + 40.0 for a in RS02_SCREWS]
     SOCKET_POCKETS = [(a0 + 40.0, a1 + 40.0) for a0, a1 in SOCKET_POCKETS]
     RS02_ACCESS_ANG = (104.0, 144.0)
-JX = 21.5                        # joint pad half width (SMOOTH: a rounded flare of the arm, was 30)
-JZ0 = RZ + PH / 2 + WALL         # -45.9: joint face (front face of the rear arm)
-BACK_Z = RZ - PH / 2 - WALL      # -56.7: fork rear back face
+JX = 21.5
+BACK_Z = RZ - PH / 2 - WALL      # -58.7 in Rev C (2.4 mm rear wall over 8.0 mm power channel), -56.7 in Rev A/B
 ARM_HW = 17.0
 Y_EX = 319.55                    # yaw exit channel centre
-Y_BOT = Y_EX - 3 - WALL
+Y_BOT = Y_EX - PH / 2 - WALL
 CHEEK_R, HOUSE_R = 35.0, 33.0
 BRG_SEAT_R, BRG_LIP_R = float(os.environ.get('BRG_SEAT_R', '26.05')), 24.0   # housing dia 52.1, from the printed seat test rings (Joey, 2026-11-15); the real part since the adoption of 2026-11-17. Before: dia 52.0 since the adoption of 2026-11-15: the outer race a hand push with no play (D_6808_FITS.md; final size from the seat coupon). 26.1 = the dia 52.2 of check (d). Flat-topped teardrop kept
 BRG_LIP_Z = -47.7                # check (d): the outer-race lip 0.4 behind the bearing's rear face (the outer race floats)
@@ -332,3 +348,17 @@ RS02_SEAT_R_CHEEK = float(os.environ.get('RS02_SEAT_R_CHEEK', '2.5'))      # wit
 FR_JOIN_H = float(os.environ.get('FR_JOIN_H', '18.0'))      # height of the opening between the fork rear's signal and power channels (18.0: the dividing wall ends 12 mm higher, with a sloped end; 6.0 before)
 FR_TIE_BAR = os.environ.get('FR_TIE_BAR', '1') == '1'      # a 2 x 2 mm tie bar across the fork rear's power channel at its underside (0: none, as before)
 CH_DZ = -1.0 if os.environ.get('LEG2') else 0.0   # LEG2 mock-up: the fork rear's channels 1 mm further back (front wall 3.4)
+
+# FORK REV 2 (pre-print remediation: F-01..F-07, I-1, I-12): optC re-clocks yaw RS02 +40 deg to 268 deg (straight rear plug bay,
+# all 6 M3 screws clear of cheek, zero KEY_SLOT, zero TAP_ARC); optA keeps 228 deg clocking with open top plug pocket and
+# raised 104 deg screw pocket. Both fix F-02 (channel-clear joint screws), F-04 (7.5 mm pin bores for 4x12 pins), F-05 (9.2 mm
+# M4x8.1 insert bores), and F-06 (SEAT_RI 33.0 for zero washer overhang with OD 6 washers).
+FORK_REV = os.environ.get('FORK_REV', 'optC')
+if FORK_REV in ('optA', 'optC'):
+    SEAT_RI = 33.0
+    CH_DX = -0.8
+    JOINT_PTS = [(-21.2, 357.5), (19.6, 357.5), (-30.8, 357.5), (29.2, 357.5), (-23.5, 345.5), (21.0, 345.5)]
+if FORK_REV == 'optC':
+    RS02_SCREWS = [24.0, 144.0, 184.0, 224.0, 304.0, 344.0]
+    SOCKET_POCKETS = [(56.0, 114.0), (246.0, 284.0)]
+    RS02_ACCESS_ANG = (24.0, 144.0)

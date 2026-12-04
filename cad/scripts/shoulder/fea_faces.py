@@ -26,7 +26,8 @@ try:
             print('plane n', n, bb, 'area %.1f' % a)
     sw.CloseDoc(d.GetTitle)
 finally:
-    from sw_instance import end_session
+    from cad_daddy import import_sw_instance
+    end_session = import_sw_instance().end_session
     try:
         end_session(STATE)
     except Exception as e:

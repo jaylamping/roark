@@ -32,14 +32,64 @@ def _rect(c, u, w, h):
     return Polygon([tuple(c + su * u * w / 2 + sv * v * h / 2) for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
 
 
+def bezier3(p0, p1, p2, p3, ts):
+    """Evaluate 3D cubic Bezier and unit tangents at parameter array ts in [0, 1]."""
+    ts = np.asarray(ts, float)[:, None]
+    pts = (1 - ts) ** 3 * p0 + 3 * (1 - ts) ** 2 * ts * p1 + 3 * (1 - ts) * ts ** 2 * p2 + ts ** 3 * p3
+    dp = 3 * (1 - ts) ** 2 * (p1 - p0) + 6 * (1 - ts) * ts * (p2 - p1) + 3 * ts ** 2 * (p3 - p2)
+    return pts, dp / np.linalg.norm(dp, axis=1, keepdims=True)
+
+
+def trunk_curves():
+    """Rev C smooth 3D cubic Bezier centerlines (R_min >= 18.3 mm) for Power (16x8.0) and Signal (10x6.5) swept tunnels.
+    Arrives strictly perpendicular to X=NECK['x0'] and Z=DRUM_Z0, >= 2.00 mm solid PETG divider everywhere, >= 6.1 mm clear of roll bore."""
+    tu = np.array([TU[0], TU[1], 0.0], float)
+    tu /= np.linalg.norm(tu)
+    p0 = np.array([NECK['x0'], TRUNK_AY, P_OFF], float)
+    p3 = np.array([TRUNK_X, TRUNK_Y, DRUM_Z0], float) + tu * P_OFF
+    p1 = p0 + np.array([12.0, -3.5, 0.0])
+    p2 = p3 + np.array([0.0, 0.0, 13.0])
+
+    s0 = np.array([NECK['x0'], TRUNK_AY, S_OFF], float)
+    s3 = np.array([TRUNK_X, TRUNK_Y, DRUM_Z0], float) + tu * S_OFF
+    s1 = s0 + np.array([29.0, 3.0, 0.0])
+    s2 = s3 + np.array([0.0, 0.0, 24.5])
+    return (p0, p1, p2, p3), (s0, s1, s2, s3)
+
+
+def xz_stadium_pts(c, tan, s, W, H, n=32, e=3.5, roll_end_deg=45.0):
+    """Smooth G2 rounded-stadium superellipse lying strictly in the vertical plane normal to tan projected into XZ."""
+    nxz = np.array([tan[0], 0.0, tan[2]], float)
+    nxz /= np.linalg.norm(nxz)
+    ey = np.array([0.0, 1.0, 0.0])
+    eh = np.array([-nxz[2], 0.0, nxz[0]])   # at nxz=(1,0,0) -> +Z; at nxz=(0,0,-1) -> +X
+    sm = s * s * (3.0 - 2.0 * s)
+    ang_r = math.radians(roll_end_deg * sm)
+    uw = math.cos(ang_r) * eh + math.sin(ang_r) * ey
+    uh = -math.sin(ang_r) * eh + math.cos(ang_r) * ey
+    ang = np.linspace(0.0, 2.0 * math.pi, n, endpoint=False)
+    u = (W / 2.0) * np.sign(np.cos(ang)) * (np.abs(np.cos(ang)) ** (2.0 / e))
+    v = (H / 2.0) * np.sign(np.sin(ang)) * (np.abs(np.sin(ang)) ** (2.0 / e))
+    pts = [tuple(c + u[k] * uw + v[k] * uh) for k in range(n)]
+    return pts, nxz
+
+
 def ducts():
     """(polygon in XY, z_lo, z_hi) of the duct shells that must lie inside the drum outline."""
     tu = np.array(TU[:2]) / np.linalg.norm(TU[:2])
     out = []
-    # (trunk A runs inside the bell, which is its own outline)
-    # down-run (trunk B) at TRUNK_X
+    if DRUM_REV == 'C':
+        # Only swell the drum skin around the actual active swept tube cross-sections + circular-arc branches (shaves unused front tumor!)
+        out.append((_rect((TRUNK_X, TRUNK_Y), tu, SHW, SHH), DRUM_Z0, -14.0))
+        # Signal curve stays active in XY up to Z=+12 (smaller footprint than full trunk)
+        c_s = np.array([TRUNK_X, TRUNK_Y]) + tu * S_OFF
+        out.append((_rect(c_s, tu, SW + 2 * WALL, SH + 2 * WALL), -14.0, 12.0))
+        # Circular-arc branch swell over 95..138 deg at r_out=57.6 (2.4 mm skin over r_max=55.2 curved branches)
+        arc_pts = [(RX + 57.6 * math.cos(math.radians(a)), RY + 57.6 * math.sin(math.radians(a))) for a in np.linspace(94.0, 138.0, 15)]
+        arc_pts += [(RX + 49.0 * math.cos(math.radians(a)), RY + 49.0 * math.sin(math.radians(a))) for a in np.linspace(138.0, 94.0, 15)]
+        out.append((Polygon(arc_pts), DRUM_Z0, -6.5))
+        return out
     out.append((_rect((TRUNK_X, TRUNK_Y), tu, SHW, SHH), DRUM_Z0, TRUNK_B_ZTOP))
-    # branch into the RS03 top bay
     b0, b1 = np.array([TRUNK_X, TRUNK_Y]), np.array(BRANCH_END)
     dvec = (b1 - b0) / np.linalg.norm(b1 - b0)
     a, b = b0 - dvec * (2 + WALL), b1 + dvec * (2 + WALL)
@@ -111,6 +161,9 @@ ARM_STATIONS = [(402.0, 0.0, 17.0, 10.3), (380.0, 0.0, 18.0, 11.8), (364.0, 0.0,
 # model and 3.2 with this. LEG2=0 builds the earlier leg
 if os.environ.get('LEG2', '1') != '0':
     ARM_STATIONS = [(y_, cx_, w_ + 2.0, d_ + 2.0) if y_ >= 380.0 else (y_, cx_, w_, d_) for y_, cx_, w_, d_ in ARM_STATIONS]
+if DRUM_REV == 'C':
+    # Enclose Rev C 8.0 mm power channel (BACK_Z = -58.7) with >= 2.40 mm rear wall across full leg (Y 380..402)
+    ARM_STATIONS = [(y_, cx_, w_ + (1.0 if y_ >= 380.0 else 0.0), d_ + (3.2 if y_ >= 380.0 else 2.0)) for y_, cx_, w_, d_ in ARM_STATIONS]
 
 
 def arm_section(y, cx, w, depth, n=25, e=2.6):
@@ -146,16 +199,24 @@ SC_RB_BOT, SC_Y_TOP = 54.5, 350.0
 if SIDE_CENTRE == '47':
     # r 47 version: the lower sleeve is a closed ring on the fork front (the split steps up to Y 340), so the rear can come in
     # to the channel's limit: its R 24 bend into the yaw exit plus the 2 mm skin
-    SC_RB_BOT, SC_Y_TOP = 48.0, 352.0
+    SC_RB_BOT, SC_Y_TOP = (53.0 if DRUM_REV == 'C' else 48.0), 352.0
 if SIDE_CENTRE:
+    _rb_top = (70.5 if DRUM_REV == 'C' else 69.0) if FORK_REV == 'optC' else (68.0 if FORK_REV == 'optA' else 67.0)
     _ys = list(np.linspace(SLEEVE['y_bot'], SC_Y_TOP, 9))
-    _rq = lambda y_: SC_RB_BOT + (66.5 - SC_RB_BOT) * (1 - ((SC_Y_TOP - y_) / (SC_Y_TOP - SLEEVE['y_bot'])) ** 2)
+    _rq = lambda y_: SC_RB_BOT + (_rb_top - 0.5 - SC_RB_BOT) * (1 - ((SC_Y_TOP - y_) / (SC_Y_TOP - SLEEVE['y_bot'])) ** 2)
     _rb = [_rq(y_) for y_ in _ys]
     if SIDE_CENTRE == '47':
         # the bottom 3.5 mm leans at most 40 deg from vertical (upright print, no support): below Y 318 a straight 0.84 slope
         _ys = [SLEEVE['y_bot'], 316.0, 318.0] + [y_ for y_ in _ys if y_ > 318.5]
         _rb = [_rq(318.0) - 0.84 * (318.0 - y_) if y_ <= 318.0 else _rq(y_) for y_ in _ys]
-    SLEEVE['rb_ys'], SLEEVE['rb'] = _ys + [354.0], _rb + [67.0]
+    SLEEVE['rb_ys'], SLEEVE['rb'] = _ys + [354.0], _rb + [_rb_top]
+if FORK_REV == 'optC':
+    SLEEVE['shape_y'] = [342.0, 353.0]
+    SLEEVE['a_c_y'] = [-91.0, -91.0]
+    SLEEVE['p_y'] = [2.2, 1.25]
+elif FORK_REV == 'optA':
+    SLEEVE['a_c_y'] = [-91.0, -91.0]
+    SLEEVE['p_y'] = [2.2, 0.85]
 
 
 def sleeve_r(a_deg, y, inset=0.0, top=0.0):

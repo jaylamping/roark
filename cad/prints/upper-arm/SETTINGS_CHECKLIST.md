@@ -1,5 +1,7 @@
 # Upper arm (concept A): print settings checklist
 
+> **Unified Rev 2 build (`ARM_REV=2`, `HUB_REV=E2`, `ROT_REV=2`):** Verify **`wall_loops = 6`** on every structural part (`F-23`) and consult [LEFT_ARM_ASSEMBLY_AND_BOM.md](../../../hardware/shoulder/LEFT_ARM_ASSEMBLY_AND_BOM.md) for the updated Elbow RS02 Ring Rev 2 (`M3×20` DIN 912 + `Ø6` washers), Elbow Stub Retainer (`2 × M2.5×8` CSK + OTS `25 mm` silicone grommet), and integrated `Keystone 3568` + `10 A / 58 V` neck fuse cradle.
+
 Five plates for the Bambu P2S. Each `.3mf` here is a sliced project. All of them carry the settings of the last accepted upper
 arm print (marengo `hardware/designs/left-arm/prints/upper-arm/upper_arm.3mf`, released 2026-11-07). Only the parts and the
 infill of the ring and the coupons are different.
