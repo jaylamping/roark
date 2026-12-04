@@ -145,6 +145,25 @@ def plane(d, axis, off, name):
     return p
 
 
+def hide_planes(d):
+    """Hide every reference plane and axis of the part (the three base planes included). Each is the sketch plane of a
+    feature and stays in the tree; shown, they cover the part and sit at the robot's origin, away from it (Joey, 2026-12-03)."""
+    n = 0
+    f = d.FirstFeature
+    f = f() if inspect.ismethod(f) else f
+    while f is not None:
+        if f.GetTypeName2 in ('RefPlane', 'RefAxis'):
+            d.ClearSelection2(True)
+            if f.Select2(False, 0):
+                d.BlankRefGeom()
+                n += 1
+        nx = f.GetNextFeature
+        f = nx() if inspect.ismethod(nx) else nx
+    d.ClearSelection2(True)
+    log(f'  hidden: {n} reference planes and axes')
+    return n
+
+
 def ref_axis(d, p1, p2, name):
     d.ClearSelection2(True)
     p1.Select2(False, 0)

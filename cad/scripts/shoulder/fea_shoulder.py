@@ -35,7 +35,7 @@ PARTS['forkj'] = F / os.environ.get('FORKJ_FEA_FILE', 'forkj_real.SLDPRT')      
 PARTS['ff'] = F / os.environ.get('FF_FEA_FILE', 'ff_fea.SLDPRT')      # the fork front alone (a copy of the part): FF_* cases
 PARTS['drum'] = F / 'drum_fea.SLDPRT'            # copies of the released drum, rear cap and flange ring: DRUM_*, CAPB_*, RING_* cases
 PARTS['drum_r2'] = F / 'drum_r2_fea.SLDPRT'      # candidate: rounds in the governing corners (drum_round_cand.py)
-PARTS['cap'] = F / 'cap_fea.SLDPRT'
+PARTS['cap'] = F / os.environ.get('CAP_FEA_FILE', 'cap_fea.SLDPRT')      # CAP_FEA_FILE: a trim candidate of the cap
 PARTS['ring'] = F / 'ring_fea.SLDPRT'
 PARTS['stop_fr'] = F / 'stop_fork_rear.SLDPRT'   # stop rev 2 checks
 PARTS['stop_cap'] = F / 'stop_cap.SLDPRT'
@@ -1363,6 +1363,13 @@ DRUM_HOT = dict(lip_bell=(123.0, 434.3, 27.7), bell_root=(109.4, 435.0, -24.4), 
 for k_ in ('DRUM_MZ', 'DRUM_PSTALL', 'DRUM_RSTALL'):
     CASES[k_ + 'f'] = dict(CASES[k_], ctrl=[(('touch', _b(p_), 500.0), 0.7) for p_ in DRUM_HOT.values()])
     CASES[k_ + 'f_r2'] = dict(CASES[k_ + 'f'], part='drum_r2')      # the same case on the rounded-corner candidate
+# drum rev B candidates (dims.DRUM_B): the same cases with one more fine zone, at the bell's worst place on the released
+# drum. Suffix f_<tag>, the part being cad/_sim/shoulder/drum_<tag>_fea.SLDPRT (DRUM_TAGS: which tags exist)
+DRUM_HOT_B = dict(DRUM_HOT, bell=(118.3, 440.5, 14.0))
+for t_ in os.environ.get('DRUM_TAGS', 'b').split(','):
+    PARTS['drum_' + t_] = F / f'drum_{t_}_fea.SLDPRT'
+    for k_ in ('DRUM_MX', 'DRUM_MZ', 'DRUM_PSTALL', 'DRUM_RSTALL'):
+        CASES[f'{k_}f_{t_}'] = dict(CASES[k_], part='drum_' + t_, ctrl=[(('touch', _b(p_), 500.0), 0.7) for p_ in DRUM_HOT_B.values()])
 
 # THE REAR CAP'S BEARING STUB (first run 2026-12-03; the stop slot has its own case, STOP_A2_CAP). The 6808's inner race sits
 # on the dia 40 stub; the fork rear hangs on its outer race. Load: 495 N radial on the stub's surface at the bearing's
@@ -1382,6 +1389,10 @@ CASES['CAPB_X'] = dict(_cb, remote=(CAP_STUB, (RX, RY, -43.8), (495.0, 0.0, 0.0)
 _cbc = dict(_cb, fix=[_cb['fix'][0]])
 CASES['CAPB_Yc'] = dict(_cbc, remote=CASES['CAPB_Y']['remote'])
 CASES['CAPB_Xc'] = dict(_cbc, remote=CASES['CAPB_X']['remote'])
+# weight-trim candidate of the cap (dims CAP_T, RIM_T by environment; cad/_sim/shoulder/cap_t_fea.SLDPRT): suffix _t
+PARTS['cap_t'] = F / 'cap_t_fea.SLDPRT'
+for k_ in ('CAPB_Y', 'CAPB_X', 'CAPB_Yc', 'CAPB_Xc'):
+    CASES[k_ + '_t'] = dict(CASES[k_], part='cap_t')
 
 # HUBL_CTRL_SCALE: a second mesh for the lug cases. Every local mesh zone of the HUBL_* cases is scaled by this factor
 # (0.8: the zones at the lug holes, roots and plate edges 20 % finer), the global size left as it is

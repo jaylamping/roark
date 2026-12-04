@@ -3,6 +3,9 @@
 **Status: first runs, reviewed once (Sol and Astra, 2026-12-03), findings worked in below. The drum does not meet the
 mark for a loaded arm. The rear cap does. Nothing here stops a fit build.**
 
+**Rev B of the drum (2026-12-03, section "Drum rev B" below) is the part now in `cad/`. It is not reviewed. The tables
+before that section are rev A.**
+
 These are the first finite-element cases on the drum and on the rear cap's bearing stub (OPEN_ASSUMPTIONS item 24). Run
 on joey-vm in SolidWorks Simulation 2026 with `cad/scripts/shoulder/fea_shoulder.py` (`DRUM_*`, `CAPB_*`), read out with
 `drum_post.py`, combined with `drum_combo.py`. Same engine, material and reading as the fork and hub records: PETG
@@ -121,10 +124,89 @@ joint's +40°. At the model's clock three of the drum's holes sit over the motor
 Not run. It carries no arm load: a 1.8 mm trim ring on five M3 screws. Estimate for a knock on its rim: 20 N at the
 rim, 31 mm outside the screw circle, on about 40 mm of the web gives about 29 MPa in the layer plane (SF about 1.6).
 
+## Drum rev B (2026-12-03, not reviewed)
+
+![rev B](DRUM_REVB_open_windows.png)
+
+**What was wrong at the bell.** Sections through place 1 showed that the bell joins the drum's inboard wall through webs
+of about 1.5 mm: the wall there is cut by the Ø42 driver bore, two lug slots, the RS03 housing boss relief and the
+bell's own hollow. The lip overhangs the relief with a sharp three-face corner (place 2).
+
+**What rev B changes** (`dims.DRUM_B`; `DRUM_REV=A` builds rev A):
+
+- A solid collar round the driver bore, out to r 30 about the pitch axis, from the bell's floor to the drum's bore. The
+  bell stays hollow outside it.
+- The housing boss relief is 31.6 mm wide (19 before) and runs into the lug slot either side, with its back wall on the
+  slots' outer ends. No thin wall stands between relief and slot, and the relief's side walls no longer meet the lip
+  beside the bore.
+- R2 and R1 rounds in the top connector window's two front corners.
+- The oval windows at 45°, 270° and 315° go through the skin, as the driver port at 0° does (Joey, 2026-12-03: open
+  ovals for the look, the weight and cooling; the black motor shows through the white drum). 135° and 225° stay closed:
+  the cable trunk and the bell are behind them.
+- **229.8 g** (rev A 227.1 g). The motor's fit is unchanged: no point of the RS03 model is inside the drum.
+
+Same cases, mesh settings and reading as above (`DRUM_*f_l`, `drum_combo.py l`; model: candidate L, the same geometry
+as the rebuilt part; 444,553 nodes).
+
+| Case | | von Mises | Layer tension | Shear across layers |
+|---|---|---|---|---|
+| Arm forward and level (`DRUM_MXf`) | rev B | 2.67 / 3.49 | 1.50 / 2.09 | 1.80 / 2.69 |
+| Arm out to the side and level (`DRUM_MZf`) | rev A | 1.69 / 2.00 | **1.28** / 1.86 | **1.04** / **1.45** |
+| | rev B | 1.93 / 2.10 | **1.29** / 1.82 | **1.45** / 1.61 |
+| Pitch motor's 60 N·m peak (`DRUM_PSTALLf`) | rev A | **1.33** / 2.13 | **0.69** / **1.09** | **1.19** / **1.37** |
+| | rev B | 1.79 / 2.51 | **0.94** / **1.36** | 1.51 / 2.01 |
+| Roll motor's 60 N·m peak (`DRUM_RSTALLf`) | rev A | 2.06 / 2.36 | **1.13** / 1.54 | **1.47** / 2.06 |
+| | rev B | 2.41 / 2.59 | **1.46** / 1.87 | 1.62 / 2.09 |
+
+Rev B's forward case is read on the fine mesh, which rev A's was not (3.95 / 2.77 / 2.64 on the 2.5 mm mesh), so the
+two forward rows do not compare.
+
+Gravity with a motor's torque, rev B (0.5 mm ball only):
+
+| Pose and torque | von Mises | Layer tension | Shear across layers | Rev A's lowest of the three |
+|---|---|---|---|---|
+| Arm forward, pitch +60 N·m | 2.11 | **1.20** | **1.46** | 1.23 |
+| Arm forward, pitch −60 N·m | **1.20** | **1.47** | **0.94** | 0.82 |
+| Arm forward, pitch +20 N·m | 2.76 | 1.56 | 1.86 | 2.55 |
+| Arm forward, pitch −20 N·m | 1.81 | 2.22 | **1.43** | 1.29 |
+| Arm sideways, roll −60 N·m | **1.30** | **0.89** | **0.97** | 0.73 |
+| Arm sideways, roll +60 N·m | 2.26 | 1.65 | 1.82 | 2.19 |
+| Arm sideways, roll −20 N·m | 1.99 | **1.34** | 1.51 | 1.08 |
+| Arm sideways, roll +20 N·m | 3.40 | 2.73 | 2.64 | not run |
+| Arm sideways, pitch +60 N·m | 1.62 | **0.94** | **1.11** | 1.51 |
+| Arm sideways, pitch −60 N·m | **1.07** | **1.29** | **0.83** | 0.56 |
+| Arm sideways, pitch +20 N·m | 1.96 | **1.15** | **1.32** | 1.42 |
+| Arm sideways, pitch −20 N·m | 1.52 | **1.47** | **1.17** | 0.81 |
+
+**Reading:**
+
+- Rev B is better where rev A was worst (ordinary use sideways with pitch torque: 1.17 against 0.81; stalls: 0.83 to
+  0.97 against 0.56 to 0.73) for 2.7 g. **It still does not meet 1.5 everywhere on the 0.5 mm reading.** On the 1 mm
+  reading the single cases pass except layer tension at a pitch stall (1.36).
+- **Four rows are lower than rev A:** forward +20 (1.56 against 2.55), sideways roll +60 (1.65 against 2.19), sideways
+  pitch +60 (0.94 against 1.51) and sideways pitch +20 (1.15 against 1.42). Not looked into. Rev A's forward case was on
+  the 2.5 mm mesh only, which reads sharp corners high; the two sideways pitch rows are fine mesh on both and are a
+  real loss at one place for the gain at another.
+- Where rev B is lowest: the lug slot's corner under the lip at X 118.4, Y 441.5, Z 27.8; the 2 mm rib between the
+  trunk channels at X 136 to 137, Y 465, Z −4 to −16; the connector window's corner at X 184.5, Y 473, Z −8 in a pitch
+  stall.
+- **The windows cost almost nothing:** candidates F and J are one drum with the three ovals closed and open, and J
+  reads within 0.03 of F (sideways 1.12 / 1.48 against 1.15 / 1.51; pitch stall 0.95 against 0.98).
+- The connector window still limits the pitch stall. Its size is a guess until the plugs are measured (item 16); a
+  shorter window is the next gain there.
+
+Tried and not kept (all on copies, `LOOK=drum<X>`): the bell left solid (253.6 g: better at the bell, 1.33 / 1.69
+sideways, but 27 g); a collar of r 26.5 (not enough); rounds on the relief's top, the lip's ledge and the lip's rear
+corner (new sharp vertices and no gain, or would not build); six Ø10 driver holes in place of the Ø42 bore (little gain,
+and the pitch screws would be driven through six holes).
+
+**Still owed for rev B:** a review, a third mesh, the lip as a bolted joint, the motor's housing in the model, and the
+assembly rebuilt on the new drum with its clearance sweep.
+
 ## What this means
 
 - **Fit and handling build:** print everything as sliced, the drum included.
-- **Loaded arm:** not on this drum. It needs a revision at the bell and the connector window, the lip as a bolted
-  joint, and a third mesh. Until then keep loads light: no 5 kg at arm's length, and no hard stops against the
+- **Loaded arm:** not on this drum (rev A). It needs a revision at the bell and the connector window, the lip as a bolted
+  joint, and a third mesh. Rev B is the revision at the bell; it is better and is not cleared (section above). Until then keep loads light: no 5 kg at arm's length, and no hard stops against the
   pitch motor.
 - Still to look at on the real motor: item 45 (the roll RS03's screw ear in the drum's signal branch).

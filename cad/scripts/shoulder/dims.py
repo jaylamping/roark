@@ -125,6 +125,31 @@ COVER_RING = dict(ri=26.6, ro=42.95, z0=33.5, z1=36.0, skirt_ri=41.4, skirt_z0=3
 # front edge (arm cheeks R5, drum R7), pocketed from the back
 RS03_BUMP = dict(x0=RX - 53.0, x1=RX - 46.0, y=9.5, z0=18.6)   # relief for the RS03 housing boss at r 50.25 inboard (Z 19.6-28.1)
 TOPWIN = dict(x=14.0, z0=-28.5, z1=-6.0)   # window over the roll RS03 top connector bay (half width X)
+# DRUM REV B (2026-12-03; checks/DRUM_CAP_FE.md, "Rev B"). The first strength runs put rev A under the mark where the bell
+# meets the drum's inboard wall: there the wall is cut by the dia 42 driver bore, two lug slots, the RS03 housing boss
+# relief and the bell's own hollow, and what joined bell and drum was webs of about 1.5 mm. Rev B, 229.8 g (rev A 227.1 g):
+#   collar_r     a solid collar round the driver bore out to this radius about the pitch axis, from the bell's floor to the
+#                drum's bore, so the lug slots and the relief have a wall behind them (the bell stays hollow outside it)
+#   relief_y     half width of the housing boss relief (9.5 in rev A). 15.8: it runs into the lug slots either side, so no
+#                wall stands between relief and slot and its side walls no longer meet the lip beside the bore
+#   relief_trim  the relief's back wall this far in from rev A's (RX - 53): 0.5 puts it on the slots' outer ends (r 54.5)
+#   win_round    a round in the two front corners of the top connector window (side wall to end wall at Z -6), where the
+#                1.6 mm skin runs into the full wall
+#   open_windows the oval windows at these roll angles go through the skin as the driver port at 0 does (Joey, 2026-12-03:
+#                open ovals for the look, weight and cooling; the black motor shows through the white drum). 135 and 225
+#                stay closed: the cable trunk and the bell are behind them
+# Tried and not kept (0 = off; DRUM_B_<KNOB> sets one for a comparison build): bell_solid (the bell not hollowed, +27 g),
+# relief_round, ledge_round, lip_round (rounds at the lip's rear face: no gain, or would not build), driver_holes (six
+# holes of this diameter in place of the dia 42 driver bore: little gain for a harder assembly).
+# DRUM_REV=A builds rev A.
+DRUM_REV = os.environ.get('DRUM_REV', 'B')
+_db = lambda k_, d_: type(d_)(os.environ.get('DRUM_B_' + k_.upper(), d_ if DRUM_REV == 'B' else type(d_)(0)))
+DRUM_B = dict(collar_r=_db('collar_r', 30.0), relief_y=_db('relief_y', 15.8), relief_trim=_db('relief_trim', 0.5), win_round=_db('win_round', 2.0),
+              bell_solid=_db('bell_solid', 0), relief_round=_db('relief_round', 0.0), ledge_round=_db('ledge_round', 0.0),
+              lip_round=_db('lip_round', 0.0), driver_holes=_db('driver_holes', 0.0))
+DRUM_B['open_windows'] = [float(a_) for a_ in os.environ.get('DRUM_B_OPEN_WINDOWS', '45,270,315' if DRUM_REV == 'B' else '').split(',') if a_]
+RS03_BUMP = dict(RS03_BUMP, x0=RS03_BUMP['x0'] + DRUM_B['relief_trim'], z0=-12.6 if DRUM_B['driver_holes'] else RS03_BUMP['z0'],
+                 y=DRUM_B['relief_y'] or RS03_BUMP['y'])
 # pitch adaptor
 PAD_R, PAD_X = 22.0, (97.0, 108.7)
 PAD_HOLES = [-134.0 + 60 * k for k in range(6)]   # 6 x M4 on PCD 30.4 (angle in the Y-Z plane from +Y toward +Z)
@@ -164,7 +189,7 @@ TU = (math.cos(math.radians(TRUNK_ANG - 90)), math.sin(math.radians(TRUNK_ANG - 
 # ---- rear cap ----
 CAP_Z1 = -39.3                   # rear face of the cap plate
 CAPZ = (DRUM_Z0 + CAP_Z1) / 2    # cap channel centre
-CAP_T, BOSS_R, RIM_T = 3.0, 24.0, 3.0
+CAP_T, BOSS_R, RIM_T = float(os.environ.get('CAP_T', '3.0')), 24.0, float(os.environ.get('RIM_T', '3.0'))   # CAP_T, RIM_T: weight-trim candidates (2026-12-03)
 CAP_WINDOWS = [(-112, -72), (-32, 14), (154, 194)]
 LAND_Z, LAND_R = -40.3, 21.5      # check (d): Ø43 inner-race land (was Ø45: reached the seal)
 BRG_Z = (-40.3, -47.3)           # 6808-2RS 40 x 52 x 7, floating

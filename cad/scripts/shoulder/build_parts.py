@@ -93,6 +93,10 @@ def radial_rect(c, r0, r1, a, w, z):
 
 def finish_part(d, key, props=None):
     d.ForceRebuild3(False)
+    try:
+        hide_planes(d)
+    except Exception as e_:
+        log(f'  planes not hidden: {e_}')
     stamp_props(d, dict(Material='PETG', Density='1.27 g/cc', **(props or {})))
     save(d)
     export(d, STL / f'{key}.stl')
@@ -130,12 +134,18 @@ def build_drum():
     bsecs = [xsk(d, x_, f'BELL_S{i}', lambda s, x_=x_: s.spline(EV.bell_section(x_))) for i, x_ in enumerate(BELL['x'])]
     loft(d, bsecs, 'BELL')
     ix = [PAD_X[1] + 0.5] + list(BELL['x'][2:])
-    isecs = [xsk(d, x_, f'BELL_IN_S{i}', lambda s, x_=x_: s.spline(EV.bell_section(x_, BELL['wall']))) for i, x_ in enumerate(ix)]
-    d.ClearSelection2(True)
-    for k in isecs:
-        k.Select2(True, 1)
-    fcut = d.FeatureManager.InsertCutBlend(False, True, False, 1.0, 0, 0, False, 0, 0, 0, True, True)
-    log('  BELL_HOLLOW', fcut is not None)
+    if DRUM_B['bell_solid']:
+        log('  BELL_HOLLOW: left out (drum rev B: the bell is solid)')
+    else:
+        isecs = [xsk(d, x_, f'BELL_IN_S{i}', lambda s, x_=x_: s.spline(EV.bell_section(x_, BELL['wall']))) for i, x_ in enumerate(ix)]
+        d.ClearSelection2(True)
+        for k in isecs:
+            k.Select2(True, 1)
+        fcut = d.FeatureManager.InsertCutBlend(False, True, False, 1.0, 0, 0, False, 0, 0, 0, True, True)
+        log('  BELL_HOLLOW', fcut is not None)
+        if DRUM_B['collar_r']:
+            cr_ = DRUM_B['collar_r']
+            pitch_rev(d, 'BELL_COLLAR', [(20.0, PAD_X[1]), (cr_, PAD_X[1]), (cr_, RX - DRUM_RI + 2.0), (20.0, RX - DRUM_RI + 2.0)])
     # (the bell's bottom is r 41: clear of the fork front's tap sector and the RS02 where they swing in at the inward stop)
     sk = zsk(d, LIP_Z1, 'CLIP_FRONT', lambda s: s.poly(rect_pts((115, RY, LIP_Z1), X, Y, 60, 100)))
     extrude(d, sk, 'CLIP_FRONT', 40, Z, cut=True)
@@ -204,7 +214,14 @@ def build_drum():
             'LUG_SLOTS', LIP_Z0 - DRUM_Z0, Z, cut=True)
     extrude(d, zsk(d, LIP_Z0, 'LIP_HOLES', lambda s: [s.circle(rpt(LIP_PCD_R, a, LIP_Z0), 2.25) for a in LUG_ANGLES]), 'LIP_HOLES', 20, Z, cut=True)
     extrude(d, zsk(d, LIP_Z1 - 4.2, 'LIP_CB', lambda s: [s.circle(rpt(LIP_PCD_R, a, LIP_Z1 - 4.2), 4.8) for a in LUG_ANGLES]), 'LIP_CB', 10, Z, cut=True)
-    pitch_rev(d, 'PAD_BORE', [(0, 95.0), (10.75, 95.0), (10.75, PAD_X[1]), (21.0, PAD_X[1]), (21.0, 131.0), (0, 131.0)], cut=True)
+    if DRUM_B['driver_holes']:
+        # six driver holes over the pad screws instead of the dia 42 bore through the drum's inboard wall (the wall between
+        # bell and drum stays whole between them); the centre bore through the pad as before
+        pitch_rev(d, 'PAD_BORE', [(0, 95.0), (10.75, 95.0), (10.75, PAD_X[1]), (0, PAD_X[1])], cut=True)
+        extrude(d, xsk(d, PAD_X[1], 'DRIVER_HOLES', lambda s: [s.circle(pitch_pt(15.2, a, PAD_X[1]), DRUM_B['driver_holes'] / 2) for a in PAD_HOLES]),
+                'DRIVER_HOLES', 131.0 - PAD_X[1], X, cut=True)
+    else:
+        pitch_rev(d, 'PAD_BORE', [(0, 95.0), (10.75, 95.0), (10.75, PAD_X[1]), (21.0, PAD_X[1]), (21.0, 131.0), (0, 131.0)], cut=True)
     extrude(d, xsk(d, 96.0, 'PAD_HOLES', lambda s: [s.circle(pitch_pt(15.2, a, 96.0), 2.25) for a in PAD_HOLES]), 'PAD_HOLES', 14, X, cut=True)
     if CAPFIX:
         # locating collars round the cap screw pilots, standing 2.5 mm proud of the rear face into sockets in the cap
@@ -263,9 +280,36 @@ def build_drum():
     _w = _w.buffer(-2.0, join_style=1).buffer(2.0, join_style=1)
     _wp = [(x_, y_, DRUM_Z0 - 1) for x_, y_ in list(_w.simplify(0.05).exterior.coords)[:-1]]
     extrude(d, zsk(d, DRUM_Z0 - 1, 'TOP_WINDOW', lambda s: s.poly(_wp)), 'TOP_WINDOW', tw['z1'] - DRUM_Z0 + 1, Z, cut=True)
+    if DRUM_B['win_round']:
+        # the two edges where the window's side walls (X = RX +- 14) meet its front end wall, through the wall's thickness
+        # (the ceiling itself has no end wall to round: the pocket under the skin already opens it to r 54 there)
+        for sg_, nm_ in ((1.0, 'WIN_ROUND_A'), (-1.0, 'WIN_ROUND_B')):      # found afresh each time: a rebuild drops the edge objects
+            wr_ = edges_where(d, lambda p: abs(p[2] - tw['z1']) < 0.05 and abs(p[0] - (RX + sg_ * tw['x'])) < 0.2 and 472.5 < p[1] < 478.0)
+            fillet(d, wr_, [DRUM_B['win_round'], DRUM_B['win_round'] * 0.5], nm_)
+    if DRUM_B['ledge_round']:
+        # the inside corner where the bore (r 48) meets the lip's rear face, on the arcs between the lug slots (the RS03's
+        # body is r 46.5 there, and its lugs seat on the lip inside the slots, which are not touched)
+        _r = lambda p: np.hypot(p[0] - RX, p[1] - RY)
+        lg_ = edges_where(d, lambda p: abs(p[2] - LIP_Z0) < 0.02 and DRUM_RI - 4.0 < _r(p) < DRUM_RI + 0.05,      # the chord's middle lies inside r 48
+                          pair=lambda a, b: abs(_r(a) - DRUM_RI) < 0.05 and abs(_r(b) - DRUM_RI) < 0.05 and np.linalg.norm(a - b) > 1.0)
+        log('  LEDGE_ROUND edges', len(lg_))
+        fillet(d, lg_, [DRUM_B['ledge_round'], DRUM_B['ledge_round'] * 0.8], 'LEDGE_ROUND')
     rb = RS03_BUMP
-    extrude(d, zsk(d, rb['z0'], 'RS03_RELIEF', lambda s: s.rpoly(rect_pts(((rb['x0'] + rb['x1']) / 2, RY, rb['z0']), X, Y, rb['x1'] - rb['x0'], 2 * rb['y']), [2] * 4)),
-            'RS03_RELIEF', LIP_Z0 - rb['z0'], Z, cut=True)
+    extrude(d, zsk(d, rb['z0'], 'RS03_RELIEF', lambda s: s.rpoly(rect_pts(((rb['x0'] + rb['x1']) / 2, RY, rb['z0']), X, Y, rb['x1'] - rb['x0'], 2 * rb['y']), [0.3 if DRUM_B['relief_y'] else 2] * 4)),      # merged into the slots: its corners are the slots' corners
+            'RS03_RELIEF', LIP_Z0 + DRUM_B['relief_round'] - rb['z0'], Z, cut=True)
+    if DRUM_B['lip_round']:
+        # the relief merged into the two inboard lug slots: round where its back wall and the slots' outer ends meet the lip's
+        # rear face (the lugs reach r 53 and the boss r 50.25, so a 1 mm round at r 52.5 to 54.5 touches neither)
+        _r = lambda p: np.hypot(p[0] - RX, p[1] - RY)
+        lr_ = edges_where(d, lambda p: abs(p[2] - LIP_Z0) < 0.02 and p[0] < RX - 40.0 and 52.0 < _r(p) < 55.0,
+                          pair=lambda a, b: np.linalg.norm(a - b) > 0.01)      # the short arcs in the corners too; no closed edges
+        log('  LIP_ROUND edges', len(lr_), [tuple(np.round(ends(e_)[0], 1)) for e_ in lr_])
+        fillet(d, lr_, [DRUM_B['lip_round'], DRUM_B['lip_round'] * 0.7, DRUM_B['lip_round'] * 0.5], 'LIP_ROUND')
+    if DRUM_B['relief_round']:
+        zt_ = LIP_Z0 + DRUM_B['relief_round']
+        top = edges_where(d, lambda p: abs(p[2] - zt_) < 0.02 and p[0] < rb['x1'] + 0.1 and abs(p[1] - RY) < rb['y'] + 0.1)
+        log('  RELIEF_ROUND edges', len(top))
+        fillet(d, top, [DRUM_B['relief_round'] - 0.05, DRUM_B['relief_round'] * 0.7], 'RELIEF_ROUND')
     # four windows in the drum wall between the ribs
     ax = ref_axis(d, plane(d, 'X', RX, 'P_X_RX'), plane(d, 'Y', RY, 'P_Y_RY'), 'ROLL_AXIS')
     for k, th in enumerate(WIN_ANGLES):
@@ -273,7 +317,7 @@ def build_drum():
         pl, _ = plane_axis_angle(d, ax, d.FeatureByName('Top Plane'), (th + 90) % 180, tdir, f'P_WIN{k}')
         with Sk(d, pl, f'WIN{k}') as s:
             s.slot((RX, RY, -11.0), (RX, RY, 15.0), 14.0)
-        port = abs(th - PORT_ANGLE) < 1e-6
+        port = abs(th - PORT_ANGLE) < 1e-6 or th in DRUM_B['open_windows']
         extrude(d, s.feat, f'PORT' if port else f'WIN{k}', 80 if port else SKIN_RI - 1.8, (math.cos(math.radians(th)), math.sin(math.radians(th)), 0), cut=True,
                 mode=THRU_ALL if port else BLIND)
     return finish_part(d, 'drum')

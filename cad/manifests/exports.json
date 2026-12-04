@@ -420,19 +420,19 @@
       "export": "exports/shoulder/shoulder_roll_drum_left.STEP",
       "source": "shoulder/left/shoulder_roll_drum_left.SLDPRT",
       "config": "",
-      "settings": "rear cap screw fix (3 x M2.5 thread-forming at r 50.6, 12 mm locating collars on the drum in sockets in the cap), adopted 2026-11-14: build_parts.py drum cap",
-      "sourceSha256": "929f767d249989dd04db177e8794f529a7a73450cfd39962ef6a43dce190d92f",
-      "exportSha256": "d41d64b436064f26c0486eb10514699e65deb95ba1c94acac32e439815586531",
-      "recorded": "2026-11-14T02:55:20Z"
+      "settings": "drum rev B (collar r 30 round the driver bore, housing boss relief 31.6 wide, window corner rounds, oval windows open at 45, 270, 315), 2026-12-03: build_parts.py drum",
+      "sourceSha256": "ea705a3ca4e6a432304de5398116e577a27894100cd7800ab081fe56a8dc56eb",
+      "exportSha256": "bf21f53a92e25a682e72409089a433352f76130ff8bc2973f8af77ac41a19002",
+      "recorded": "2026-12-04T03:25:09Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_drum_left.STL",
       "source": "shoulder/left/shoulder_roll_drum_left.SLDPRT",
       "config": "",
-      "settings": "rear cap screw fix (3 x M2.5 thread-forming at r 50.6, 12 mm locating collars on the drum in sockets in the cap), adopted 2026-11-14: build_parts.py drum cap",
-      "sourceSha256": "929f767d249989dd04db177e8794f529a7a73450cfd39962ef6a43dce190d92f",
-      "exportSha256": "d3b036a9eaa47da42f4c85a870a2416be4c5f4a63ff937aa78e7240306f4992c",
-      "recorded": "2026-11-14T02:55:21Z"
+      "settings": "drum rev B (collar r 30 round the driver bore, housing boss relief 31.6 wide, window corner rounds, oval windows open at 45, 270, 315), 2026-12-03: build_parts.py drum",
+      "sourceSha256": "ea705a3ca4e6a432304de5398116e577a27894100cd7800ab081fe56a8dc56eb",
+      "exportSha256": "d95f60c66b543479dd1f58ce62fc60c7bcd070fe72b0ad7f0757ad54f3cf5fdf",
+      "recorded": "2026-12-04T03:25:09Z"
     }
   ]
 }

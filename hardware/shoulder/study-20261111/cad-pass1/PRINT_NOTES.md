@@ -25,10 +25,10 @@ still needs its pre-print gate
 |---|---|---|---|---|
 | Cable test rigs: roll, yaw, pitch (PLA) | `cad/exports/fixtures/fixtures_cable_rig_*.STL`; sliced plates in `C:\joe\prints\cable-rigs\` and `J:\code\prints\cable-rigs\` | 35 g / 45 g / 42 g | 2026-11-13 | **Print now, roll first.** They decide the three cable crossings ([CABLE_RIGS.md](../checks/CABLE_RIGS.md)) |
 | 6808 housing seat test rings | `fixtures_brg_seat_coupon_d519 / d520 / d521` (`brg_coupon.py`) | 27.5 g for the three | 2026-11-15 | **Printed 2026-11-15** (P2S, PETG). Ring 3 (Ø52.1) fitted best: a hand push with light pressure. The housing is Ø52.1 (D_6808_FITS.md) |
-| Drum | `shoulder_roll_drum_left` | 227.1 g | 2026-11-14 (rear cap screw fix: collars, Ø2.1 pilots) | Exported and recorded 2026-11-14. **Waits** for the roll cable decision (the roll rig) |
+| Drum | `shoulder_roll_drum_left` | 229.8 g | 2026-12-03 (rev B: collar round the driver bore, wider housing relief, window corner rounds, oval windows open at 45°, 270° and 315°) | Exported and recorded 2026-12-03. Print file re-sliced the same day. **Not reviewed; not for a loaded arm** ([DRUM_CAP_FE.md](../checks/DRUM_CAP_FE.md), "Drum rev B") |
 | Flange ring | `shoulder_pitch_flange_ring_left` | 38.1 g | 2026-11-14 (rolled rim B, adopted) | Exported and recorded 2026-11-14. Colour not decided |
 | Rear cap | `shoulder_roll_cap_left` | 85.4 g | 2026-11-14 (rear cap screw fix: sockets, Ø2.9 holes) | Exported and recorded 2026-11-14. **Waits** for the roll cable decision (the roll rig) |
-| Drum port cap | `shoulder_roll_drum_port_cap_left` | 1.4 g | 2026-11-11 | Geometry settled. **No recorded export** |
+| Drum port cap | `shoulder_roll_drum_port_cap_left` | 1.4 g | 2026-11-11 | Geometry settled. **No recorded export.** Optional from drum rev B: three more ovals are open, so the driver port can stay open to match |
 | Fork front | `shoulder_fork_front_left` | 152.3 g | 2026-11-15 (washer seats for the RS02's five M3, round key tunnel, skirt 3.00 mm longer) | Exported and recorded 2026-11-15. **Not for load yet:** no print file; it waits for the 6808 coupon, the rig and a real plug tried in the channel (CAD_NOTES, "Adopted 2026-11-15", lists what is still needed) |
 | Fork rear | `shoulder_fork_rear_left` | 68.2 g | 2026-11-17 (6808 housing Ø52.1 from the test rings; channel opening 18 mm with a sloped wall end; tie bar at the underside) | Exported and recorded 2026-11-17 (CAD_NOTES, "Adopted 2026-11-17"). Clearance sweep on the real set run 2026-11-17: nothing new under 2.0 mm, nothing changed by this revision. **Not for load yet:** no print file. Waits for the rig (it carries the cable channels) |
 | Cover ring (optional) | `shoulder_roll_cover_ring_left` | 13.1 g | 2026-11-14 (new) | Exported and recorded 2026-11-14. Dark PETG. Can be left off |
@@ -38,7 +38,8 @@ still needs its pre-print gate
 **Exports:**
 - **Hub:** `cad/exports/shoulder/shoulder_hub_left.STEP/.STL` is rev D3c7 (2026-11-14), the adopted hub. STL SHA-256
   `a73103adb49bb9a4fe3b3901fea852e6668e928e7e1586953bc8b25a0c10259b`.
-- **Drum, rear cap:** exported and recorded 2026-11-14, with the rear cap screw fix.
+- **Drum:** rev B, exported and recorded 2026-12-03.
+- **Rear cap:** exported and recorded 2026-11-14, with the rear cap screw fix.
 - **Fork front, fork rear, flange ring, cover ring:** exported and recorded 2026-11-14 (CAD_NOTES "Adopted 2026-11-14: yoke
   fork front" and "Adopted 2026-11-14: structural revision"). There is no access plug any more.
 - **Port cap:** no export in `cad/exports/` yet. Its STL is in the scratch folder only.
@@ -51,6 +52,9 @@ Material PETG throughout. "Not sliced" applies to every orientation and support 
 - **Orientation:** front lip face down, roll axis vertical. Ribs, slots and wall windows stand vertical.
 - **Supports:** under the neck tube's outside and inside its core (open to the bore, removable); under the trunk duct's
   outer end. The trunk channels bridge 6 mm. The skin pockets open into the bore, so nothing is enclosed.
+- **Rev B, 2026-12-03:** the oval windows at 45°, 270° and 315° are open through the skin, like the driver port at 0°;
+  the black motor shows through. Sliced with organic tree supports and the stock machine G-code checked: 10 h 44 min,
+  250.5 g with supports. The drum does not change the motor's fit or any screw.
 - **Fasteners:** to the pitch RS03 output and the roll RS03 housing with the existing M4 patterns; five M3 inserts in the
   spokes for the flange ring.
 - Source: CONCEPT.md section 10; CAD_NOTES "Still open".

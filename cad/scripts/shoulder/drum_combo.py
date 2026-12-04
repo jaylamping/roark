@@ -37,9 +37,14 @@ def combo(name, parts):
 
 
 if __name__ == '__main__':
+    import sys
+    tag = sys.argv[1] if len(sys.argv) > 1 else ''      # a rev B candidate (fea_shoulder DRUM_TAGS): its four cases share one mesh
+    sfx = 'f_' + tag if tag else 'f'
+    mx, ps = ('DRUM_MX' + sfx, 'DRUM_PSTALL' + sfx) if tag else ('DRUM_MX', 'DRUM_PSTALL')
+    out = 'DRUM_C' + ('_' + tag if tag else '')
     for tq in (60.0, -60.0, 20.0, -20.0):
-        combo('DRUM_C_fwd_pitch%+d' % tq, [('DRUM_MX', 1.0), ('DRUM_PSTALL', (tq - PITCH_G) / 60.0)])
+        combo(out + '_fwd_pitch%+d' % tq, [(mx, 1.0), (ps, (tq - PITCH_G) / 60.0)])
     for tq in (-60.0, 60.0, -20.0, 20.0):
-        combo('DRUM_C_side_roll%+d' % tq, [('DRUM_MZf', 1.0), ('DRUM_RSTALLf', (tq - ROLL_G) / 60.0)])
+        combo(out + '_side_roll%+d' % tq, [('DRUM_MZ' + sfx, 1.0), ('DRUM_RSTALL' + sfx, (tq - ROLL_G) / 60.0)])
     for tq in (60.0, -60.0, 20.0, -20.0):
-        combo('DRUM_C_side_pitch%+d' % tq, [('DRUM_MZf', 1.0), ('DRUM_PSTALLf', tq / 60.0)])
+        combo(out + '_side_pitch%+d' % tq, [('DRUM_MZ' + sfx, 1.0), ('DRUM_PSTALL' + sfx, tq / 60.0)])
