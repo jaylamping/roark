@@ -67,6 +67,7 @@ def commit(root: Path, files: dict[str, str], msg: str) -> None:
 def repo(tmp_path: Path) -> Path:
     git(tmp_path, "init", "-q", "-b", "main")
     git(tmp_path, "config", "commit.gpgsign", "false")
+    git(tmp_path, "config", "core.hooksPath", ".git/hooks")
     manifests = {
         f"cad/manifests/{m.name}": m.read_text(encoding="utf-8")
         for m in (Path(__file__).resolve().parents[2] / "cad" / "manifests").glob("*.json")

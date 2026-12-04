@@ -191,7 +191,8 @@ visible, because Joey may be using it.
 - Files are worked on from holly-pc's own disk, never over the network share from Joey-PC. **Why:** a dropped
   connection mid-save can corrupt a SolidWorks file, and FEA output would load Joey-PC's disk and network.
 - Nobody uses holly-pc while sessions run, so SolidWorks may run visibly there; hidden stays the default
-  ([RULES.md](../tools/solidworks/RULES.md)).
+  ([cad-daddy `solidworks/RULES.md`](https://github.com/jaylamping/cad-daddy/blob/main/solidworks/RULES.md), pinned in
+  [tools/cad/cad_daddy_pin.json](../tools/cad/cad_daddy_pin.json)).
 
 ### SolidWorks and Bambu Studio settings on holly-pc
 

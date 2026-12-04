@@ -328,3 +328,53 @@ def test_a_git_failure_is_not_read_as_nothing_ignored(tmp_path: Path) -> None:
         check_sw_refs.git_ignored(
             [tmp_path / "cad/a.SLDPRT"], root=tmp_path
         )  # not a git repo
+
+
+def test_concurrent_record_export_preserves_every_entry(tmp_path: Path) -> None:
+    """Guards: bug - unserialized read-modify-replace in record_export.py dropped concurrent updates to exports.json."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    cad = tmp_path / "cad"
+    manifest = cad / "manifests" / "exports.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{"exports": []}\n', encoding="utf-8")
+
+    pairs = []
+    for idx in range(8):
+        src = cad / "arm" / f"part_{idx}.SLDPRT"
+        exp = cad / "exports" / "arm" / f"part_{idx}.step"
+        src.parent.mkdir(parents=True, exist_ok=True)
+        exp.parent.mkdir(parents=True, exist_ok=True)
+        src.write_bytes(f"src-{idx}".encode())
+        exp.write_bytes(f"exp-{idx}".encode())
+        pairs.append((f"exports/arm/part_{idx}.step", f"arm/part_{idx}.SLDPRT"))
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(
+            pool.map(
+                lambda pair: record_export.record(
+                    pair[0], pair[1], "Default", "STEP AP214", cad_root=cad, manifest=manifest
+                ),
+                pairs,
+            )
+        )
+
+    recorded = json.loads(manifest.read_text(encoding="utf-8"))["exports"]
+    assert sorted(e["export"] for e in recorded) == sorted(p[0] for p in pairs)
+
+
+def test_cad_daddy_pin_loads_and_missing_engine_names_pinned_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Guards: protocol - roark pins cad-daddy in tools/cad/cad_daddy_pin.json and fails with actionable install instructions when absent."""
+    import cad_daddy
+
+    pin = cad_daddy.load_pin()
+    assert pin["repo"].endswith("/cad-daddy")
+    assert len(pin["commit"]) == 40
+    assert cad_daddy.find_cad_daddy_root(env={}, repo_root=tmp_path / "roark") is None
+
+    monkeypatch.setattr(cad_daddy.importlib, "import_module", lambda name: (_ for _ in ()).throw(ImportError(name)))
+    with pytest.raises(SystemExit, match=pin["commit"][:12]):
+        cad_daddy.import_sw_instance(env={}, repo_root=tmp_path / "roark")
+

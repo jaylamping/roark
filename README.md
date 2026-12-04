@@ -21,6 +21,22 @@ five CAN buses, plus a simulated drive, agent tools and an operator UI.
 - The power board (schematic, layout, tools and docs) is in [hardware/power-board/](hardware/power-board/README.md).
 - The rest of the hardware docs and the legacy software live in the reference repo, [jaylamping/marengo](https://github.com/jaylamping/marengo).
 
+## Repository boundaries and CAD integration
+
+Roark is one of three separate repositories. Keep each change in the repo that owns it:
+
+| Repo | Owns | Does NOT own |
+| --- | --- | --- |
+| **`roark`** *(this repo)* | Humanoid robot product: Rust firmware/control, electronics, `cad/` designs of record (`.SLDPRT`, `.step`, `.stl` via Git LFS, `cad/scripts/`), acceptance gates (`tools/cad/`), print logs, and defect pin files (`*.pins.json`). Pins `cad-daddy` in [tools/cad/cad_daddy_pin.json](tools/cad/cad_daddy_pin.json). | Copies of SolidWorks/COM helpers (`swkit`/`swfea`/`sw_instance`), VM orchestration, model eval corpora, or 3D web viewer builds. |
+| **[`cad-daddy`](https://github.com/jaylamping/cad-daddy)** | Env-agnostic `cad` CLI, detached job runner, VM lease authority, HTTP `/v1` bridge, SolidWorks COM/FEA adapter (`solidworks/`), Agent Skills (`skills/`), playbook, and model benchmarks. | Robot part designs, product acceptance gates, or browser/phone 3D review UI. |
+| **[`tandemcad`](https://github.com/jaylamping/tandemcad)** | Browser/phone/Tauri 3D model viewer + HTTPS review server for tapping physical print defects in model-frame mm (`(part, sha256, anchor.p, anchor.n, severity, text, fix)`) and writing pin files. | CAD kernel automation, FEA solving, VM management, or robot product source. |
+
+**Working on `cad/` from any model or harness:**
+
+1. Do not copy SolidWorks or workstation scripts into `roark`. Install or clone the commit pinned in [tools/cad/cad_daddy_pin.json](tools/cad/cad_daddy_pin.json) (`uv tool install --editable /path/to/cad-daddy`, or set `CAD_DADDY_ROOT`).
+2. Run `cad contract --json` for the live CLI, exit-code, lease, and HTTP `/v1` interface contract, and load the skills in `cad-daddy/skills/`.
+3. Run CAD/FEA build scripts via detached jobs (`cad job submit` + `cad job wait`) after acquiring a VM lease (`cad vm lease acquire`), then run `roark`'s own promotion gates (`tools/cad/record_export.py`, `tools/cad/check_sw_refs.py`, `tools/cad/check_cad_layout.py`, `tools/cad/gate.py`).
+
 ## Build and check
 
 The toolchain is pinned in `rust-toolchain.toml`; `rustup` installs it on first use. The checks also need
