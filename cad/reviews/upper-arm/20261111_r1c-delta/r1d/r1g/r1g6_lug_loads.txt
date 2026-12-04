@@ -1,0 +1,217 @@
+r1g6 hub lug loads by face, for the shoulder study's FE (2026-11-13, INTERIM: cases are added as they land). Upper arm r1g6: hub lug
+holes Dia 3.8 (the bolt is free in them), lug plates Dia 3.4, lumped as a 0.5 boss of our post inside the plate outline (top Y 294.6);
+our FEA hub is the D3b-shaped hub with Dia 3.8 lug holes (straight lugs to X offset 34.4, R1.2 Z roots).
+
+FRAME AND UNITS
+- Arm frame, mm, N, N.m, MPa. Yaw axis (the hub axis) = the line X 170.49, Z 5.986, parallel to Y. Y increases toward the shoulder
+  (hub top at Y 320, fixed in the model); the arm hangs toward -Y.
+- X offset = |X - 170.49| (the -X lug lies at X 136-152, the +X lug at X 189-205). Z: front half +Z. Lug Z faces: front Z 11.0,
+  back Z 1.0 (Z - CZ +-5). Lug outer face at X offset 34.4. Bolt holes Dia 3.4 at X 147.5 / 193.5, Y 292.0, along Z.
+- Moments are about the point (X 170.49, Y 302.0, Z 5.986): on the yaw axis, at the hub disc face.
+
+LOAD CASES (applied to the arm as a remote load at the RS02 centre X 170.49, Y 209.861, Z 5.986; hub top fixed)
+- YAW -17 (LC2M): moment -17 N.m about +Y (the RS02's yaw peak, the sign that presses the -X lug into its front plate); no force.
+- G90: force -62 N in Z, moment +17.2 N.m about +X (arm horizontal; the forearm and hand load). Carried to the disc face:
+  Mx = 17.2 + 62 N x 92.1 mm = 22.91 N.m.
+- G90 + YAW -17 (G90YM): both together.
+- G90 + YAW +17 (G90Y): G90 with the yaw peak at +17 N.m about +Y (added after the second review).
+
+HOW THE FORCES WERE INTEGRATED
+- Face rows: hub-side nodal stresses, traction t = sigma . n (n = the hub's outward normal), interpolated linearly over each face and
+  integrated on a 0.1 mm grid. Z faces over the flat lug face (X offset 18.76-34.4, Y 288-294.8, less the Dia 3.8 hole); outer face
+  over Z 1-11, Y 288-294.8; bolt-hole wall over the cylinder. The force is what OUR ARM APPLIES TO THE HUB.
+  Centre of pressure = the compressive-pressure-weighted centre on each Z face. "p mean / p max" = the normal pressure over the
+  loaded part and its nodal peak (MPa).
+- Section rows: the stress integrated over a Y 294.5 cut through each lug (interior nodes, not extrapolated surface values). They
+  must cancel the face forces below the cut; the sign is opposite. The difference measures the nodal over-read of the face rows.
+- NO over-count correction is applied to the face rows. The -X lug faces close to their section within 5 %; the +X lug faces read
+  16-17 % high (the back-face edge peak, 115-133 MPa nodal). USE THE SECTION TOTALS PER LUG; use the face rows for the split between
+  faces and the centres of pressure.
+- Whole-hub section at Y 310 (above the disc): everything the arm puts into the hub. Balance: applied vs that section. Moments close
+  within 2-3 %, Fz within 10 %. Its Fy reads -9 to -41 N where 0 is applied: integration error on the hub's coarse 4 mm mesh at
+  Y 310 (bending stresses that should cancel). The "ring, ridge, groove and spigot" share = applied minus the lugs (sections).
+
+THE LUG'S OUTER FACE AND THE SIDEWAYS LOAD (r1g6; corrected 2026-11-13 after the shoulder study's question)
+Sign convention: every face row is the force ON THE HUB, the integral of sigma.n over the hub face with n the hub's outward normal.
+For the -X lug, +X is inward (toward the yaw axis). The section row is the force the hub ABOVE Y 294.5 exerts on the lug BELOW it, so
+the face forces below the section sum to minus the section row.
+- STOP_0, -X lug, sideways (from r1g6_stop0.lug_sideways_split.txt):
+  - The section's Fx is +25.6 N: the hub above holds the lug's lower part inward. So our side's net push on the lug's lower part
+    is about 26 N outward (-X).
+  - The outer face (n = -X) can only push the lug inward. Its real compressive contact is +9.2 N inward (centre Y 293.2, Z 9.7;
+    nodal peak 9.75 MPa). The face row's net -32 N comes from -41 N of tensile extrapolated nodal values, which a contact face
+    cannot give. That -32 N is withdrawn.
+  - The outward push sits at the edges of the LUMPED plate boss: the front Z face's 1 mm band along the boss outline carries
+    Fx -19.9 N, and the back face's -2.4 N. The flat interior and the hole rim carry about 0 N in X, as a frictionless face should.
+    The lumped boss's step edge acts as a shoulder on the lug. A real, separate plate has no step and cannot do this.
+  - In the real joint, that outward push of about 22-26 N goes through friction under the bolt clamp at the plates (0.3 N.m: about
+    0.33-0.5 kN preload, so about 200-300 N of friction capacity). Failing that, it goes onto the bolt: the -X shank's gap on that
+    side is already down to 0.102 here. It does NOT go onto the outer face, which can only push inward.
+  - For the shoulder study's stop case:
+    - the lug's outer face takes at most about 9 N inward (+X) from our pocket wall, near Y 293.2, Z 9.7;
+    - the lug's net sideways load is about 26 N outward (-X), to be applied at the lug's Z faces (friction) or at its bolt hole
+      (bearing), not at the outer face.
+- The face rows below are the raw integrals. Read the outer-face and Z-face Fx through the lines above.
+
+==================== STOP_0 (515 N on the elbow stop pad), r1g6_stop0
+-X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 9.2 N) Y 288.45-294.75, Z 1.05-10.95 (Z - CZ -4.94 to +4.96), centre Y 293.23 Z 9.74, area 3.5 mm2, normal force 8.3 N, peak 9.75 MPa, mean 2.40 MPa
++X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 1.6 N) Y 288.35-294.75, Z 1.05-10.95 (Z - CZ -4.94 to +4.96), centre Y 293.27 Z 3.86, area 4.9 mm2, normal force 1.4 N, peak 2.60 MPa, mean 0.29 MPa
+lug  face                                                                 Fx       Fy       Fz  CoP X off   CoP Y  p mean  p max cover
+-X   front Z face                                                      -21.1      3.4   -178.7      30.18  291.53    2.10  20.47  1.00
+-X   back Z face                                                        -2.7    -12.6     -3.8      26.07  288.77    0.07   1.26  1.00
+-X   outer face                                                        -32.0     -0.3     11.7        nan     nan    0.00   9.75  1.00
+-X   bolt-hole wall                                                      0.1      0.1     -1.5        nan     nan    0.00   0.00  0.95
+-X   section at Y 294.5 (lug cross-section; should cancel the faces below it)     25.6     12.4    178.6        nan     nan    0.00   0.00  0.99
+-X   sum of the four faces                                             -55.6     -9.4   -172.3        nan     nan    0.00   0.00  1.00
++X   front Z face                                                        0.4      2.6    -11.5      19.79  289.78    0.47   4.58  1.00
++X   back Z face                                                         0.1      4.1    112.5      31.31  292.19    2.03  49.58  1.00
++X   outer face                                                          0.3     -2.1     -5.4        nan     nan    0.00   2.60  1.00
++X   bolt-hole wall                                                     -0.1      0.0      0.0        nan     nan    0.00   0.00  0.95
++X   section at Y 294.5 (lug cross-section; should cancel the faces below it)     -0.6     -3.1    -80.7        nan     nan    0.00   0.00  0.99
++X   sum of the four faces                                               0.7      4.6     95.6        nan     nan    0.00   0.00  1.00
+
+==================== G90 + YAW +17 (G90Y), r1g6_g90y
+-X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 2.5 N) Y 288.15-294.75, Z 1.05-10.95 (Z - CZ -4.94 to +4.96), centre Y 292.82 Z 3.06, area 7.4 mm2, normal force 2.3 N, peak 3.76 MPa, mean 0.31 MPa
++X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 2.2 N) Y 288.25-294.75, Z 1.05-10.95 (Z - CZ -4.94 to +4.96), centre Y 292.58 Z 9.83, area 4.3 mm2, normal force 2.0 N, peak 3.06 MPa, mean 0.46 MPa
+lug  face                                                                 Fx       Fy       Fz  CoP X off   CoP Y  p mean  p max cover
+-X   front Z face                                                       -0.7     -0.1    -14.2      19.94  289.25    0.63   5.66  1.00
+-X   back Z face                                                        -0.8     -3.4    321.4      31.66  292.40    5.12  45.88  1.00
+-X   outer face                                                         -2.0      0.3    -12.7        nan     nan    0.00   3.76  1.00
+-X   bolt-hole wall                                                      0.1      0.1     -0.1        nan     nan    0.00   0.00  0.95
+-X   section at Y 294.5 (lug cross-section; should cancel the faces below it)      0.7     -0.6   -272.2        nan     nan    0.00   0.00  0.99
+-X   sum of the four faces                                              -3.5     -3.0    294.4        nan     nan    0.00   0.00  1.00
++X   front Z face                                                        1.2     -1.0   -237.1      31.53  291.78    3.11  35.60  1.00
++X   back Z face                                                         0.4     -0.1      4.9      19.29  291.79    0.37   2.75  1.00
++X   outer face                                                          1.8     -0.5     10.5        nan     nan    0.00   3.06  1.00
++X   bolt-hole wall                                                      0.1      0.2      0.7        nan     nan    0.00   0.00  0.95
++X   section at Y 294.5 (lug cross-section; should cancel the faces below it)     -3.4     -0.1    219.6        nan     nan    0.00   0.00  0.99
++X   sum of the four faces                                               3.5     -1.4   -221.0        nan     nan    0.00   0.00  1.00
+applied (on the arm, at the RS02 centre X 170.49 Y 209.861 Z 5.986): F [0.0, 0.0, -62.0] N, M [17.2, 17.0, 0.0] N.m; carried to (X 170.49, Y 302.0, Z 5.986): M [22.91, 17.0, 0.0] N.m
+whole-hub section at Y 310.0 (everything the arm puts into the hub): F [0.5, -34.4, -67.6] N, M about the same point [23.38, 17.57, -0.22] N.m (cover 1.00)
+both lugs, from the faces:    F [0.1, -4.4, 73.5] N, M [-0.53, 16.56, 0.05] N.m
+both lugs, from the sections: F [2.7, 0.7, 52.7] N, M [-0.41, 15.35, 0.01] N.m (lever at each lug Z-face centre of pressure)
+ring, ridge, groove and spigot (applied minus lugs from the sections): F [-2.7, -0.7, -114.7] N, M [23.32, 1.65, -0.01] N.m
+balance: applied F [0.0, 0.0, -62.0] N, M [22.91, 17.0, 0.0] N.m against the whole-hub section F [0.5, -34.4, -67.6] N, M [23.38, 17.57, -0.22] N.m
+
+==================== G90 + YAW -17 (G90YM), r1g6_g90ym
+-X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 2.4 N) Y 288.05-294.75, Z 1.05-10.95 (Z - CZ -4.94 to +4.96), centre Y 292.30 Z 9.70, area 4.2 mm2, normal force 2.1 N, peak 2.83 MPa, mean 0.51 MPa
++X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 2.5 N) Y 288.05-294.75, Z 1.05-10.85 (Z - CZ -4.94 to +4.86), centre Y 292.76 Z 3.09, area 8.2 mm2, normal force 2.3 N, peak 3.99 MPa, mean 0.28 MPa
+lug  face                                                                 Fx       Fy       Fz  CoP X off   CoP Y  p mean  p max cover
+-X   front Z face                                                       -2.7     -2.2   -239.6      31.66  291.87    3.21  32.09  1.00
+-X   back Z face                                                        -0.4      0.5      8.7      19.41  291.77    0.45   3.10  1.00
+-X   outer face                                                         -1.9     -0.7     11.0        nan     nan    0.00   2.83  1.00
+-X   bolt-hole wall                                                     -0.3     -0.1      1.3        nan     nan    0.00   0.00  0.95
+-X   section at Y 294.5 (lug cross-section; should cancel the faces below it)      5.3      3.1    213.9        nan     nan    0.00   0.00  0.99
+-X   sum of the four faces                                              -5.3     -2.6   -218.6        nan     nan    0.00   0.00  1.00
++X   front Z face                                                        0.8      0.2    -17.9      20.05  289.17    0.81   6.83  1.00
++X   back Z face                                                         0.5     -1.5    329.9      31.67  292.48    5.28  60.12  1.00
++X   outer face                                                          0.9     -0.3    -12.2        nan     nan    0.00   3.99  1.00
++X   bolt-hole wall                                                     -0.4      0.0     -0.4        nan     nan    0.00   0.00  0.95
++X   section at Y 294.5 (lug cross-section; should cancel the faces below it)     -0.8      0.1   -270.9        nan     nan    0.00   0.00  0.99
++X   sum of the four faces                                               1.8     -1.5    299.4        nan     nan    0.00   0.00  1.00
+applied (on the arm, at the RS02 centre X 170.49 Y 209.861 Z 5.986): F [0.0, 0.0, -62.0] N, M [17.2, -17.0, 0.0] N.m; carried to (X 170.49, Y 302.0, Z 5.986): M [22.91, -17.0, 0.0] N.m
+whole-hub section at Y 310.0 (everything the arm puts into the hub): F [-2.4, -37.0, -68.2] N, M about the same point [23.32, -17.54, 0.14] N.m (cover 1.00)
+both lugs, from the faces:    F [-3.4, -4.0, 80.8] N, M [-0.56, -16.77, 0.0] N.m
+both lugs, from the sections: F [-4.5, -3.2, 56.9] N, M [-0.46, -15.1, 0.05] N.m (lever at each lug Z-face centre of pressure)
+ring, ridge, groove and spigot (applied minus lugs from the sections): F [4.5, 3.2, -118.9] N, M [23.37, -1.9, -0.05] N.m
+balance: applied F [0.0, 0.0, -62.0] N, M [22.91, -17.0, 0.0] N.m against the whole-hub section F [-2.4, -37.0, -68.2] N, M [23.32, -17.54, 0.14] N.m
+
+==================== YAW -17 (LC2M), r1g6_yawm
+-X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 2.6 N) Y 288.05-294.75, Z 1.05-10.95 (Z - CZ -4.94 to +4.96), centre Y 292.48 Z 9.70, area 6.2 mm2, normal force 2.4 N, peak 3.43 MPa, mean 0.38 MPa
++X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 2.2 N) Y 288.05-294.75, Z 1.05-10.85 (Z - CZ -4.94 to +4.86), centre Y 292.66 Z 3.09, area 9.1 mm2, normal force 2.0 N, peak 3.35 MPa, mean 0.22 MPa
+lug  face                                                                 Fx       Fy       Fz  CoP X off   CoP Y  p mean  p max cover
+-X   front Z face                                                        2.1      0.2   -283.5      31.16  292.46    3.88  52.49  1.00
+-X   back Z face                                                        -0.5      0.5      9.9      19.51  289.67    0.53   5.20  1.00
+-X   outer face                                                         -1.4      0.1     11.3        nan     nan    0.00   3.43  1.00
+-X   bolt-hole wall                                                      0.2     -0.1     -0.8        nan     nan    0.00   0.00  0.95
+-X   section at Y 294.5 (lug cross-section; should cancel the faces below it)     -0.7      0.2    246.8        nan     nan    0.00   0.00  0.99
+-X   sum of the four faces                                               0.3      0.8   -263.0        nan     nan    0.00   0.00  1.00
++X   front Z face                                                        0.8     -0.1    -12.8      19.83  289.20    0.62   6.05  1.00
++X   back Z face                                                         0.7     -0.8    290.8      31.70  292.27    4.64  51.82  1.00
++X   outer face                                                          0.8     -0.2    -10.7        nan     nan    0.00   3.35  1.00
++X   bolt-hole wall                                                     -0.4     -0.0     -0.2        nan     nan    0.00   0.00  0.95
++X   section at Y 294.5 (lug cross-section; should cancel the faces below it)     -0.8      0.8   -241.8        nan     nan    0.00   0.00  0.99
++X   sum of the four faces                                               1.9     -1.1    267.1        nan     nan    0.00   0.00  1.00
+applied (on the arm, at the RS02 centre X 170.49 Y 209.861 Z 5.986): F [0.0, 0.0, 0.0] N, M [0.0, -17.0, 0.0] N.m; carried to (X 170.49, Y 302.0, Z 5.986): M [0.0, -17.0, 0.0] N.m
+whole-hub section at Y 310.0 (everything the arm puts into the hub): F [-0.7, -7.0, -0.4] N, M about the same point [0.06, -17.57, -0.01] N.m (cover 1.00)
+both lugs, from the faces:    F [2.2, -0.3, 4.0] N, M [-0.08, -16.95, -0.03] N.m
+both lugs, from the sections: F [1.4, -0.9, -5.0] N, M [-0.01, -15.14, -0.01] N.m (lever at each lug Z-face centre of pressure)
+ring, ridge, groove and spigot (applied minus lugs from the sections): F [-1.4, 0.9, 5.0] N, M [0.01, -1.86, 0.01] N.m
+balance: applied F [0.0, 0.0, 0.0] N, M [0.0, -17.0, 0.0] N.m against the whole-hub section F [-0.7, -7.0, -0.4] N, M [0.06, -17.57, -0.01] N.m
+
+==================== YAW +17 (LC2), r1g6_yawp
+-X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 2.3 N) Y 288.15-294.75, Z 1.05-10.95 (Z - CZ -4.94 to +4.96), centre Y 292.72 Z 3.07, area 8.7 mm2, normal force 2.1 N, peak 3.26 MPa, mean 0.24 MPa
++X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 2.5 N) Y 288.25-294.75, Z 1.05-10.95 (Z - CZ -4.94 to +4.96), centre Y 292.68 Z 9.97, area 6.2 mm2, normal force 2.3 N, peak 3.87 MPa, mean 0.37 MPa
+lug  face                                                                 Fx       Fy       Fz  CoP X off   CoP Y  p mean  p max cover
+-X   front Z face                                                       -0.7     -0.3    -13.3      19.88  289.21    0.59   5.79  1.00
+-X   back Z face                                                        -0.9     -2.8    288.5      31.68  292.23    4.63  43.74  1.00
+-X   outer face                                                         -1.8      0.4    -11.5        nan     nan    0.00   3.26  1.00
+-X   bolt-hole wall                                                      0.1      0.1      0.0        nan     nan    0.00   0.00  0.95
+-X   section at Y 294.5 (lug cross-section; should cancel the faces below it)      0.7     -0.2   -243.0        nan     nan    0.00   0.00  0.99
+-X   sum of the four faces                                              -3.3     -2.5    263.7        nan     nan    0.00   0.00  1.00
++X   front Z face                                                       -2.4     -0.1   -276.7      31.18  292.42    3.77  54.20  1.00
++X   back Z face                                                         0.4      0.0     10.4      19.47  289.67    0.62   5.41  1.00
++X   outer face                                                          1.5      0.1     11.3        nan     nan    0.00   3.87  1.00
++X   bolt-hole wall                                                      0.1     -0.2     -0.6        nan     nan    0.00   0.00  0.95
++X   section at Y 294.5 (lug cross-section; should cancel the faces below it)      0.9     -1.1    246.5        nan     nan    0.00   0.00  0.99
++X   sum of the four faces                                              -0.4     -0.2   -255.6        nan     nan    0.00   0.00  1.00
+applied (on the arm, at the RS02 centre X 170.49 Y 209.861 Z 5.986): F [0.0, 0.0, 0.0] N, M [0.0, 17.0, 0.0] N.m; carried to (X 170.49, Y 302.0, Z 5.986): M [0.0, 17.0, 0.0] N.m
+whole-hub section at Y 310.0 (everything the arm puts into the hub): F [0.3, -4.4, -0.3] N, M about the same point [0.08, 17.57, -0.04] N.m (cover 1.00)
+both lugs, from the faces:    F [-3.7, -2.7, 8.2] N, M [-0.13, 16.62, 0.04] N.m
+both lugs, from the sections: F [-1.6, 1.3, -3.5] N, M [-0.02, 15.16, 0.01] N.m (lever at each lug Z-face centre of pressure)
+ring, ridge, groove and spigot (applied minus lugs from the sections): F [1.6, -1.3, 3.5] N, M [0.02, 1.84, -0.01] N.m
+balance: applied F [0.0, 0.0, 0.0] N, M [0.0, 17.0, 0.0] N.m against the whole-hub section F [0.3, -4.4, -0.3] N, M [0.08, 17.57, -0.04] N.m
+
+==================== STOP_124 (515 N on the elbow stop pad, 124 deg), r1g6_stop124
+-X lug outer face on our pocket wall (X offset 34.4 / 34.6): contact patch (the cells carrying 90 % of the compressive normal force; total compressive 1.1 N) Y 288.05-294.75, Z 1.05-10.95 (Z - CZ -4.94 to +4.96), centre Y 292.65 Z 9.64, area 3.9 mm2, normal force 1.0 N, peak 1.64 MPa, mean 0.26 MPa
+lug  face                                                                 Fx       Fy       Fz  CoP X off   CoP Y  p mean  p max cover
+-X   front Z face                                                        0.7      1.0   -198.5      28.90  292.82    2.45  34.42  1.00
+-X   back Z face                                                        -0.1      0.2     -2.2      27.56  292.14    0.01   0.14  1.00
+-X   outer face                                                         -0.9     -0.2      4.9        nan     nan    0.00   1.64  1.00
+-X   bolt-hole wall                                                      0.2     -0.3     -2.6        nan     nan    0.00   0.00  0.95
+-X   section at Y 294.5 (lug cross-section; should cancel the faces below it)      0.5      0.4    180.1        nan     nan    0.00   0.00  0.99
+-X   sum of the four faces                                               0.0      0.7   -198.4        nan     nan    0.00   0.00  1.00
++X   front Z face                                                        2.9     -1.6    -27.9      22.72  289.01    0.86   3.65  1.00
++X   back Z face                                                         0.1     -1.3    116.6      31.84  293.13    2.24  33.43  1.00
++X   outer face                                                          0.7     -0.5     -4.1        nan     nan    0.00   1.77  1.00
++X   bolt-hole wall                                                     -0.5      0.5      1.0        nan     nan    0.00   0.00  0.95
++X   section at Y 294.5 (lug cross-section; should cancel the faces below it)     -4.3      1.5    -72.3        nan     nan    0.00   0.00  0.99
++X   sum of the four faces                                               3.3     -2.9     85.6        nan     nan    0.00   0.00  1.00
+
+==================== G90 (gravity only, arm horizontal), r1g6_g90
+outer faces: no contact patch (compressive normal force under 1 N)
+lug  face                                                                 Fx       Fy       Fz  CoP X off   CoP Y  p mean  p max cover
+-X   front Z face                                                       -0.0      0.2     -6.6      32.13  288.54    0.23   2.12  1.00
+-X   back Z face                                                        -0.5     -0.9     45.1      31.06  293.35    0.91  16.70  1.00
+-X   outer face                                                         -0.4     -0.2     -0.5        nan     nan    0.00   0.50  1.00
+-X   bolt-hole wall                                                     -0.0     -0.0      0.0        nan     nan    0.00   0.00  0.95
+-X   section at Y 294.5 (lug cross-section; should cancel the faces below it)     -0.0     -0.3    -30.7        nan     nan    0.00   0.00  0.99
+-X   sum of the four faces                                              -1.0     -0.9     38.0        nan     nan    0.00   0.00  1.00
++X   front Z face                                                        0.2      0.4    -13.3      22.22  289.49    0.38   1.30  1.00
++X   back Z face                                                        -0.1     -0.4     44.8      32.07  292.94    0.88  10.14  1.00
++X   outer face                                                          0.4     -0.4     -1.8        nan     nan    0.00   0.69  1.00
++X   bolt-hole wall                                                     -0.0      0.1     -0.1        nan     nan    0.00   0.00  0.95
++X   section at Y 294.5 (lug cross-section; should cancel the faces below it)     -0.4     -0.6    -25.8        nan     nan    0.00   0.00  0.99
++X   sum of the four faces                                               0.5     -0.4     29.6        nan     nan    0.00   0.00  1.00
+applied (on the arm, at the RS02 centre X 170.49 Y 209.861 Z 5.986): F [0.0, 0.0, -62.0] N, M [17.2, 0.0, 0.0] N.m; carried to (X 170.49, Y 302.0, Z 5.986): M [22.91, 0.0, 0.0] N.m
+whole-hub section at Y 310.0 (everything the arm puts into the hub): F [-1.2, -32.4, -67.1] N, M about the same point [23.41, 0.02, -0.02] N.m (cover 1.00)
+both lugs, from the faces:    F [-0.5, -1.3, 67.6] N, M [-0.53, 0.09, 0.01] N.m
+both lugs, from the sections: F [0.4, 0.9, 56.5] N, M [-0.54, 0.19, 0.01] N.m (lever at each lug Z-face centre of pressure)
+ring, ridge, groove and spigot (applied minus lugs from the sections): F [-0.4, -0.9, -118.5] N, M [23.45, -0.19, -0.01] N.m
+balance: applied F [0.0, 0.0, -62.0] N, M [22.91, 0.0, 0.0] N.m against the whole-hub section F [-1.2, -32.4, -67.1] N, M [23.41, 0.02, -0.02] N.m
+
+SUMMARY STOP_0 (r1g6)
+- Signs in these summary lines: the STOP and G90 lines give section magnitudes; the two G90 + YAW lines give the opposite sign
+  to the section rows above (the force from the arm into the lug). The section rows are the reference.
+- -X lug: front Z face Fz -184 N (CoP X offset 30.0, Y 291.6); section Fz 179 N.
+- -X lug sideways: net about 26 N OUTWARD (-X) from our side (the lug section +25.6 N), carried in the model mostly by the lumped boss's
+  step edge (-22 N, a model artefact); in the real joint it goes through plate friction or to the bolt. The outer face carries
+  about 9 N INWARD (+X) from our pocket wall, centre about Y 293.2, Z 9.7 (Z - CZ +3.7), nodal peak 9.75 MPa.
+- +X lug: back Z face Fz +112 N; section 81 N. The outer face carries under 2 N.
+- Bolt-hole walls about 0 N: the bolt is free (smallest shank gap 0.102 on the -X lug).
+- G90 + YAW +17 (r1g6): -X lug Fz +272 N, +X lug Fz -220 N (sections); the lugs carry My +15.4 of +17.0 N.m (90 %). Sideways: lug sections 0.7 / 3.4 N in X; the outer faces carry about 2 N each (no wall landing); the bolt is free (gaps 0.301 / 0.185).
+- G90 + YAW -17 (r1g6): -X lug Fz -214 N, +X lug Fz +271 N (sections); the lugs carry My -15.1 of -17.0 N.m (89 %). Sideways: lug sections 5.3 / 0.8 N in X; the outer faces carry about 2.5 N each (no wall landing); the bolt is free (gaps 0.179 / 0.304).
+- STOP_124 (r1g6): -X lug front Z face Fz -199 N (CoP X offset 28.9, Y 292.8), section 180 N; +X lug back Z face Fz +117 N, section 72 N. Sideways: lug sections 0.5 / 4.3 N in X; the outer faces carry about 1 N each (no wall landing; -X outer-face gap 0.20, opening by 0.05 mm); the bolt is free (gaps 0.335 / 0.176).
+- G90 (r1g6): lug sections Fz 31 N (-X) and 26 N (+X), the same sign on both lugs (section rows -30.7 / -25.8); the ring, ridge, groove and spigot carry Mx 23.4 of 22.9 N.m (the lugs -0.5). Sideways: lug sections under 0.5 N; outer faces no landing (-X gap 0.20 closing by 0.06 to about 0.14); the bolt is free (gaps 0.242 / 0.330).
+- YAW -17 (r1g6): lug sections Fz +247 N (-X) and -242 N (+X) (section-row signs); the lugs carry My -15.1 of -17.0 N.m (89 %). Sideways: lug sections under 1 N in X; no wall landing (the -X outer face closes 0.06 of its 0.20 gap); the bolt is free (gaps 0.243 / 0.347).
+- YAW +17 (r1g6): lug sections Fz -243 N (-X) and +247 N (+X) (section-row signs); the lugs carry My +15.2 of +17.0 N.m (89 %). Sideways: lug sections under 1 N in X; no wall landing (the -X outer face closes 0.02 of its 0.20 gap); the bolt is free (gaps 0.344 / 0.252).

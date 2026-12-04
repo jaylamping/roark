@@ -92,8 +92,8 @@ The `[[load_case]]` table above is the list the gate checks. In words:
   face plus self-weight, about 14–17 N·m at the elbow when horizontal (the upper arm uses 17.2 N·m for the same case).
   Strength wins over interior space.
 - **Pass marks:** 1.5 bulk / 1.25 layer for the worst case and the stop; 2.0 / 1.5 for the working case (500 g hand plus
-  test weights) (left-arm thread, 11-07).
-- **Material model:** PETG, E 1.9 GPa, yield 45 MPa, layer strength 0.5 × yield (left-arm thread, 11-07).
+  test weights) (left-arm study, 11-07).
+- **Material model:** PETG, E 1.9 GPa, yield 45 MPa, layer strength 0.5 × yield (left-arm study, 11-07).
 - **Elbow stop contact:** pressure under 55 / 1.5 = 36.7 MPa at the RS02 peak and at 34 N·m shoulder-driven (draft 4).
 - **Not a structural spec for the motors:** 5 kg with the forearm horizontal (straight or bent arm, the elbow moment is the
   same, about 14–17 N·m) is past the RS02's continuous rating (about 6 N·m); carrying it is for behaviours to manage, and
@@ -128,6 +128,11 @@ The `[[load_case]]` table above is the list the gate checks. In words:
 ## Harness
 
 - Elbow back loop, as on the upper arm (Joey 2026-11-08), with a forearm saddle on the cheek rim at 140°.
+  - **Superseded, pending the rig (Joey, 2026-11-15 05:05Z):** the elbow crossing is option A3, a flat clock-spring of the power
+    pair under the inboard cap (`cad/reviews/upper-arm/20261115_elbow-cable/ELBOW_CABLE_STUDY.md`).
+  - **Not what the organic parts build (2026-11-15).** They route the cable internally, through the hollow stub into a
+    flat coil under the inboard cap and down a slot in the inboard cheek. Which route stands is open; see `cad/upper-arm/README.md`,
+    "Elbow cable".
 - Cable from the elbow loop to the RS00 (draft 4: to the RS00 ring slot, captured in the clamshell seam).
 - Yaw: reverse-wound FFC clock spring, about 400 mm, in the r 21.5–26.1 gap; anchors and part number open.
 - **Reserve** one spare fused trunk drop and one CAN drop at the forearm end for the hand (hand research, 11-06).
