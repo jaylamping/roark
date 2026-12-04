@@ -189,7 +189,7 @@ artifacts sync through the shared checkout) or natively on a Windows workstation
 See [cad-workstation.md](cad-workstation.md) for the active VM lease, detached job, and permission rules.
 
 - On native Windows workstations (`holly-pc` / `Joey-PC`), files are worked on from local disk, never over a LAN share.
-- SolidWorks runs hidden by default ([cad-daddy `solidworks/RULES.md`](https://github.com/jaylamping/cad-daddy/blob/0af1e69a11e8a098e15b40b062aba1162cce6d1f/solidworks/RULES.md)).
+- SolidWorks runs hidden by default ([cad-daddy `solidworks/RULES.md`](https://github.com/jaylamping/cad-daddy/blob/9a5700946e20bc53d669423b17656de645e16e9b/solidworks/RULES.md)).
 
 ### SolidWorks and Bambu Studio settings on holly-pc
 
