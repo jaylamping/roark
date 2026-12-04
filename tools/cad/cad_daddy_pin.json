@@ -2,6 +2,6 @@
   "schema_version": 1,
   "repo": "https://github.com/jaylamping/cad-daddy",
   "branch": "feat/joey-vm-standalone",
-  "commit": "9a5700946e20bc53d669423b17656de645e16e9b",
+  "commit": "0d2e33d2a77c6fae2ccd65b98dcdefa66e97d806",
   "cli": "cad"
 }
