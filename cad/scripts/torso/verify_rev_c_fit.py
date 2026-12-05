@@ -11,6 +11,7 @@ Run:
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -22,7 +23,20 @@ sys.path.insert(0, str(SCRIPT_DIR))
 import dims as D
 
 WIP = REPO / 'cad' / '_wip' / 'torso_frame'
-ARM_DIR = Path('/Users/joseph/code/roark-wt-left-arm/cad/exports')
+
+
+def _resolve_arm_dir():
+    env = os.environ.get('ROARK_ARM_EXPORTS')
+    if env:
+        return Path(env)
+    local_exports = REPO / 'cad' / 'exports'
+    # Prefer in-repo Rev C exports (identified by Rev C forearm bearing spacer) once PR #103 lands on main
+    if (local_exports / 'forearm' / 'forearm_organic_brg_spacer_in_left.STL').exists():
+        return local_exports
+    return Path('/Users/joseph/code/roark-wt-left-arm/cad/exports')
+
+
+ARM_DIR = _resolve_arm_dir()
 
 
 def read_stl(path):

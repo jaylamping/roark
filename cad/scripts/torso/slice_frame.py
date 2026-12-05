@@ -28,7 +28,25 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[3]
 SRC_DIR = REPO / 'cad' / '_wip' / 'torso_frame'
 OUT_DIR = SRC_DIR / 'prints'
-SEED = REPO / 'cad' / 'prints' / 'upper-arm' / 'upper_arm_organic_ring.3mf'
+
+
+def _resolve_seed():
+    env = os.environ.get('P2S_SEED_3MF')
+    if env:
+        return Path(env)
+    candidates = [
+        REPO / 'cad' / '_wip' / 'prints' / 'upper-arm' / 'upper_arm_organic_ring.3mf',
+        REPO / 'cad' / 'prints' / 'upper-arm' / 'upper_arm_organic_ring.3mf',
+        Path(r'Z:\code\roark-wt-left-arm\cad\_wip\prints\upper-arm\upper_arm_organic_ring.3mf'
+             if os.name == 'nt' else '/Users/joseph/code/roark-wt-left-arm/cad/_wip/prints/upper-arm/upper_arm_organic_ring.3mf'),
+    ]
+    for p in candidates:
+        if p.exists():
+            return p
+    return candidates[0]
+
+
+SEED = _resolve_seed()
 EXE = Path(os.environ.get('BAMBU_STUDIO_EXE', r'C:\Program Files\Bambu Studio\bambu-studio.exe'))
 BED = 256.0
 
