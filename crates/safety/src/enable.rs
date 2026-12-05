@@ -20,12 +20,13 @@
 
 use can::{DriveView, StopReason};
 use robstride::{
-    Drive, EchoKind, Frame, Mode, Param, ParamValue, Reporting, RunMode, StatusFaults, Write,
-    encode,
+    CanTimeout, Drive, EchoKind, Frame, Mode, Param, ParamValue, Reporting, RunMode, StatusFaults,
+    Write, encode,
 };
 
 use crate::preflight::{PreflightPassed, left_reset, modes_shown};
-use crate::refusal::stopped_by;
+use crate::recheck::Recheck;
+use crate::refusal::{Unanswered, stopped_by};
 use crate::rule::RuleId;
 use crate::seen::{DriveAddress, Seen};
 
@@ -97,6 +98,18 @@ pub enum EnableFailure {
         /// The bits.
         bits: StatusFaults,
     },
+    /// Once in Run, the drive read back another `canTimeout` than 1000 ([`crate::Recheck`]): it rebooted since its
+    /// preflight, which resets every register, and has no host-loss timeout.
+    CanTimeoutLost {
+        /// What it read.
+        read: CanTimeout,
+    },
+    /// Once in Run, the drive's `canTimeout` read-back got no usable answer ([`crate::Recheck`]): the timeout is
+    /// unknown.
+    NoCanTimeoutRead {
+        /// What happened to the read.
+        how: Unanswered,
+    },
 }
 
 impl EnableFailure {
@@ -110,6 +123,7 @@ impl EnableFailure {
             }
             Self::NoRun { .. } | Self::LeftRun { .. } => RuleId::HostMode,
             Self::Faults { .. } => RuleId::HostFault,
+            Self::CanTimeoutLost { .. } | Self::NoCanTimeoutRead { .. } => RuleId::DriveCanTimeout,
         }
     }
 
@@ -179,6 +193,15 @@ impl EnableFailure {
             Self::Faults { bits } => {
                 format!("reports faults {bits:?} while enabling, expected none")
             }
+            Self::CanTimeoutLost { read } => format!(
+                "read canTimeout {} once in Run, expected {}: it may have rebooted since its preflight",
+                read.ticks(),
+                CanTimeout::RUNTIME.ticks()
+            ),
+            Self::NoCanTimeoutRead { how } => format!(
+                "got no usable answer to the canTimeout read once in Run: {}",
+                how.describe()
+            ),
         };
         format!("enable failed ({}): {joint} {what}", self.rule())
     }
@@ -208,6 +231,12 @@ impl EnableFailure {
             }
             Self::Faults { .. } => {
                 "Find the fault's cause, power-cycle the drive, clear the limb, then run preflight again"
+            }
+            Self::CanTimeoutLost { .. } => {
+                "Check the drive's power and connector for a brown-out or reboot, clear the limb, then run preflight and enable again"
+            }
+            Self::NoCanTimeoutRead { .. } => {
+                "Check the bus and the runtime's log, clear the limb, then run preflight and enable again"
             }
         }
     }
@@ -308,6 +337,22 @@ impl Enabling {
             Stage::ReportingOff | Stage::AwaitEcho { .. } | Stage::Settle { .. } => false,
             Stage::AwaitRun { .. } | Stage::AwaitModeEcho { .. } | Stage::Enabled => true,
             Stage::Failed { enable_planned, .. } => enable_planned,
+        }
+    }
+
+    /// The read-back of the drive's `canTimeout` that follows this sequence, its request tagged `tag` (one tag,
+    /// [`Recheck::TAGS`], that no other request on the bus uses while it runs): only once the sequence has reached
+    /// [`Next::Enabled`], so a read-back is never asked of a drive not yet in Run.
+    #[must_use]
+    pub const fn recheck(&self, tag: u32) -> Option<Recheck> {
+        match self.stage {
+            Stage::Enabled => Some(Recheck::new(self.slot, tag)),
+            Stage::ReportingOff
+            | Stage::AwaitEcho { .. }
+            | Stage::Settle { .. }
+            | Stage::AwaitRun { .. }
+            | Stage::AwaitModeEcho { .. }
+            | Stage::Failed { .. } => None,
         }
     }
 

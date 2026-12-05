@@ -280,7 +280,7 @@ impl Refusal {
 
 impl Unanswered {
     /// What happened, for the operator's line.
-    fn describe(self) -> String {
+    pub(crate) fn describe(self) -> String {
         match self {
             Self::TimedOut => "no answer came in time".to_owned(),
             Self::Late => "its answer was handed over late".to_owned(),
