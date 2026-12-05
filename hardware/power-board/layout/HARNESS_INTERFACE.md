@@ -191,8 +191,9 @@ the pigtail's XT30(2+2)-F (section 5).
 
 ## 5. Arm runs in the torso: board to the shoulder foot
 
-**Status: proposed 2026-11-15, from numbers only.** Nothing here has been drawn or clash-checked in CAD. It holds for the
-board at its floorplan position (section 1); if Joey places the board elsewhere, legs 1 and 2 change and the rest stays.
+**Status: superseded frame geometry (2026-12-05).** The wire gauges, fuse envelopes, and under-step disconnect topology below still apply, **but the legacy marengo rev A 2020-extrusion frame coordinates (`X = ±113 mm`, `100 × 150 mm` board slot, T-nut rails, and onboard battery pocket) are superseded** by the Stage 1 Open Hybrid torso at **`X = ±108 mm`** ([hardware/torso/README.md](../../torso/README.md), [cad/scripts/torso/dims.py](../../../cad/scripts/torso/dims.py)): full `100 × 170 mm` B5 mounting with `20 mm` Y-axis heatsink keep-outs, `33.0 mm/side` under-step harness void (`X = 75..108 mm`), and tethered 48 V bench-PSU feed via a recessed rear `XT90S` inlet (`Y = 148..170 mm`). Re-verify legs 1–4 against the Stage 1 torso CAD once modelled.
+
+*(Original 2026-11-15 marengo rev A proposal retained below for electrical routing reference only.)*
 Sources: the reference repo's [torso-frame README](https://github.com/jaylamping/marengo/blob/main/hardware/designs/torso-frame/README.md)
 (frame members, side bands, compute shelf, Pi) and the shoulder scripts' `FEED` numbers (riser foot). Coordinates are
 torso coordinates: X to the robot's left, Y up, Z forward. The left arm is given; the right arm is the mirror in X.
