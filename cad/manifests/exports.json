@@ -1,5 +1,906 @@
 {
   "version": 1,
   "description": "Where each STEP/STL in cad/exports/ came from. Written by tools/cad/record_export.py; checked by tools/cad/check_cad_layout.py (a changed source makes its export stale). Paths are relative to cad/.",
-  "exports": []
+  "exports": [
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d519.STEP",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "545e8baaf19c4dbda33c55c5e01aed4dbf1347c99ea71635fce2c9bd93682ec0",
+      "recorded": "2026-11-15T19:36:25Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d519.STL",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "a3249c42a06c958fc78d1c9bcf37bf300cfcb7426d581871bca2691452b68f02",
+      "recorded": "2026-11-15T19:36:29Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d520.STEP",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "25b003455827a74693a343ab9bffef898f9c35b50ddc8902d14e407647b20b2c",
+      "recorded": "2026-11-15T19:36:29Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d520.STL",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "8256a6c344f7a99e749db3965eab197a6dda84fcb06baef52bdde1a8ac58515c",
+      "recorded": "2026-11-15T19:36:30Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d521.STEP",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "fa5b15a1f176a56b45e90f6325a7f5b653117b2e0bdccf6d257c2a6a86e59612",
+      "recorded": "2026-11-15T19:36:30Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d521.STL",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "2184352908977df8206e05a3028002cdabf35855ac8a7ebfe19034d4c899e0b8",
+      "recorded": "2026-11-15T19:36:31Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_lid.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "059a4075e13990fb888d5e6bc732f50df1340e921e00449611c8bc0bba96944e",
+      "recorded": "2026-11-14T04:49:31Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_lid.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "cce58ae0ec7aa1cd451692fae7bf4dcba6e21c54c3e75e6cfa5c1cafc6acd06a",
+      "recorded": "2026-11-14T04:49:32Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_lid_r75.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "a8af6ba75ac67a3242e9f5a33e7ae0526faa716e6ff859ada5429c3c2ede58c5",
+      "recorded": "2026-11-14T04:49:32Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_lid_r75.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "8b6445060405648b01def9c42051ffa9692fc636d8e75755467ffb6ce454112d",
+      "recorded": "2026-11-14T04:49:33Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_tray.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "676085f7d00f6aa1fc2498eae8ba279ee329f13106659e1605bb86639b2fb9fb",
+      "recorded": "2026-11-14T04:49:33Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_tray.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "c87b26ea11293eaf069600130a98bd74a0ba73fefd81fe4f5caa736854c2ed5d",
+      "recorded": "2026-11-14T04:49:34Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_tray_r75.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "eaa99e668ba97f136a4acb56a356a1599cd504e9e880c18b257b2ba923c2ff99",
+      "recorded": "2026-11-14T04:49:34Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_tray_r75.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "bbd637da8702637387b7a9434a10c954ce021d05215b01c027df3fcffe86cee1",
+      "recorded": "2026-11-14T04:49:35Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_axis_base.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "cc833d3eea581d43af527d3a6ba4cc8e68a901582c847383ddf63778389a08e7",
+      "recorded": "2026-11-14T04:49:35Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_axis_base.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "d4bc0d6e416d634515e803ff659f18d529f8d2783e331f802af52c8cea087bd0",
+      "recorded": "2026-11-14T04:49:36Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_axis_top.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "60c414386c6973a477e9e16945e09b9d673a94fa890ac521f3b77a908cc5a78a",
+      "recorded": "2026-11-14T04:49:36Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_axis_top.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "4c58bda7951f82149a2cb6d2692b8dedbf5bb4572ce1b67595d9379f9f1cfb7a",
+      "recorded": "2026-11-14T04:49:37Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_deck_lid.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "e80e883c920e74ef7f77b466ebc38bf235d9d8eff579df1c3b0cea06e5dc21d4",
+      "recorded": "2026-11-14T04:49:37Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_deck_lid.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "efef513f245ef70cfee25d5df505fac64ab1babe1d5de0dba27b3117ef4c9c50",
+      "recorded": "2026-11-14T04:49:38Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_deck_tray.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "c51a7f9c43ccc6ceb9c93b9ac162864cd62fcb7f140a79cf99d824bfae903f41",
+      "recorded": "2026-11-14T04:49:38Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_deck_tray.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "bc36cfd71eba0fb87cd69f9c99213b25a9148da6a848d0aae62e2122749aa01f",
+      "recorded": "2026-11-14T04:49:38Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_boss.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "3cb327830f37d6a84d8d2cbd638afba4000f19599a227ff59e8ba4bed70d4cbc",
+      "recorded": "2026-11-14T04:49:39Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_boss.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "81e46b9c20e6ec8e9b0221a9eddc4a0c77cc259441faca284d362e41454b57ee",
+      "recorded": "2026-11-14T04:49:39Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_boss_7.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "7bd733e151c983861b4c22040b613a7f5d6b144d267efefdc16e48cb75533a3e",
+      "recorded": "2026-11-14T04:49:39Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_boss_7.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "f7d0130103f9e7f17dbe79e0f8ad27c4aa76b13ad2cabde18dfdd847304984c1",
+      "recorded": "2026-11-14T04:49:40Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_cap.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "040d74aa2cf808097d961c782a5b86cd1d3e8f0208bf7b85ec8b81c93534d1ea",
+      "recorded": "2026-11-14T04:49:40Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_cap.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "4497d841f6438072a0a2e8fa84802910f7c43d1d514b383083c0fc046385a63c",
+      "recorded": "2026-11-14T04:49:41Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_fork.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "5d5205b30379162c1d6037441c36b89ec3b40f466cce88c9866d0c7baa916cce",
+      "recorded": "2026-11-14T04:49:41Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_fork.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "3c9c2a76888f39d65be07e8581267aecf1a5faec1fcb772842e9752d8cffe85b",
+      "recorded": "2026-11-14T04:49:42Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_fork_7.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "0ff21902df4a8c6d5a52a9aa801f93f00286c904afbc6fca1e898f3ce28dab69",
+      "recorded": "2026-11-14T04:49:42Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_fork_7.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "5997673e362f7741853709d23360fe66a7ac6b6f8c6a46f64d7e54d8a920f8d7",
+      "recorded": "2026-11-14T04:49:43Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_hub.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "bd2ec7652767123089de642aca489b6ec1002154b7ecb6c2c03b99da5d487001",
+      "recorded": "2026-11-14T04:49:43Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_hub.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "1baf95fd5952b261968a3fc4567936ceaa5ba2fb6af31a80f0ccc704e5020260",
+      "recorded": "2026-11-14T04:49:44Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_brg_spacer_in_left.step",
+      "source": "forearm/forearm_organic_brg_spacer_in_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "0a4b3ece67ac746488c0f78c5ccad7252e6fe86ecb7a0f41c78c3b37091845f9",
+      "exportSha256": "4ce0fcbeb311b92c381e0584664ea382e9061c01061850faf8808f27c13cbf93",
+      "recorded": "2026-12-04T18:42:27Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_brg_spacer_in_left.STL",
+      "source": "forearm/forearm_organic_brg_spacer_in_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "0a4b3ece67ac746488c0f78c5ccad7252e6fe86ecb7a0f41c78c3b37091845f9",
+      "exportSha256": "aa21fc71780cfa22da6cd7747d17eec7c5141035ca9a71cd4065974efa933f6e",
+      "recorded": "2026-12-04T18:42:27Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_brg_spacer_out_left.step",
+      "source": "forearm/forearm_organic_brg_spacer_out_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "d99152ce9fd9a45b31147d59240610edd90fcc19a720010f608e36bb4937f146",
+      "exportSha256": "957155b777dd22d1214c2ea5969a2f17f6239875d293424ac99289f66e978e91",
+      "recorded": "2026-12-04T18:42:27Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_brg_spacer_out_left.STL",
+      "source": "forearm/forearm_organic_brg_spacer_out_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "d99152ce9fd9a45b31147d59240610edd90fcc19a720010f608e36bb4937f146",
+      "exportSha256": "d8c045323463fde6e42ca2aee51e0db36d486ab83ac1ffac65b568a5255aa6c4",
+      "recorded": "2026-12-04T18:42:27Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_cap_inboard_left.step",
+      "source": "forearm/forearm_organic_cap_inboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "85fdf3353da85e7bac1a9d85afc52ff91996da2a9554646dfacfd1b533e52596",
+      "exportSha256": "cb8428697ca17f7f03c8b891014e6874f6b3c4caac118c7ab12d12bfa7aa8ec9",
+      "recorded": "2026-12-04T18:42:26Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_cap_inboard_left.STL",
+      "source": "forearm/forearm_organic_cap_inboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "85fdf3353da85e7bac1a9d85afc52ff91996da2a9554646dfacfd1b533e52596",
+      "exportSha256": "ff986d8f925ec556e4f18b15f15742edaceba9567ef4beb048f7ec1e8bca0ae7",
+      "recorded": "2026-12-04T18:42:26Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_cap_outboard_left.step",
+      "source": "forearm/forearm_organic_cap_outboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "2d7150c9bf8eab272031e15a6ceca509ac2469f96c781e99db66f3af3893d1b1",
+      "exportSha256": "3001d45f97dd0213dd269ff41efd2af0da4cc43fe9d74120d7149383f2480952",
+      "recorded": "2026-12-04T18:42:27Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_cap_outboard_left.STL",
+      "source": "forearm/forearm_organic_cap_outboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "2d7150c9bf8eab272031e15a6ceca509ac2469f96c781e99db66f3af3893d1b1",
+      "exportSha256": "177f93f2f6635296789cf36a1d8b649bc9718f5e3a3eaa7d19983d0a494b747a",
+      "recorded": "2026-12-04T18:42:27Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_cheek_inboard_left.step",
+      "source": "forearm/forearm_organic_cheek_inboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL/STEP (Forearm Rev 2 + Concept B)",
+      "sourceSha256": "e02154d24f940756c1af447dc8f2fb13fe23680cdcb2e93e76700722f062a588",
+      "exportSha256": "70b89f0e8e5a2d3b83c390bacaa0edfdb30f8205bf820d685304b83df8882914",
+      "recorded": "2026-12-04T18:43:41Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_cheek_inboard_left.STL",
+      "source": "forearm/forearm_organic_cheek_inboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL/STEP (Forearm Rev 2 + Concept B)",
+      "sourceSha256": "e02154d24f940756c1af447dc8f2fb13fe23680cdcb2e93e76700722f062a588",
+      "exportSha256": "a6142bccf69c6356d592f7399ff2c5c13ebb46f6eb937c326755391615639da9",
+      "recorded": "2026-12-04T18:43:40Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_cheek_outboard_left.step",
+      "source": "forearm/forearm_organic_cheek_outboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "ef559bb6614a301d0eeb8c4953328a0268e5561fc8aaa7058185f3c9a146cf81",
+      "exportSha256": "d8a89ef242d15a342d13458f1efc329d0e2ab3f5431ac6c8bda443010335d618",
+      "recorded": "2026-12-04T18:42:26Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_cheek_outboard_left.STL",
+      "source": "forearm/forearm_organic_cheek_outboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "ef559bb6614a301d0eeb8c4953328a0268e5561fc8aaa7058185f3c9a146cf81",
+      "exportSha256": "9ec7198892c2de1b07ffe0baef6de6aa21e860410c9df33c52eecee0d5414724",
+      "recorded": "2026-12-04T18:42:26Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_drive_plate_left.step",
+      "source": "forearm/forearm_organic_drive_plate_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "b18ed954920c3d6e4e324743f4a35a130cee2d333d8c745f070492688ba2e56b",
+      "exportSha256": "160a56ea3f8bec27ce7a57c78e55283fd6820e3901d1cc13702dc4c0905d5357",
+      "recorded": "2026-12-04T18:42:28Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_drive_plate_left.STL",
+      "source": "forearm/forearm_organic_drive_plate_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "b18ed954920c3d6e4e324743f4a35a130cee2d333d8c745f070492688ba2e56b",
+      "exportSha256": "ba84b082f05c3ced03c1aac78de168098613821222c7d7f1ddbdf43ed4a0ac95",
+      "recorded": "2026-12-04T18:42:28Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_drive_shaft_left.step",
+      "source": "forearm/forearm_organic_drive_shaft_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "d1259b43caa612323b7b7fdaeea99af47ff5818c707b50403484a665262f708b",
+      "exportSha256": "f9a6120f219d9f3b50169d531c96f4ecd2564d4be15d673e404d3e35a8f757f0",
+      "recorded": "2026-12-04T18:42:28Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_drive_shaft_left.STL",
+      "source": "forearm/forearm_organic_drive_shaft_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "d1259b43caa612323b7b7fdaeea99af47ff5818c707b50403484a665262f708b",
+      "exportSha256": "382e200435b9f58d4dcf35ba893bccd57677f50caf3262348f9ea2f24eba4641",
+      "recorded": "2026-12-04T18:42:28Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_hub_left.step",
+      "source": "forearm/forearm_organic_hub_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "879a274ebb61c63950bfe109f6cd6478ec5e3cb3d17b9cdc9fcbf22b50175788",
+      "exportSha256": "91485403627b0907c65223d7ca674b2be1b83a452f5da2474c912a6e5c77026a",
+      "recorded": "2026-12-04T18:42:28Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_hub_left.STL",
+      "source": "forearm/forearm_organic_hub_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "879a274ebb61c63950bfe109f6cd6478ec5e3cb3d17b9cdc9fcbf22b50175788",
+      "exportSha256": "05939a3a0ecd28a95f4949393f5d4d3afc6e59358cd6bb582a3012b77552a13e",
+      "recorded": "2026-12-04T18:42:28Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_output_pin.step",
+      "source": "forearm/forearm_organic_output_pin.SLDPRT",
+      "config": "Default",
+      "settings": "STEP AP214",
+      "sourceSha256": "a6d8e9f5449613bd8c891ce619fc209499d37fef5ddaf7cc1582c107e02ca818",
+      "exportSha256": "9b452339fb5e7354ad27c6d972564d31b4424f8101dd989c2fd8b05eb685b352",
+      "recorded": "2026-11-10T20:37:17Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_output_pin.STL",
+      "source": "forearm/forearm_organic_output_pin.SLDPRT",
+      "config": "Default",
+      "settings": "STL binary",
+      "sourceSha256": "a6d8e9f5449613bd8c891ce619fc209499d37fef5ddaf7cc1582c107e02ca818",
+      "exportSha256": "bd97789731e650b33711d3308927f28ca79c179bdd153918c0a2eaafec40751e",
+      "recorded": "2026-11-10T20:37:17Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_shell_inboard_left.step",
+      "source": "forearm/forearm_organic_shell_inboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL/STEP (Forearm Rev 2 + Concept B)",
+      "sourceSha256": "790afe453588376935cfe027518a18949665ec8d1d9d49c127c05faf8f74141b",
+      "exportSha256": "1f7585c4397addd1fe3c071ea6467a2539fc9fecade07aca72a0e8f8dbb1dbec",
+      "recorded": "2026-12-04T18:43:41Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_shell_inboard_left.STL",
+      "source": "forearm/forearm_organic_shell_inboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL/STEP (Forearm Rev 2 + Concept B)",
+      "sourceSha256": "790afe453588376935cfe027518a18949665ec8d1d9d49c127c05faf8f74141b",
+      "exportSha256": "9596a835b784f380efbf74fe301f75f9b8209c5c6db9f9c6ec71af83a993d669",
+      "recorded": "2026-12-04T18:43:41Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_shell_lower_back_left.step",
+      "source": "forearm/forearm_organic_shell_lower_back_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "52fdb82cbc4bab192aad9f0570535bb1ea33bfa6d1f55b53a4b23bf4ffaba7c2",
+      "exportSha256": "1100c82123f4f328fa465603f9e4dbb5c05d0d020c671a06669c1d75b549cd94",
+      "recorded": "2026-12-04T18:42:29Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_shell_lower_back_left.STL",
+      "source": "forearm/forearm_organic_shell_lower_back_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "52fdb82cbc4bab192aad9f0570535bb1ea33bfa6d1f55b53a4b23bf4ffaba7c2",
+      "exportSha256": "792965af85fbb8edd6c7817cada7bce85c7c922577397ccaa612ddb23ea3cce5",
+      "recorded": "2026-12-04T18:42:29Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_shell_lower_front_left.step",
+      "source": "forearm/forearm_organic_shell_lower_front_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "f4be6178e6a04b4bac84a60be60e7ed4acb9c8f2c8f8bca02f899e7c071ca6a6",
+      "exportSha256": "12db17dfb7de2a9fb89b76dbf491c69a0847ed845f7f85a44208fdeee383b314",
+      "recorded": "2026-12-04T18:42:29Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_shell_lower_front_left.STL",
+      "source": "forearm/forearm_organic_shell_lower_front_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "f4be6178e6a04b4bac84a60be60e7ed4acb9c8f2c8f8bca02f899e7c071ca6a6",
+      "exportSha256": "b6c92f2b383a60c97b906c40a88de98e7466c50dae7119393122a42fc514d78e",
+      "recorded": "2026-12-04T18:42:29Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_shell_outboard_left.step",
+      "source": "forearm/forearm_organic_shell_outboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "77cfa5c4ccbb868fc4fa73f5b3ed954a8f6f9bd56db139b698bdbc37edd62358",
+      "exportSha256": "30cd1afe0e80ddf55ab8db8bec9b080f1cf794fab3b78fce8e70c6ef2e000698",
+      "recorded": "2026-12-04T18:42:26Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_shell_outboard_left.STL",
+      "source": "forearm/forearm_organic_shell_outboard_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "77cfa5c4ccbb868fc4fa73f5b3ed954a8f6f9bd56db139b698bdbc37edd62358",
+      "exportSha256": "b6b1b4253318e79e3f24e82f268f88720403d07b6405a20683f576eafb91c125",
+      "recorded": "2026-12-04T18:42:26Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_stub_nut_left.step",
+      "source": "forearm/forearm_organic_stub_nut_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "6a9534df74fc83268873e3478824e9542385efa2172adbde2d0c00cc79635640",
+      "exportSha256": "d3f062a6f066356f27400605538dff343287c4375da61ee4157c352efad47f0c",
+      "recorded": "2026-12-04T18:42:27Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_stub_nut_left.STL",
+      "source": "forearm/forearm_organic_stub_nut_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "6a9534df74fc83268873e3478824e9542385efa2172adbde2d0c00cc79635640",
+      "exportSha256": "d4279223586ab902a3fa4a67e00b00eb663132c18933e1c1089ac71ac17f25e1",
+      "recorded": "2026-12-04T18:42:27Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_stub_ring_left.step",
+      "source": "forearm/forearm_organic_stub_ring_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "955ddf3e40b1217c17868bcbc56bfafaac415b459ba2896c76fec32f8ffc8d38",
+      "exportSha256": "45eb0f27174ae43b8d02a31b5f23c506c50f950e6d192e6cf30c29f656d30e28",
+      "recorded": "2026-12-04T18:42:27Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_stub_ring_left.STL",
+      "source": "forearm/forearm_organic_stub_ring_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "955ddf3e40b1217c17868bcbc56bfafaac415b459ba2896c76fec32f8ffc8d38",
+      "exportSha256": "a2f1206f0d0014c1f995bc45a2df4d2546f0ad455af7a0b10880661bec71a81e",
+      "recorded": "2026-12-04T18:42:27Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_wrist_plate_left.step",
+      "source": "forearm/forearm_organic_wrist_plate_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "5c0b6bf6ac4e91ca6d3a18f3b9563070c082358c7b95f810d2833150eda91b84",
+      "exportSha256": "ef286369ee35133a6e4f2d69e545fe96e9b00f62644f73e9d2ec0d749c60cf16",
+      "recorded": "2026-12-04T18:42:28Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_wrist_plate_left.STL",
+      "source": "forearm/forearm_organic_wrist_plate_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
+      "sourceSha256": "5c0b6bf6ac4e91ca6d3a18f3b9563070c082358c7b95f810d2833150eda91b84",
+      "exportSha256": "d048be6a08abc02ba67fa3be4e4eefd881a8eadf38e742e8a6ca26de87038edf",
+      "recorded": "2026-12-04T18:42:28Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_fork_front_left.STEP",
+      "source": "shoulder/left/shoulder_fork_front_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "70e262cff64a5efdb5805c2942899e90174733971bad6b4a2e66d06a4d2678ff",
+      "exportSha256": "1bdc3dbf29fe8fcd5166b5e66de099974bdbde94d4947f106001b18b019d37f3",
+      "recorded": "2026-12-04T18:42:23Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_fork_front_left.STL",
+      "source": "shoulder/left/shoulder_fork_front_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "70e262cff64a5efdb5805c2942899e90174733971bad6b4a2e66d06a4d2678ff",
+      "exportSha256": "a0e6988a0bcb1d92023b2dd00a5bac1e4f38bcb491da292494327551e59907db",
+      "recorded": "2026-12-04T18:42:23Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_fork_rear_left.STEP",
+      "source": "shoulder/left/shoulder_fork_rear_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "a1a15069f1b4847ad47d513915afb6aa8476e809ec89a584ad16e901fb7d80be",
+      "exportSha256": "133f5d407e8d12473d30d720d0329867c1975805b3649f72212e878e67b95398",
+      "recorded": "2026-12-04T18:42:23Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_fork_rear_left.STL",
+      "source": "shoulder/left/shoulder_fork_rear_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "a1a15069f1b4847ad47d513915afb6aa8476e809ec89a584ad16e901fb7d80be",
+      "exportSha256": "8fc8dc01db832d8959ea509172f976203b940046f69fdf9018195c21192f8cce",
+      "recorded": "2026-12-04T18:42:23Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_hub_left.STEP",
+      "source": "shoulder/left/shoulder_hub_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "03d20e812f161c9c08b8a14f9b22651e9810e8abed0b7f65bd1f24425ff6b7c0",
+      "exportSha256": "c47015bc2ad26260127863b67c40739e38e4eb2571eddda5ddd1a563aa864476",
+      "recorded": "2026-12-04T18:42:24Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_hub_left.STL",
+      "source": "shoulder/left/shoulder_hub_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "03d20e812f161c9c08b8a14f9b22651e9810e8abed0b7f65bd1f24425ff6b7c0",
+      "exportSha256": "421681555481c9acd76e0af2d27b7c0472f34a547fd492db6dcd8bd63873d89e",
+      "recorded": "2026-12-04T18:42:24Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_pitch_flange_ring_left.STEP",
+      "source": "shoulder/left/shoulder_pitch_flange_ring_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "f44cc2b474637315d7a7b60af6b13c334caee7c452473b5985bff46370605e69",
+      "exportSha256": "ec1cc9993d0fa9a57bde3312b977232a6e127e054fddac5600efa0848d8b34d4",
+      "recorded": "2026-12-04T18:42:20Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_pitch_flange_ring_left.STL",
+      "source": "shoulder/left/shoulder_pitch_flange_ring_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "f44cc2b474637315d7a7b60af6b13c334caee7c452473b5985bff46370605e69",
+      "exportSha256": "09f547412d292aa97ad8f10bdcc1d1e464faa107be590c67efb6230c37f30528",
+      "recorded": "2026-12-04T18:42:20Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_pitch_loop_cover_left.STEP",
+      "source": "shoulder/left/shoulder_pitch_loop_cover_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "990c682db8c8c8c2b5723092d5cd4b39eec5e6a59b517b27694e2e458acc8ab7",
+      "exportSha256": "b31c56b0c5e97e441601307ce48a6599258ca54d1ecc254fc847f697518ac4ac",
+      "recorded": "2026-12-04T18:42:19Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_pitch_loop_cover_left.STL",
+      "source": "shoulder/left/shoulder_pitch_loop_cover_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "990c682db8c8c8c2b5723092d5cd4b39eec5e6a59b517b27694e2e458acc8ab7",
+      "exportSha256": "67f1e8d3e3f479875054f32cc3527836a8bb48140e2a21ee30c69dee8a65857d",
+      "recorded": "2026-12-04T18:42:19Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_cap_left.STEP",
+      "source": "shoulder/left/shoulder_roll_cap_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "8c1ac677f477179bc1aa7e7844ba4fec3cd7919ef14e9810af0f2716fd6b6ae9",
+      "exportSha256": "ca34b998f8eb2ddce87612325ddf8d56f594a6d5881404bc70ac0bba53910d1f",
+      "recorded": "2026-12-04T18:42:21Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_cap_left.STL",
+      "source": "shoulder/left/shoulder_roll_cap_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "8c1ac677f477179bc1aa7e7844ba4fec3cd7919ef14e9810af0f2716fd6b6ae9",
+      "exportSha256": "dc36319271a76e5213d829487349dac8f1b2efb396cbeadb3addae10e39a2b4e",
+      "recorded": "2026-12-04T18:42:21Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_cover_ring_left.STEP",
+      "source": "shoulder/left/shoulder_roll_cover_ring_left.SLDPRT",
+      "config": "",
+      "settings": "adopted 2026-11-14 (yoke, rim B, LEG2, cover ring): build_parts.py cover_ring",
+      "sourceSha256": "4aec690731393298340ea2a57b42d37a6d757bc6079322925ba6507c8c3f7785",
+      "exportSha256": "5ea7f7a819c2bbe48146df8fcf9c54c8810381a8385b230876a809a60c843540",
+      "recorded": "2026-11-14T11:13:13Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_cover_ring_left.STL",
+      "source": "shoulder/left/shoulder_roll_cover_ring_left.SLDPRT",
+      "config": "",
+      "settings": "adopted 2026-11-14 (yoke, rim B, LEG2, cover ring): build_parts.py cover_ring",
+      "sourceSha256": "4aec690731393298340ea2a57b42d37a6d757bc6079322925ba6507c8c3f7785",
+      "exportSha256": "80f3084b3f47dbf2bd0e7e4deffc2a5f517d83fd2d7d68045bc18c3ce6636691",
+      "recorded": "2026-11-14T11:13:14Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_drum_left.STEP",
+      "source": "shoulder/left/shoulder_roll_drum_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "dd0ffd9de12b9c1d1e36be20e7623edd503ee4851386e14b05944329bb7f46e0",
+      "exportSha256": "cd61c7ff1235a7168ff28dcbd837f68f342a27e0ee424aa085efa669a8495b7f",
+      "recorded": "2026-12-04T18:42:21Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_drum_left.STL",
+      "source": "shoulder/left/shoulder_roll_drum_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "dd0ffd9de12b9c1d1e36be20e7623edd503ee4851386e14b05944329bb7f46e0",
+      "exportSha256": "02749e928c3295da38b379679fc54c2ea8937c5e7467f6eebd822f2a1020a0e5",
+      "recorded": "2026-12-04T18:42:21Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_drum_port_cap_left.STEP",
+      "source": "shoulder/left/shoulder_roll_drum_port_cap_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "f1420ed713f059aba57e1a22d4a0555a38b6eb574ffe04c0a7a8f0963b9dc7c7",
+      "exportSha256": "ec85492ce8577ac16778ef1b5f3fec0f3875e1bdee0cd8ce0ca00ab54626570e",
+      "recorded": "2026-12-04T18:42:22Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_drum_port_cap_left.STL",
+      "source": "shoulder/left/shoulder_roll_drum_port_cap_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "f1420ed713f059aba57e1a22d4a0555a38b6eb574ffe04c0a7a8f0963b9dc7c7",
+      "exportSha256": "2ed4b84ac11323b1957a564df7184211a8f8ab12ef61c2bb2306bf0737e2dad0",
+      "recorded": "2026-12-04T18:42:22Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_drum_top_port_cap_left.STEP",
+      "source": "shoulder/left/shoulder_roll_drum_top_port_cap_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "7882deaa2eb3bd6ecae694525361042b0cbdf0db3efb1ff8a605b051afac627f",
+      "exportSha256": "f189e304f19e59bb4fb3bfd4b937b4be33c24bf67a49dc4eacf53e4473d903a2",
+      "recorded": "2026-12-04T18:42:22Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_drum_top_port_cap_left.STL",
+      "source": "shoulder/left/shoulder_roll_drum_top_port_cap_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
+      "sourceSha256": "7882deaa2eb3bd6ecae694525361042b0cbdf0db3efb1ff8a605b051afac627f",
+      "exportSha256": "77e842ec96a63b007edb91423d2ebae3a7b882b2ab1c116e6174e787cd4e6431",
+      "recorded": "2026-12-04T18:42:22Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_elbow_stub_retainer_left.step",
+      "source": "upper-arm/upper_arm_elbow_stub_retainer_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
+      "sourceSha256": "b64cec1820dbb5c5af409b8dcb00ed934bec7361b3e68e150769c88445b8f352",
+      "exportSha256": "959630f9ed89d0e8961658bddd0d3dd1600a1948d98ec57a6e87c43deccc38b1",
+      "recorded": "2026-12-04T18:42:25Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_elbow_stub_retainer_left.STL",
+      "source": "upper-arm/upper_arm_elbow_stub_retainer_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
+      "sourceSha256": "b64cec1820dbb5c5af409b8dcb00ed934bec7361b3e68e150769c88445b8f352",
+      "exportSha256": "6565883c465dd1d8bfb153d9569ae03ac39baf865b3b65535b67b19948863608",
+      "recorded": "2026-12-04T18:42:25Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_back_left.step",
+      "source": "upper-arm/upper_arm_organic_back_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
+      "sourceSha256": "97a2087192e640f31724f3b78d491376f13385493cfec8e91f5c5c5f311bff83",
+      "exportSha256": "137b58abf50d5cc0955f8a2a9d1f2e46255f1270e830ab9a22a277ccdf0bb184",
+      "recorded": "2026-12-04T18:42:25Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_back_left.STL",
+      "source": "upper-arm/upper_arm_organic_back_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
+      "sourceSha256": "97a2087192e640f31724f3b78d491376f13385493cfec8e91f5c5c5f311bff83",
+      "exportSha256": "9366b25697542afc41fa7928d53e573087d66b92f7d2c009882b5cce518bdbfa",
+      "recorded": "2026-12-04T18:42:25Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_back_r1c_left.step",
+      "source": "upper-arm/upper_arm_organic_back_r1c_left.SLDPRT",
+      "config": "",
+      "settings": "STEP AP203, mm",
+      "sourceSha256": "1f3bd28b76153d7f8128afb792cada7dd6909516521ab09167d8b5ea57eb5bf0",
+      "exportSha256": "0e8b951a92157f342a0b4afc32605603c8251eac5426667a4c63bba6cd03ce83",
+      "recorded": "2026-11-11T23:41:51Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_back_r1c_left.STL",
+      "source": "upper-arm/upper_arm_organic_back_r1c_left.SLDPRT",
+      "config": "",
+      "settings": "STL binary, quality 2, mm",
+      "sourceSha256": "1f3bd28b76153d7f8128afb792cada7dd6909516521ab09167d8b5ea57eb5bf0",
+      "exportSha256": "a3710f5996031123acf9c22174a1431e907f7a603ea111ecba13d369615d7c36",
+      "recorded": "2026-11-11T23:41:51Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_front_left.step",
+      "source": "upper-arm/upper_arm_organic_front_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
+      "sourceSha256": "fb1eefcd95cee022115ed68c5447b3013d8920c8e316ed10b04a921859d2fb31",
+      "exportSha256": "e722f4327614568521ff93b28f0ac8a2a0dd7977350d28a2fbeeba1fd773c397",
+      "recorded": "2026-12-04T18:42:24Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_front_left.STL",
+      "source": "upper-arm/upper_arm_organic_front_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
+      "sourceSha256": "fb1eefcd95cee022115ed68c5447b3013d8920c8e316ed10b04a921859d2fb31",
+      "exportSha256": "01ac09b7871b683859be6ff9a45d6c72f92d9c9795e1225edc3a3498d10a16e3",
+      "recorded": "2026-12-04T18:42:24Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_front_r1c_left.step",
+      "source": "upper-arm/upper_arm_organic_front_r1c_left.SLDPRT",
+      "config": "",
+      "settings": "STEP AP203, mm",
+      "sourceSha256": "3c9c41a4cabff967c1eeea789ce67ad6d60e9050676f6db09f396590ac63414a",
+      "exportSha256": "adae978ae78cb18f1da8e4f506053f86589acfccd1fbe8cf75afaa490b22ff6f",
+      "recorded": "2026-11-11T23:41:51Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_front_r1c_left.STL",
+      "source": "upper-arm/upper_arm_organic_front_r1c_left.SLDPRT",
+      "config": "",
+      "settings": "STL binary, quality 2, mm",
+      "sourceSha256": "3c9c41a4cabff967c1eeea789ce67ad6d60e9050676f6db09f396590ac63414a",
+      "exportSha256": "8d168f86e8ce821e394af8bb9f0ead04fdcb2b0abae9d5de4cf3ab49bc2fad24",
+      "recorded": "2026-11-11T23:41:51Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_rs02_ring_left.step",
+      "source": "upper-arm/upper_arm_organic_rs02_ring_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks STEP AP203 (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
+      "sourceSha256": "a4d70636ee8b9541ad19b7a5b9d162cb250723de03fa576076dba749adecd8e8",
+      "exportSha256": "25df3c15c01f8eeb2829dfc3b7f1b3728721573739d4608acb93bb64caf71d4c",
+      "recorded": "2026-12-04T18:42:25Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_rs02_ring_left.STL",
+      "source": "upper-arm/upper_arm_organic_rs02_ring_left.SLDPRT",
+      "config": "",
+      "settings": "SolidWorks Fine STL (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
+      "sourceSha256": "a4d70636ee8b9541ad19b7a5b9d162cb250723de03fa576076dba749adecd8e8",
+      "exportSha256": "7a6c7641d18f347c713b8fb6d6b198f26132d265ffd18466bf08327eb59ded78",
+      "recorded": "2026-12-04T18:42:25Z"
+    }
+  ]
 }

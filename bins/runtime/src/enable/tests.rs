@@ -599,6 +599,18 @@ fn a_failed_enable_stops_its_limb_under_the_rule_its_refusal_names() {
             joint,
             failure: EnableFailure::NoEcho,
         },
+        Failed::Sequence {
+            joint,
+            failure: EnableFailure::CanTimeoutLost {
+                read: robstride::CanTimeout::OFF,
+            },
+        },
+        Failed::Sequence {
+            joint,
+            failure: EnableFailure::NoCanTimeoutRead {
+                how: safety::Unanswered::TimedOut,
+            },
+        },
         Failed::Ended { joint },
         Failed::Foreign { bus: 1 },
         Failed::Mode {

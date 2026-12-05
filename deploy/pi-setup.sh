@@ -21,6 +21,7 @@ APT="apt-get -y -o Dpkg::Options::=--force-confold"
 grep -q 'VERSION_CODENAME=trixie' /etc/os-release || { echo "not trixie: stop (pi-setup.md section 2)"; exit 1; }
 grep -q 'Raspberry Pi 5' /proc/device-tree/model || { echo "not a Pi 5: stop"; exit 1; }
 
+CFG=/boot/firmware/config.txt
 WARNINGS=""
 warn() { echo "WARNING: $*"; WARNINGS="$WARNINGS\n  - $*"; }
 
@@ -34,6 +35,14 @@ if [ ! -e "$UPGRADED" ] || [ "${UPGRADE:-0}" = 1 ]; then
   touch "$UPGRADED"
 else
   echo "already upgraded once ($UPGRADED): skipped"
+fi
+
+step "3. kernel: Raspberry Pi's PREEMPT_RT kernel (PLAN Open with Joey 9)"
+# Installed beside the stock kernel, and only if missing, like the tools: a later run must not upgrade it. The freeze
+# below holds it with the other kernels; the step after the CAN overlays boots it.
+if ! dpkg -s linux-image-rpi-v8-rt >/dev/null 2>&1; then
+  apt-get update
+  $APT install linux-image-rpi-v8-rt
 fi
 
 step "3. freeze: no automatic updates"
@@ -158,7 +167,6 @@ ufw --force enable
 ufw status verbose
 
 step "11. CAN: HAT overlays in config.txt, vcan at boot"
-CFG=/boot/firmware/config.txt
 if ! grep -q 'robot CAN HAT' "$CFG"; then
   cp -a "$CFG" "$CFG.before-robot-setup"
   # Whole new file, sync, rename: a power cut can't leave the marker without the overlays under it.
@@ -185,6 +193,34 @@ fi
 echo vcan > /etc/modules-load.d/vcan.conf
 # systemd-networkd is not enabled here: deploy/ has no .link/.network files for the buses yet.
 
+step "3. kernel: boot kernel8_rt.img"
+# Once, by the same new-file-and-rename as the overlays. Only with the image, its initramfs and auto_initramfs (which
+# finds initramfs8_rt from the kernel's name) all there: a kernel= line naming a missing file leaves a Pi that won't
+# boot until config.txt is edited from another computer.
+if grep -q 'robot kernel' "$CFG"; then
+  echo "kernel block already in $CFG: skipped"
+else
+  MISSING=()
+  [ -s /boot/firmware/kernel8_rt.img ] || MISSING+=(kernel8_rt.img)
+  [ -s /boot/firmware/initramfs8_rt ] || MISSING+=(initramfs8_rt)
+  tr -d '\r' < "$CFG" | grep -E '^auto_initramfs=1([[:space:]]*(#.*)?)?$' >/dev/null || MISSING+=(auto_initramfs=1)
+  if [ "${#MISSING[@]}" -eq 0 ]; then
+    [ -e "$CFG.before-robot-kernel" ] || cp -a "$CFG" "$CFG.before-robot-kernel"
+    { cat "$CFG"; cat <<'EOF'
+
+[all]
+# --- robot kernel (docs/pi-setup.md section 3): PREEMPT_RT; delete this block to boot the stock kernel ---
+kernel=kernel8_rt.img
+EOF
+    } > "$CFG.new"
+    sync -f "$CFG.new"
+    mv "$CFG.new" "$CFG"
+    sync -f "$CFG"
+  else
+    warn "missing ${MISSING[*]}: $CFG left unchanged"
+  fi
+fi
+
 step "12. can-bench"
 if [ -s "$HERE/can-bench" ]; then
   install -m 755 "$HERE/can-bench" /usr/local/bin/can-bench
@@ -202,6 +238,8 @@ step "report (for the setup log, section 13)"
   # shellcheck source=/dev/null
   . /etc/os-release; echo "os: $PRETTY_NAME"
   echo "kernel running: $(uname -r)"
+  NEXT=$(tr -d '\r' < "$CFG" | sed -n 's/^kernel=//p' | tail -1)
+  echo "kernel next boot: ${NEXT:-kernel_2712.img, the default}"
   echo "eeprom: $(rpi-eeprom-update 2>/dev/null | grep -m1 CURRENT || true)"
   echo "tailscale: $(tailscale version 2>/dev/null | head -1)"
   echo "held: $(apt-mark showhold | tr '\n' ' ')"
@@ -216,7 +254,8 @@ Finished. Still to do by hand:
   1. sudo tailscale up --ssh --advertise-tags=tag:robot   (opens a login link; the tailnet policy must
      already own tag:robot and have an ssh rule for it: docs/pi-setup.md section 8)
      sudo tailscale set --auto-update=false
-  2. sudo reboot      (swap off, the bootloader setting and the CAN overlays take effect)
+  2. sudo reboot      (swap off, the bootloader setting, the CAN overlays and the RT kernel take effect),
+     then check: uname -r ends in -rpi-v8-rt, uname -v says PREEMPT_RT, dmesg has both mcp251xfd lines
 Not done by this script: the NVMe steps and BOOT_ORDER, systemd-networkd and the bus names, the CPU governor,
 and the cyclictest run (docs/pi-setup.md sections 4, 5, 11 and 12).
 EOF

@@ -9,6 +9,8 @@
 mod common;
 #[path = "runtime/events.rs"]
 mod events;
+#[path = "runtime/reboot.rs"]
+mod reboot;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};

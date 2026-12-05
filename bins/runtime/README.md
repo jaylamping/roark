@@ -17,7 +17,8 @@ thread per wired bus and the control thread on one schedule origin, and takes th
   running enable, holds every enabled joint, turns stops and clears into orders for the buses, and publishes the next
   tick's batches.
 - **Enable** (`Runtime::enables`): one at a time. Every named joint passes preflight (`safety`), then all are enabled
-  together. A refusal before any Enable may have gone stops nothing; a failure after stops every limb the enable named.
+  together, and each reads its `canTimeout` back once in Run. A refusal before any Enable may have gone stops nothing; a
+  failure after stops every limb the enable named.
   A joint with null facts or caps enables at its model's commissioning caps (PLAN item 1).
 - **Hold**: each enabled joint gets a slack MIT command every tick (zero gains, zero torque) until real control modes
   exist.
@@ -97,8 +98,12 @@ assert_eq!(runtime::route_clear(&plans, LimbName::LeftLeg).count(), 0);
   enabled or of a limb held on any bus, or a joint whose skeleton entry can't pass (no bus, a model without settled MIT
   scales, a cap its model can't take), or while the session's recording has failed (`host.logging`). A joint with null
   facts or caps isn't refused: it enables at its model's commissioning caps (PLAN item 1). Otherwise every named joint's preflight runs (`safety`,
-  over its bus's slow requests); in the tick the last one passes every enable sequence starts, and once every drive is
-  in Run and MIT mode the enable is answered `Ok`. A refusal before any Enable may have gone stops nothing; a failure
+  over its bus's slow requests); in the tick the last one passes every enable sequence starts. Each drive in Run and MIT
+  mode is held, and reads its `canTimeout` back (`safety::Recheck`, one slow read): a drive that rebooted since its
+  preflight passed (while its enable waited for a mate's proof, say) is back at every default, `canTimeout` 0 and no
+  host-loss timeout, with nothing else on the bus to say so. Once every drive has read back 1000 the enable is answered
+  `Ok`; another value, or no usable answer within `safety::ANSWER_WITHIN_NS`, stops every limb the enable named under
+  `drive.can_timeout`. A refusal before any Enable may have gone stops nothing; a failure
   after one stops every limb the enable named. A limb is one limb over every bus it is on: a part of it stopped on any
   bus fails the enable, so a limb over two buses enables only once both are cleared. Another host's frame on a named
   joint's bus during the enable fails it too, since its writes could change what preflight proved, as does a named
@@ -188,6 +193,6 @@ it later reports as new, refusing the enable; the recording's `Health` fails on 
 recorder's ring dropped; a full slow ring is reported as `NoStatus`; a full event ring drops the event, counted in the
 file's end marker.
 
-One limit does not fail closed, pending the bench: a drive that reboots after its preflight passed, while its enable
-waits for a mate's proof, loses its `canTimeout` with nothing on the bus to say so, and is enabled with no host-loss
-timeout. Whether a real RobStride leaves a trace of a reboot on the bus is for the attended bench.
+A drive that reboots after its preflight passed runs without a host-loss timeout from its Run until its `canTimeout`
+read-back answers, held all the while: about a tick for each drive reading back on its bus, and never past
+`safety::ANSWER_WITHIN_NS`. After that read, a reboot drops it out of Run, which `host.mode` stops.

@@ -79,6 +79,14 @@ impl SimDrive {
         }
     }
 
+    /// Set the reported bus voltage (the binary passes the skeleton window's midpoint, so a simulated run
+    /// preflights against the same supply the skeleton names).
+    pub fn set_vbus(&mut self, vbus: Volts) {
+        if let Some(slot) = self.params.iter_mut().find(|(p, _)| *p == Param::Vbus) {
+            slot.1 = ParamValue::Volts(vbus);
+        }
+    }
+
     /// The drive's CAN ID now (a set-ID changes it).
     #[must_use]
     pub const fn id(&self) -> DeviceId {
@@ -579,7 +587,7 @@ fn defaults(drive: Drive) -> [(Param, ParamValue); Param::ALL.len()] {
             Param::LimitTorque => ParamValue::NewtonMeters(caps.torque_max),
             Param::LimitSpd => ParamValue::RadPerSec(caps.speed_max),
             Param::LimitCur => ParamValue::Amps(caps.current_max),
-            // The bench supply (skeleton `power.source: bench_24v`).
+            // The bench supply's test default; the binary overrides it from the skeleton (`SimDrive::set_vbus`).
             Param::Vbus => ParamValue::Volts(lit(Volts::new(24.0))),
             Param::IqRef | Param::Iqf => ParamValue::Amps(lit(Amps::new(0.0))),
             Param::SpdRef | Param::MechVel | Param::VelMax => {

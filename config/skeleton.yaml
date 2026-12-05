@@ -4,8 +4,8 @@
 schema: 2
 name: roark
 power:
-  source: bench_24v
-  vbus_v: [22.0, 26.0]          # bench window, PLAN item 6
+  source: bench_48v
+  vbus_v: [44.0, 52.0]          # 48 V bench window (48 +/- 4), PLAN item 6; drives accept 15-60 / 24-60 V
   current_budget_a: 90.0        # summed Iq caps, STATUS.md drive current limits; PLAN item 1
 buses:
   can0:                         # right arm (PLAN, Open with Joey 3)

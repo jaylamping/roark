@@ -35,6 +35,11 @@ control thread runs it; the bus layer (`can`) does the pre-send veto, and this c
   `Next::Refused`; after it, `Next::Stop`: the limb must be stopped, not just refused. A refusal speaks for its own
   drive only: control stops the limb if any sequence of the same enable has planned its Enable
   (`Enabling::enable_planned`). Each `EnableFailure` has its operator line and remedy too.
+- **The `canTimeout` read-back** (`Recheck`, `drive.can_timeout`): made only from a sequence that reached
+  `Next::Enabled` (`Enabling::recheck`), one slow read of `canTimeout` once the drive is in Run. Only 1000 passes. A
+  drive that rebooted after its preflight passed is back at every default, `canTimeout` 0 included, with nothing else
+  on the bus to say so; another value (`EnableFailure::CanTimeoutLost`) or no usable answer within `ANSWER_WITHIN_NS`
+  (`EnableFailure::NoCanTimeoutRead`) stops the limb. A result for another slot or tag is ignored and counted.
 - **`host.mode`'s limb-mate clause** (`limb_mates`): while a limb is held, a drive of it on any bus that this host
   never enabled, seen out of Reset since the limb's last re-arm (`DriveView::out_of_reset`) or not seen at all, gives
   `HoldVerdict::Stop(HostMode)`: control stops the whole limb (#25). The bus watches only the drives this host enabled.
