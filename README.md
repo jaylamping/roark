@@ -18,8 +18,11 @@ five CAN buses, plus a simulated drive, agent tools and an operator UI.
 - [PLAN.md](PLAN.md): what gets built, in order.
 - [conventions/](conventions/): how code, config, tests and procedures are written and reviewed.
 - [cad/](cad/): the robot's CAD, versioned through Git LFS ([conventions/cad.md](conventions/cad.md)).
-- The power board (schematic, layout, tools and docs) is in [hardware/power-board/](hardware/power-board/README.md).
-- The rest of the hardware docs and the legacy software live in the reference repo, [jaylamping/marengo](https://github.com/jaylamping/marengo).
+- [hardware/torso/](hardware/torso/README.md): the Stage 1 torso redesign (Open Hybrid Inner Skeleton, `R01-D` removable outer shell, and locked dimensional North Star in [cad/scripts/torso/dims.py](cad/scripts/torso/dims.py)).
+- [hardware/shell/](hardware/shell/README.md): the 4-panel `R01-D` outer shell spec and print rules.
+- [hardware/power-board/](hardware/power-board/README.md): the power board (schematic, layout, tools and docs).
+- [hardware/shoulder/](hardware/shoulder/RIGHT_SHOULDER_PLAN.md): shoulder studies, interfaces, and arm handoffs.
+- Legacy hardware docs and software live in the read-only reference repo, [jaylamping/marengo](https://github.com/jaylamping/marengo).
 
 ## Repository boundaries and CAD integration
 

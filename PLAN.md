@@ -86,7 +86,7 @@ Create each crate when an item first needs it. The crate table below is the nami
 | Elbow dummy-output rig | 6808 bearings arrive Mon 2026-11-09; rig is hand-loaded | **None.** No drive is used |
 | Forearm and RS00 | Redesigned as concept A; not printed | Item 8, after the elbow rig passes; the RS00 scale question (item 2) settled first |
 | Camera rig (Logitech BRIO, AprilTag plates) | Plan approved; camera owned; plates not printed | Item 9 |
-| Arm on the robot torso | Waits for Joey's rebuilt torso frame | Items 8 and 9 on the real geometry |
+| Arm on the robot torso | Stage 1 Open Hybrid torso architecture locked at `X = ±108 mm` ([hardware/torso/README.md](hardware/torso/README.md)); SolidWorks CAD & FEA next | Items 8 and 9 on the real geometry |
 | Power board (rev B5) | Being routed; review, then fab | Item 10. The bench uses the 24 V supply and a physical E-stop until then |
 
 The test stand's first unit is the waist RS03. It runs alone on a skeleton bus, keeps its skeleton ID, and the runner refuses
