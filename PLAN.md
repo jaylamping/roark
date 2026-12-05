@@ -283,8 +283,9 @@ Per [can-stack-for-marengo.md](https://github.com/jaylamping/marengo/blob/main/h
   misses its budget. Published Pi 5 numbers show a stock kernel past 9 ms worst case under stress against about 100 to
   225 µs with PREEMPT_RT. Our Pi (2026-11-13, one hour of `cyclictest` each, same load): 676 µs on the stock kernel, 253 µs
   on it with two isolated cores, 116 µs on Raspberry Pi's RT kernel `linux-image-rpi-v8-rt`, 158 µs on that with isolation
-  ([comparison](docs/bench-results/realtime/2026-11-13-kernel-compare/README.md)). Which of these the robot runs is open
-  (Open with Joey 9). Measure with 1 h of `cyclictest` or `rtla` under
+  ([comparison](docs/bench-results/realtime/2026-11-13-kernel-compare/README.md)). The robot runs the RT kernel
+  (Open with Joey 9); the Pi boots the stock one until deploy selects it ([deploy.md](conventions/deploy.md) section 5).
+  Measure with 1 h of `cyclictest` or `rtla` under
   `stress-ng` memory load ([deploy.md](conventions/deploy.md)). Pin a kernel that includes the fix for CVE-2023-53523 (gs_usb timestamp init).
 - **Bus-off is latched in software.** Current candleLight firmware restarts the bus by itself about 100 ms after bus-off unless
   the host claims recovery (`GS_CAN_FEATURE_BUS_OFF_RECOVERY`, `CAN_BUS_OFF_RESTART_DELAY_MS` in `src/can_common.c`), and
@@ -528,13 +529,18 @@ Defaults apply until Joey answers.
 3. **Right arm at milestone 2.** Default: that HAT's `can0`; the CAN board on the header replaces the HAT when the waist and
    legs need buses.
 4. **Bus names for the waist and legs.** Default: ADR 0001 ID blocks; buses `can2` to `can4` named by the hardware ADR when it
-   lands.
+   lands. Each bus carries at most seven drives at 250 Hz: an eighth misses the collect deadline on every kernel measured
+   ([CAN capacity](docs/humanoid-practice-comparison.md#can-capacity-at-1-mbps)).
 5. **Who may enable and clear.** Default: a human at the CLI or UI; agents plan, run on `vcan`, start approved plans and stop.
 6. **Real fault tests at milestone 1** (pull a drop fuse, unplug the adapter while enabled). Default: yes, attended, loose drives,
    neutral MIT.
 7. **Fault recovery.** Default: power-cycle only; no type-4 fault-clear.
 8. **One legacy-stack capture for the RS00 scales on the right arm.** Default: yes, candump only, Joey present.
 9. **Realtime budget.** Default: 0.5 ms tick-start jitter, 99.9 % of replies before the collect deadline, 1 h soak.
+   The stock kernel's measured worst wake (item 3) misses this budget and the RT kernel's passes, and with six or more
+   drives on a bus the stock kernel can also miss the collect deadline
+   ([CAN capacity](docs/humanoid-practice-comparison.md#can-capacity-at-1-mbps)). Default kernel (Joey, 2026-12-02):
+   Raspberry Pi's `linux-image-rpi-v8-rt`, by item 3's rule that PREEMPT_RT is used when the stock kernel misses.
 10. **Operator UI at milestone 1.** Default: none; CLI and agent tools only.
 11. **Commissioning caps** (item 1). Default: 5 % of the model's `limit_torque` range (RS03 3 N·m, RS02 and RS00 0.7 N·m,
     RS04 6 N·m), the same share of its current range, and 0.5 rad/s. Accepted as a starting point (Joey, 2026-11-11);
@@ -547,6 +553,7 @@ Defaults apply until Joey answers.
     the hard stop it guards. Default: control keeps a joint off its soft limits by refusing targets beyond them and
     capping its speed toward a limit by the distance left (the legacy stack's speed-scaled margin); the stop on a
     measured position past the limit stays as the backstop. Decide before the per-tick limit rules are built (item 6).
+    What the stop itself does is item 17.
 14. **If the drive's caps don't bound MIT mode** (item 6, `drive.caps` caveat; the caps-in-mode test, step 8). Then the
     host's torque prediction is the only bound. Default: also cap kp and the position error control may command, per
     model, so the largest torque a batch can ask for is bounded by construction.
@@ -555,4 +562,40 @@ Defaults apply until Joey answers.
     built before.
 16. **Stops across limbs, for the legs.** A stop is per limb, which is right for arms. Standing, one limp leg is a fall
     whichever leg holds. Default: undecided until the legs are on the gantry (milestone 5); a stop order can already
-    name any set of limbs.
+    name any set of limbs. Which kind of stop a leg gets is item 17.
+17. **What a stop does on a robot that balances.** Every stop ends in a Disable, so the drive goes limp (tenet 3; item 6,
+    `drive.can_timeout`). On a standing robot a limp stop is a fall, and a rule tripped for an unrelated reason (a
+    footstrike spike on an arm's torque cap) becomes one too. Published practice is moving to a ladder: freeze the task
+    while balance keeps running, then a controlled descent, then damping (MIT frames with kp zero), with power off only
+    once the robot is restrained or down ([comparison](docs/humanoid-practice-comparison.md#stopping-a-robot-that-balances)).
+    A damped stop has to run on the bus thread, because the thread that failed may be control. The drives' host-loss
+    timeout stays limp whatever the host does, so a dead Pi still drops the robot, and the gantry (milestone 5) stays the
+    answer to that. Tenet 3 and architecture.md's "Fail stop, not degrade" would name the ladder. Default (Joey,
+    2026-12-02): arms keep the limp stop; the ladder is decided before the stop latch in `can` next changes, so it isn't
+    built around Disable alone (tenet 0).
+18. **The robot model and the rest of the sim-to-real loop.** Item 7's output is written for MJCF `frictionloss`,
+    `damping` and `armature`, but this repo has no robot model to put it in. marengo has a left-arm URDF generated from
+    the SolidWorks layout and an MJCF of its bench URDF, and its
+    [sim-to-real-loop.md](https://github.com/jaylamping/marengo/blob/main/hardware/docs/sim-to-real-loop.md) section 5
+    lists real-to-sim replay with a per-joint gap score, randomization from measured spread and a second simulator; no
+    item here carries those yet. A parametric fit (armature, viscous and Coulomb friction, encoder bias and one delay,
+    from chirps on a supported limb, encoders only) runs on T6's data and in one comparison tracked the real joints more
+    closely than an actuator network ([comparison](docs/humanoid-practice-comparison.md#simulation-and-actuator-identification)).
+    Default (Joey, 2026-12-02): the model is generated in this repo from CAD through [cad.md](conventions/cad.md)
+    before item 7's first output needs a home; T6 is fitted parametrically first, with the learned actuator model as a
+    second step; replay and the gap score become an item when the first test stand file exists.
+19. **The first control mode with gains.** Learned controllers send each joint a position target with kp and kd at
+    about 50 Hz and let the drive close the loop; the bus here runs at 250 Hz. Default (Joey, 2026-12-02): `control`'s
+    first mode with gains takes one set of position, velocity, kp, kd and feed-forward per joint at a rate at or below the
+    tick rate, and republishes it each tick until it expires, with `host.total_torque` checking every tick as now. Items
+    14 and 15 are decided with it.
+20. **Streamed goals.** Item 3a lets no client stream live targets. Teleoperation, the usual source of manipulation data,
+    and an action model on the Jetson both stream goals (end-effector poses, a root velocity) at 10 to 120 Hz
+    ([comparison](docs/humanoid-practice-comparison.md#above-the-whole-body-controller)). Default: unchanged until such a
+    client exists; then an `api` request for streamed goals, never joint targets, each with an expiry and behind a
+    dead-man, checked by every rule a plan is.
+21. **A `canTimeout` lost to a reboot after preflight.** The runtime's one limit that does not fail closed: a drive that
+    reboots after its preflight passed, while its enable waits for a mate's proof, is enabled with `canTimeout` at its
+    default 0, so no host-loss timeout ([runtime README](bins/runtime/README.md)). Default (Joey, 2026-12-02): read
+    `canTimeout` back in the slack once the drive reports Run, and stop its limb unless it reads 1000; the attended bench
+    says whether a reboot leaves a cheaper trace.

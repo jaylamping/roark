@@ -103,10 +103,11 @@ PLAN item 3 says PREEMPT_RT only if the Pi's measurement misses its budget. How 
   under load is what matters. Published Pi 5 numbers show a stock kernel can exceed 9 ms under stress, while PREEMPT_RT stays
   around 100 to 225 µs, which is why the measurement comes first. Our own Pi's results, per kernel and setup, are under
   [docs/bench-results/realtime/](../docs/bench-results/realtime/). The CAN round trip is `can-bench`'s to measure.
-- **If RT is needed:** Raspberry Pi's apt repository has a `PREEMPT_RT` kernel, `linux-image-rpi-v8-rt`, at the same
-  version as the stock one (seen 2026-11-13 at 6.18.60). It installs beside the stock kernel, is selected with a `kernel=`
-  line in `config.txt`, and is held like the rest. It is the generic arm64 build with 4K pages (the Pi 5's default kernel
-  uses 16K); there is no Pi 5 specific RT package. Only if it falls short: build from the Raspberry Pi kernel tree
+- **If RT is needed** (it is: [PLAN, Open with Joey 9](../PLAN.md#open-with-joey)): Raspberry Pi's apt repository has
+  a `PREEMPT_RT` kernel, `linux-image-rpi-v8-rt`, at the same version as the stock one (seen 2026-11-13 at 6.18.60).
+  It installs beside the stock kernel, is selected with a `kernel=` line in `config.txt`, and is held like the rest.
+  It is the generic arm64 build with 4K pages (the Pi 5's default kernel uses 16K); there is no Pi 5 specific RT
+  package. Only if it falls short: build from the Raspberry Pi kernel tree
   (`PREEMPT_RT` is in mainline since 6.12), packaged and held. Real-time Ubuntu for Pi would mean a different OS and is
   the last resort.
 - **CPU isolation:** realtime bus threads get their own cores (`isolcpus` on those cores, `irqaffinity` to the others);
