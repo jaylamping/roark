@@ -36,8 +36,7 @@ exactly that command (target position and velocity, kp, kd, feed-forward torque)
 | Unitree H1-2 | 50 to 67 Hz balance controller | Motor firmware at 500 Hz | Vendor | [Conway 2026](https://doi.org/10.48550/arXiv.2611.15928) |
 
 Higher-end research robots, such as the original Berkeley Humanoid (the lab's robot before the Lite), use EtherCAT
-instead of CAN. Nothing in the policy
-rates above asks for more than one classic CAN bus per limb can carry at 250 Hz.
+instead of CAN. Nothing in the policy rates above asks for more than one classic CAN bus per limb can carry at 250 Hz.
 
 ### Stopping a robot that balances
 
@@ -107,7 +106,7 @@ PREEMPT_RT has been in mainline Linux since 6.12. The measured numbers for this 
 |---|---|---|---|
 | Joint control split | Policy at about 50 Hz, PD in the drive | 250 Hz tick sending MIT frames; only a zero-gain hold so far | Matches |
 | Joint bus | 1 Mbps CAN per limb (low cost), CAN FD, EtherCAT (high end) | Classic 1 Mbps CAN, one bus per limb, 250 Hz | Matches its class; 250 Hz is the ceiling (below) |
-| Realtime OS | PREEMPT_RT | Measured on the Pi; kernel choice open (Open with Joey 9); SCHED_FIFO and `mlockall` not in `runtime` yet | Half done |
+| Realtime OS | PREEMPT_RT | Measured on the Pi; RT kernel selected (Open with Joey 9); SCHED_FIFO and `mlockall` not in `runtime` yet | Half done |
 | Low-level safety | Independent safety layer: limits, stale state, heartbeat, wired e-stop | Drive timeout and caps, host rules with stable IDs, the independent `ExecStopPost` disable, no bypasses | Further than published |
 | Stop behaviour | Moving from power-cut stops to a ladder ending in damping | Every stop is a Disable (limp) | Conflicts for legs |
 | Simulation | Train in Isaac Lab or MuJoCo; sim-to-sim before hardware | `sim-drive`'s per-joint plant on `vcan`; no model file in this repo | Not started |
