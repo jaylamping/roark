@@ -29,28 +29,33 @@ X_LOWER = 75.0          # Lower spine structural half-width (150.0 mm lower spin
 UNDER_STEP_W = X_SIDE - X_LOWER  # 33.0 mm under-step void per side (clears 15 mm fuse/XT30 + 10.8 mm riser duct)
 Z_CORE_HALF = 80.0      # 160.0 mm structural core front-to-back depth
 
-# ---- Locked shoulder & arm kinematic stack (translated as a rigid unit from old X=75 frame) ----
+# ---- Locked shoulder & arm kinematic stack (translated from old X=75 frame + 2.5 mm 6061 rotor spacer for Rev C) ----
 SHIFT_FROM_OLD_X = X_SIDE - 75.0   # +33.0 mm (Rev A was +38.0 mm)
 PITCH_Y = 424.86        # Pitch axis height (along X)
 PITCH_Z = -0.014        # Pitch axis Z
 PITCH_REAR_X = X_SIDE - 34.6       # 73.4 mm -> 146.8 mm clear between L/R pitch RS03 rear faces
-PITCH_OUT_X = X_SIDE + 22.0        # 130.0 mm pitch RS03 output face (6x M4 on PCD 30.36)
-ROLL_OFFSET_X = 95.49              # HARD-LOCKED local offset from X_SIDE to roll/yaw axis (2.02 mm gap at -11 deg roll)
-ROLL_X = X_SIDE + ROLL_OFFSET_X    # 203.49 mm (406.98 mm joint-to-joint)
+PITCH_OUT_X = X_SIDE + 22.0        # 130.0 mm pitch RS03 output rotor face (6x M4 on PCD 30.36, 3x Ø4 blind 7 mm)
+ROTOR_SPACER_T = 2.5               # Machined 6061-T6 pitch-rotor spacer (X=130.0..132.5; restores Rev B nominal gap on Rev C)
+ROTOR_SPACER_OD = 44.0             # Matches Rev C PAD_R = 22.0 mm (seats flat on RS03 r=11..22 rotor face)
+ROTOR_SPACER_ID = 22.0             # Clears RS03 recessed center (r<=8) and Rev C PAD Ø21.5 central bore
+ROTOR_SPACER_BOLT_PCD = 30.36      # 6x M4 clearance (Ø4.3) at PAD_HOLES [-134 + 60k] deg (bolts lengthen +2.5 mm)
+ROTOR_SPACER_PIN_R = 15.2          # 3x Ø4.02 close-fit dowel bores at PAD_PIN_ANGLES [-104, +16, +136] deg (Ø4x16 ISO 2338)
+ROLL_OFFSET_X = 95.49 + ROTOR_SPACER_T  # 97.99 mm from X_SIDE to roll/yaw axis (4.52 mm gap at -11 deg roll)
+ROLL_X = X_SIDE + ROLL_OFFSET_X    # 205.99 mm (411.98 mm joint-to-joint)
 YAW_Z = 5.99                       # Upper-arm yaw axis Z
 ROLL_OUT_Z = 30.64                 # Roll RS03 output face Z
 ROLL_REAR_Z = -25.96               # Roll RS03 rear face Z
 ROLL_DRUM_R = 57.0                 # Ø114.0 mm nominal closed R01-D roll drum crown
-OUTER_SHOULDER_W = 2.0 * (ROLL_X + ROLL_DRUM_R)  # 520.98 mm neutral outer crown-to-crown span
+OUTER_SHOULDER_W = 2.0 * (ROLL_X + ROLL_DRUM_R)  # 525.98 mm neutral outer crown-to-crown span
 
-# Locked shoulder rings & cable crossings
+# Locked shoulder rings & cable crossings (Rev C rotating parts translated +33.0 + 2.5 = +35.5 mm from old X=75 frame)
 PITCH_COVER_RI = 55.0
-PITCH_COVER_RO = 75.9              # Ø151.8 mm fixed pitch cable loop cover, X = X_SIDE .. X_SIDE + 23.5
+PITCH_COVER_RO = 75.9              # Ø151.8 mm fixed pitch cable loop cover, X = X_SIDE .. X_SIDE + 23.5 (108.0..131.5)
 PITCH_COVER_X0 = X_SIDE            # 108.0 mm
 PITCH_COVER_X1 = X_SIDE + 23.5     # 131.5 mm
-PITCH_FLANGE_R = 77.5              # Ø155.0 mm rotating pitch flange ring, X = X_SIDE + 29.5 .. X_SIDE + 31.3
-PITCH_FLANGE_X0 = X_SIDE + 29.5    # 137.5 mm
-PITCH_FLANGE_X1 = X_SIDE + 31.3    # 139.3 mm
+PITCH_FLANGE_R = 77.5              # Ø155.0 mm rotating Rev C pitch flange ring (2.2 mm thick, shifted +ROTOR_SPACER_T)
+PITCH_FLANGE_X0 = X_SIDE + 29.5 + ROTOR_SPACER_T  # 140.0 mm
+PITCH_FLANGE_X1 = PITCH_FLANGE_X0 + 2.2           # 142.2 mm (Rev C RING x1=106.7 -> 142.2)
 SHELL_OPENING_R = 79.5             # Ø159.0 mm minimum shell opening (>= 2.0 mm radial running gap to flange)
 
 # Locked arm segment lengths (origin/left-arm-fixes, hub rev E1)
@@ -107,21 +112,32 @@ PITCH_RING_T = 4.0                 # 4.0 mm 6061-T6 front motor ring at X = 127.
 PITCH_RING_X1 = PITCH_STATOR_X + PITCH_RING_T  # 131.5 mm
 PITCH_RING_ID = 74.0               # Clears Ø70.0 RS03 rotating output rotor by 2.0 mm radial
 PITCH_RING_OD = 109.0              # r = 54.5 mm -> clears PITCH_COVER_RI = 55.0 mm
-PITCH_STANDOFF_PCD = 101.0         # 8x M4 standoffs (r = 50.5 mm) at 0+45k deg in lug valleys, L = 19.5 mm (X=108..127.5)
-PITCH_STANDOFF_OD = 6.5            # Clears Ø93 body (50.5-3.25=47.25 > 46.5) and cover bore (50.5+3.25=53.75 < 55.0)
-PITCH_DRUM_MIN_X = 133.5           # Measured shoulder_roll_drum_left.STL min X for r=25..55 mm
+PITCH_STANDOFF_PCD = 102.0         # 7x M4 axial compression bolts (r = 51.0 mm) in scalloped cup ribs (omits 90-deg boss)
+PITCH_STANDOFF_OD = 6.0            # Clears Ø93 body (51.0-3.0=48.0 > 46.5) and cover bore (51.0+3.0=54.0 < 55.0)
+REV_C_SPOKE_MIN_X = 131.0          # Measured 5ed1806 Rev C shoulder_roll_drum_left.STL min X across r=22..50.8 mm (unspaced)
+PITCH_DRUM_MIN_X = REV_C_SPOKE_MIN_X + ROTOR_SPACER_T  # 133.5 mm nominal with 2.5 mm 6061 rotor spacer
+PITCH_AXIAL_STACK = dict(          # Worst-case axial tolerance + stall deflection budget (mm)
+    rs03_stator_to_rotor=0.10,
+    spacer_6061_t=0.05,
+    pitch_cup_print_z=0.15,
+    rs03_bearing_play=0.05,
+    fea_stall_axial_disp=0.25,
+)
+PITCH_DRUM_GAP_NOM = PITCH_DRUM_MIN_X - PITCH_RING_X1                         # 2.00 mm nominal
+PITCH_DRUM_GAP_WORST = PITCH_DRUM_GAP_NOM - sum(PITCH_AXIAL_STACK.values())   # 1.40 mm worst-case at full 2x60 N.m stall
 TUBE_OD = 16.0          # 3K roll-wrapped carbon fiber tubes (Ø16 OD x Ø12 ID, 2 mm wall)
 TUBE_ID = 12.0
 CTUBE_LEN = 2.0 * PLATE_X_IN       # 208.0 mm straight-cut L-R cross-tubes (4x)
 CTUBE_YZ = [(482.0, +66.0), (482.0, -66.0), (364.0, +66.0), (364.0, -66.0)]
 VCOL_XZ = [(+65.0, +66.0), (+65.0, -66.0), (-65.0, +66.0), (-65.0, -66.0)]
-VCOL_Y0 = Y_BASE + CORE_BASE_T     # 125.0 mm
-VCOL_Y1 = 364.0                    # Ties base straight into lower cross-tube plane
+VCOL_Y0 = Y_BASE + CORE_BASE_T     # 125.0 mm (seats on 10 mm base bulkhead floor)
+VCOL_Y1 = Y_STEP                   # 353.6 mm (2.4 mm solid PETG-CF web below Y=364 cross-tubes; zero tube clash!)
 DIAG_STRUT_OD = 12.0               # Diagonal CF side truss struts bracing lower spine against twist
+DIAG_STRUT_YZ = ((145.0, +52.0), (338.0, -52.0))  # Side-plane diagonal endpoints at X=+-65 (clear of Z=+-66 columns)
 
 # ---- Internal electronics & harness envelopes (Stage 1: tethered 48 V bench PSU via rear XT90S) ----
-B5_PCB = (100.0, 170.0, 1.6)       # Power board rev B5 (X, Y, thickness), mounted at Y = 175..345, Z = +55.0
-B5_Y0, B5_Y1 = 175.0, 345.0        # Leaves 20 mm Y air keep-out above bottom bulkhead & below upper cross-tube
+B5_PCB = (100.0, 170.0, 1.6)       # Power board rev B5 (X, Y, thickness), mounted at Y = 171..341, Z = +55.0
+B5_Y0, B5_Y1 = 171.0, 341.0        # Matches HARNESS_INTERFACE.md & clears lower TOP_FLANGE (Y=343.6) by 2.6 mm
 B5_Z_BACK = 55.0                   # Board bottom face (-Z heatsink extends Z = 18.5..55.0; components Z = 55..78)
 B5_HEATSINK = (69.0, 120.0, 36.5)  # Option D vertical-fin heatsink on -Z side of B5 (air along Y)
 B5_AIR_KO_Y = 20.0                 # Mandatory 20 mm clear air at top and bottom fin ends along Y
@@ -145,20 +161,22 @@ SHELL_FRONT_Z_MIN_INNER = 84.0     # Clears B5_BRAKE_PLUG_Z_MAX (81.4) by >= 2.6
 CHEST_OUTER_W = 242.0              # X = +-121 mm sculpted chest body (prints straight on 256 mm P2S bed)
 CHEST_Y_MIN = 250.0                # Athletic North Star chest side drop (Y=250..495 -> 245 mm tall, P2S single-piece!)
 WAIST_Y_ARCH_MAX = 290.0           # Athletic North Star charcoal waist center arch (Y=115..290 -> 175 mm tall)
-CHEST_SOCKET_X = X_SIDE + 27.0     # 135.0 mm via modular flared pitch collars (X=+-121..+-135; 2.5 mm gap to flange at 137.5)
+CHEST_SOCKET_X = X_SIDE + 27.0 + ROTOR_SPACER_T  # 137.5 mm via modular flared pitch collars (2.5 mm gap to Rev C flange at 140.0)
 CHEST_OUTER_D = 202.0              # Z = -98 .. +104 mm (clears B5 brake plugs + rear E-stop)
 WAIST_OUTER_W = 172.0              # X = +-86 mm over 150 mm lower spine
 WAIST_OUTER_D = 186.0              # Z = -92 .. +94 mm
 
 # P2S single-piece print envelopes (W_x, H_y, D_z)
 P2S_PARTS = {
-    'core_upper':          (2.0 * PLATE_X_IN, Y_TOP - Y_STEP, 2.0 * Z_CORE_HALF),     # 208.0 x 141.4 x 160.0
-    'core_lower':          (2.0 * X_LOWER, Y_STEP - Y_BASE, 2.0 * Z_CORE_HALF),       # 150.0 x 238.6 x 160.0
-    'shell_chest_front':   (CHEST_OUTER_W, Y_TOP - CHEST_Y_MIN, 108.0),               # 242.0 x 245.0 x 108.0
-    'shell_chest_rear':    (CHEST_OUTER_W, Y_TOP - CHEST_Y_MIN, 102.0),               # 242.0 x 245.0 x 102.0
-    'shell_pitch_collar':  (166.0, 166.0, 28.0),                                      # Modular flared socket collar (L/R)
-    'shell_waist_front':   (WAIST_OUTER_W, WAIST_Y_ARCH_MAX - Y_BASE, 96.0),          # 172.0 x 175.0 x 96.0
-    'shell_waist_rear':    (WAIST_OUTER_W, WAIST_Y_ARCH_MAX - Y_BASE, 94.0),          # 172.0 x 175.0 x 94.0
+    'torso_upper_core':     (2.0 * X_SIDE, (Y_TOP + 10.0) - Y_STEP, 166.0),           # 216.0 x 151.4 x 166.0
+    'torso_lower_truss':    (2.0 * X_LOWER, (Y_STEP + 4.0) - Y_BASE, 2.0 * Z_CORE_HALF),  # 150.0 x 242.6 x 160.0
+    'torso_pitch_cup':      (140.0, 140.0, 31.5),                                     # 140.0 x 140.0 x 31.5 (L/R)
+    'torso_bench_pedestal': (190.0, PEDESTAL_H, 190.0),                               # 190.0 x 180.0 x 190.0
+    'shell_chest_front':    (CHEST_OUTER_W, Y_TOP - CHEST_Y_MIN, 108.0),              # 242.0 x 245.0 x 108.0
+    'shell_chest_rear':     (CHEST_OUTER_W, Y_TOP - CHEST_Y_MIN, 102.0),              # 242.0 x 245.0 x 102.0
+    'shell_pitch_collar':   (166.0, 166.0, 30.5),                                     # Modular flared socket collar (L/R)
+    'shell_waist_front':    (WAIST_OUTER_W, WAIST_Y_ARCH_MAX - Y_BASE, 96.0),         # 172.0 x 175.0 x 96.0
+    'shell_waist_rear':     (WAIST_OUTER_W, WAIST_Y_ARCH_MAX - Y_BASE, 94.0),         # 172.0 x 175.0 x 94.0
 }
 
 # ---- Engineering Material Presets (MPa, kg/m^3) ----
@@ -175,7 +193,9 @@ def verify():
     assert PLATE_VALLEY_R >= ACTUATORS['RS03']['body_od'] / 2.0 + 0.5, 'Plate valley tabs clip RS03 body!'
     assert PITCH_RING_ID >= 70.0 + 3.0, 'Front pitch ring clips Ø70 RS03 rotating rotor!'
     assert PITCH_RING_OD / 2.0 <= PITCH_COVER_RI - 0.5, 'Front pitch ring clips fixed pitch cable cover!'
-    assert PITCH_DRUM_MIN_X - PITCH_RING_X1 >= 2.0, 'Front pitch ring too close to rotating shoulder_roll_drum!'
+    assert PITCH_DRUM_GAP_NOM >= 2.0, f'Pitch cup nominal gap to Rev C drum too small: {PITCH_DRUM_GAP_NOM:.2f} mm'
+    assert PITCH_DRUM_GAP_WORST >= 1.0, f'Pitch cup worst-case stall gap too small: {PITCH_DRUM_GAP_WORST:.2f} mm'
+    assert ROTOR_SPACER_ID >= 21.5 + 0.5, '6061 rotor spacer ID clips Rev C PAD Ø21.5 central bore!'
     st_r = PITCH_STANDOFF_PCD / 2.0
     assert st_r - PITCH_STANDOFF_OD / 2.0 >= ACTUATORS['RS03']['body_od'] / 2.0 + 0.5, 'Standoffs clip RS03 body!'
     assert st_r + PITCH_STANDOFF_OD / 2.0 <= PITCH_COVER_RI - 1.0, 'Standoffs clip pitch cover bore!'
@@ -198,12 +218,15 @@ def verify():
     # 8. Bench pedestal clears wrists with room for future hands
     wrist_above_bench = WRIST_FACE_Y - (Y_BASE - PEDESTAL_H)
     assert wrist_above_bench >= 60.0, f'Wrists too close to benchtop: {wrist_above_bench:.1f} mm'
+    # 9. Zero tube-to-tube intersection between vertical columns and lower cross-tubes
+    lower_ctube_y = min(y for y, _ in CTUBE_YZ)
+    assert (lower_ctube_y - TUBE_OD / 2.0) - VCOL_Y1 >= 2.0, 'Vertical CF columns collide with lower cross-tubes!'
 
     print('ALL TORSO NORTH STAR INVARIANTS PASSED:')
     print(f'  Torso height:      {TORSO_HEIGHT:.1f} mm (Y={Y_BASE:.1f}..{Y_TOP:.1f}, 5\'0" class)')
     print(f'  Structural X_SIDE: +-{X_SIDE:.1f} mm | Pitch gap: {pitch_gap:.1f} mm (Jetson clear: {jetson_side_clear:.1f} mm/side)')
-    print(f'  Pitch mount path:  4 mm 6061 cloverleaf plate -> 8x M4 valley standoffs -> 4 mm 6061 front ring (X={PITCH_STATOR_X:.1f}..{PITCH_RING_X1:.1f}, {PITCH_DRUM_MIN_X - PITCH_RING_X1:.1f} mm to drum)')
-    print(f'  Outer shoulders:   {OUTER_SHOULDER_W:.2f} mm (locked {ROLL_OFFSET_X:.2f} mm roll stack)')
+    print(f'  Pitch mount path:  scalloped 7-rib pitch cup (X={PITCH_STATOR_X:.1f}..{PITCH_RING_X1:.1f}) + {ROTOR_SPACER_T:.1f} mm 6061 rotor spacer -> Rev C drum at {PITCH_DRUM_MIN_X:.1f} ({PITCH_DRUM_GAP_NOM:.2f} mm nom / {PITCH_DRUM_GAP_WORST:.2f} mm worst-case stall)')
+    print(f'  Outer shoulders:   {OUTER_SHOULDER_W:.2f} mm (Rev C + {ROTOR_SPACER_T:.1f} mm spacer -> {ROLL_OFFSET_X:.2f} mm roll stack)')
     print(f'  Under-step void:   {UNDER_STEP_W:.1f} mm/side (fuse 15.0 + riser 10.8 = 25.8 mm -> {UNDER_STEP_W - 25.8:.1f} mm spare)')
     print(f'  Socket-to-flange:  {socket_gap:.1f} mm axial running gap (>= 2.0 mm)')
     print(f'  Wrist bench clear: {wrist_above_bench:.1f} mm above tabletop (pedestal {PEDESTAL_H:.0f} mm)')

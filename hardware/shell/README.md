@@ -13,15 +13,15 @@ The torso's removable outer cosmetic panels.
 | --- | --- | --- |
 | `shell_chest_front` | `242 × 245 × 108` | Seamless matte titan-gray chest (`Y = 250..495`, zero center sternum seam); inner face `Z ≥ 84.0 mm` over Power Board B5 Mini-Fit Jr brake plugs; curved lower overhang hides heatsink intake. |
 | `shell_chest_rear` | `242 × 245 × 102` | Seamless matte titan-gray upper back (`Y = 250..495`, zero center spine seam); clearance aperture for skeleton-mounted upper-back E-stop + paired shoulder-blade exhaust slots over the rear `2× HS50` plate. |
-| `shell_pitch_collar` (L/R) | `166 × 166 × 28` | Modular flared socket collars (`X = ±121..±135`) seating on the circular armhole seam so chest shells print straight on the `256 mm` P2S bed. |
+| `shell_pitch_collar` (L/R) | `166 × 166 × 30.5` | Modular flared socket collars (`X = ±121..±137.5`) seating on the circular armhole seam so chest shells print straight on the `256 mm` P2S bed. |
 | `shell_waist_front` | `172 × 175 × 96` | Matte charcoal lower front panel (`Y = 115..290` center arch); 3 flush angled cooling slits per flank; nests cleanly under the chest overhang. |
 | `shell_waist_rear` | `172 × 175 × 94` | Quick-remove matte charcoal rear service hatch (`Y = 115..290`); recessed clearance bezel for the skeleton-mounted `XT90S` 48 V bench-PSU inlet (`Y = 148–170 mm`). |
 
 ## Shoulder opening & clearance gates
 
-- **Flared chest socket:** Flares smoothly from the `X = ±108.0 mm` structural plates to `X = ±135.0 mm`, enclosing the fixed pitch cable cover (`X = 108.0..131.5 mm`, `r = 55.0..75.9 mm`).
-- **Opening & running gap:** Minimum opening radius **`r = 79.5 mm` (`Ø159.0 mm`)** around the pitch axis (`Y = 424.86, Z = -0.014`), keeping **`2.5 mm` axial clearance** (`≥ 2.0 mm` axial and radial) to the rotating `Ø155.0 mm` pitch flange (`X = 137.5..139.3 mm`).
-- **Inward roll clearance:** Lower waist skin (`X = ±86 mm` over `±75 mm` lower spine) preserves full `-11°` arm inward roll travel (`2.02 mm` nominal clearance at the locked `95.49 mm` shoulder stack). Re-verify against exported `D5` arm meshes before print release.
+- **Flared chest socket:** Flares smoothly from the `X = ±108.0 mm` structural side faces to `X = ±137.5 mm`, enclosing the fixed pitch cable cover (`X = 108.0..131.5 mm`, `r = 55.0..75.9 mm`).
+- **Opening & running gap:** Minimum opening radius **`r = 79.5 mm` (`Ø159.0 mm`)** around the pitch axis (`Y = 424.86, Z = -0.014`), keeping **`2.5 mm` axial clearance** (`≥ 2.0 mm` axial and radial) to the rotating `Ø155.0 mm` Rev C pitch flange (`X = 140.0..142.2 mm`, including the `2.50 mm` `6061-T6` pitch-rotor spacer).
+- **Inward roll clearance:** Lower waist skin (`X = ±86 mm` over `±75 mm` lower spine) preserves full `-11°` arm inward roll travel (`4.52 mm` nominal clearance at the `97.99 mm` Rev C + `2.5 mm` spacer stack). Re-verify against exported `Rev C` arm meshes before print release.
 
 ## Rules for every shell print file
 
