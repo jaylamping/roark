@@ -1,6 +1,9 @@
 # Superseded upper-arm print files (do not print)
 
-Not released. Files here that are NOT current for the R1g6 / R1h hub-end set (2026-11-14):
+Not released. The print binaries named here are unreleased local files under
+`cad/_wip/prints/upper-arm/` (never committed, per conventions/cad.md rule 1);
+historical copies remain in git history before this cleanup. Files there that
+are NOT current for the R1g6 / R1h hub-end set (2026-11-14):
 
 | File | Status | Use instead |
 | --- | --- | --- |
