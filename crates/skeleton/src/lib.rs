@@ -141,7 +141,8 @@ fn read_power(r: &mut Reader, node: &Node) -> Option<PowerBlock> {
     let mut f = r.fields(node, "power")?;
     let source = r.required(&mut f, "source", |n| match text(n)? {
         "bench_24v" => Ok(PowerSource::Bench24V),
-        _ => Err(ProblemKind::Expected("bench_24v")),
+        "bench_48v" => Ok(PowerSource::Bench48V),
+        _ => Err(ProblemKind::Expected("bench_24v or bench_48v")),
     });
     let vbus_v = r.required(&mut f, "vbus_v", |n| {
         let (lower, upper) = range(Volts::new)(n)?;

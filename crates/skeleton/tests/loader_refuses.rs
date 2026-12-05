@@ -214,10 +214,13 @@ fn loader_refuses_each_broken_rule_and_accepts_unknowns_as_null() {
         ),
         (
             "a problem elsewhere doesn't hide a cross-joint one",
-            edit("source: bench_24v", "source: bench_48v")
+            edit("source: bench_24v", "source: bench_12v")
                 .replace("name: other_arm_joint", "name: arm_joint_one"),
             vec![
-                at("power.source", ProblemKind::Expected("bench_24v")),
+                at(
+                    "power.source",
+                    ProblemKind::Expected("bench_24v or bench_48v"),
+                ),
                 at(
                     "limbs.right_arm.arm_joint_one",
                     ProblemKind::DuplicateJoint("arm_joint_one".to_owned()),
@@ -238,10 +241,13 @@ fn loader_refuses_each_broken_rule_and_accepts_unknowns_as_null() {
         ),
         (
             "a bad power field doesn't hide the current budget",
-            edit("source: bench_24v", "source: bench_48v")
+            edit("source: bench_24v", "source: bench_12v")
                 .replace("current_cap_a: 12.0", "current_cap_a: 24.0"),
             vec![
-                at("power.source", ProblemKind::Expected("bench_24v")),
+                at(
+                    "power.source",
+                    ProblemKind::Expected("bench_24v or bench_48v"),
+                ),
                 at(
                     "power.current_budget_a",
                     ProblemKind::CurrentBudget {
