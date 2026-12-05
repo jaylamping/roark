@@ -10,7 +10,7 @@ publish.workspace = true
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 can.workspace = true
 mcap.workspace = true
-nix.workspace = true
+nix = { workspace = true, features = ["resource", "user"] }
 robstride.workspace = true
 rtrb.workspace = true
 runtime.workspace = true

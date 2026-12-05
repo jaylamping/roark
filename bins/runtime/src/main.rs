@@ -1,8 +1,9 @@
-//! The `runtime` binary: `runtime [--skeleton <file>] [--sessions <dir>] [--hz <n>] [--lock <file>]`. Takes its lock
-//! first and refuses to start if it is held, then runs until SIGINT or SIGTERM, or until the run ends on its own (a
-//! clock error or a bus thread that ended), then stops every limb, waits for the buses to confirm, and closes the
-//! session. Under systemd (`Type=notify`) it says when it is ready and when it stops, and feeds the watchdog only
-//! while the run makes progress (`Runtime::progress`).
+//! The `runtime` binary: `runtime [--skeleton <file>] [--sessions <dir>] [--hz <n>] [--lock <file>] [--no-realtime]`.
+//! Takes its lock first and refuses to start if it is held. It runs realtime (memory locked, the bus and control
+//! threads at `SCHED_FIFO`) or not at all; `--no-realtime` is for the sim suite and runs by hand off the robot. It runs
+//! until SIGINT or SIGTERM, or until the run ends on its own (a clock error or a bus thread that ended), then stops
+//! every limb, waits for the buses to confirm, and closes the session. Under systemd (`Type=notify`) it says when it is
+//! ready and when it stops, and feeds the watchdog only while the run makes progress (`Runtime::progress`).
 
 #[cfg(target_os = "linux")]
 mod notify;
@@ -33,7 +34,7 @@ mod linux {
     use nix::fcntl::{Flock, FlockArg};
     use nix::sys::signal::{SigSet, Signal, kill};
     use nix::unistd::getpid;
-    use runtime::{Runtime, RuntimeConfig, RuntimeExit};
+    use runtime::{BUS_PRIORITY, CONTROL_PRIORITY, Realtime, Runtime, RuntimeConfig, RuntimeExit};
 
     use crate::notify::{Notify, watchdog};
 
@@ -48,8 +49,8 @@ mod linux {
     /// so two never write to one bus. The kernel drops the lock when this process dies, by `kill -9` too.
     const LOCK_PATH: &str = "/run/robot/runtime.lock";
 
-    const USAGE: &str =
-        "usage: runtime [--skeleton <file>] [--sessions <dir>] [--hz <n>] [--lock <file>]";
+    const USAGE: &str = "usage: runtime [--skeleton <file>] [--sessions <dir>] [--hz <n>] [--lock <file>] \
+                         [--no-realtime]";
 
     /// Take the lock at `path` without waiting. It is never released before the process ends: leaked, so no drop can
     /// let it go early.
@@ -83,6 +84,8 @@ mod linux {
             git_revision: env!("ROARK_GIT_REVISION").to_owned(),
             // Nothing in the binary reads them until the `api` does.
             views: false,
+            // The robot's; a start that can't have it is refused.
+            realtime: Realtime::Fifo,
         };
         let mut lock = PathBuf::from(LOCK_PATH);
         let mut it = std::env::args().skip(1);
@@ -93,6 +96,7 @@ mod linux {
                 "--skeleton" => config.skeleton = PathBuf::from(value()?),
                 "--sessions" => config.sessions = PathBuf::from(value()?),
                 "--hz" => config.hz = value()?.parse().map_err(|e| format!("--hz: {e}"))?,
+                "--no-realtime" => config.realtime = Realtime::Off,
                 other => return Err(format!("unknown argument {other}; {USAGE}")),
             }
         }
@@ -110,6 +114,12 @@ mod linux {
             config.hz,
             info.session.display()
         ));
+        say(&match config.realtime {
+            Realtime::Fifo => format!(
+                "realtime: memory locked; bus threads SCHED_FIFO {BUS_PRIORITY}, control {CONTROL_PRIORITY}"
+            ),
+            Realtime::Off => "realtime off (--no-realtime): not for the robot".to_owned(),
+        });
         for (((p, socket), rcvbuf), interface) in info
             .plans
             .iter()

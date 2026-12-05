@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use can::{LimbState, Snapshot};
-use runtime::{Clear, Enable, EnableRefused, EnableReply, Reply, Runtime, RuntimeConfig};
+use runtime::{Clear, Enable, EnableRefused, EnableReply, Realtime, Reply, Runtime, RuntimeConfig};
 use safety::EnableFailure;
 use sim_drive::{Fault, Trigger, ensure_vcan, serve};
 use skeleton::LimbName;
@@ -52,6 +52,7 @@ fn a_drive_that_reboots_into_its_enable_stops_its_limb_on_vcan() {
             operator: "sim-suite".to_owned(),
             git_revision: "test".to_owned(),
             views: true,
+            realtime: Realtime::Off,
         })
         .unwrap();
         let plans = runtime.info().plans.clone();

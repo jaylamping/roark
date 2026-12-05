@@ -21,6 +21,8 @@ mod latch;
 #[cfg(target_os = "linux")]
 mod events;
 mod plan;
+#[cfg(target_os = "linux")]
+mod realtime;
 mod request;
 mod roster;
 #[cfg(target_os = "linux")]
@@ -35,6 +37,8 @@ pub use identity::{
     Answer, IdentityAsk, IdentityDone, IdentityRefused, IdentityReply, IdentityRequest, ScanTable,
 };
 pub use plan::{BusPlan, PlanError, offline, plan};
+#[cfg(target_os = "linux")]
+pub use realtime::{BUS_PRIORITY, CONTROL_PRIORITY, Realtime, RealtimeError};
 pub use request::{
     BusStop, Clear, ClearAt, ClearRefused, Reply, Scope, StopAt, route_clear, route_stop,
 };

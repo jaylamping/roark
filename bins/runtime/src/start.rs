@@ -25,6 +25,7 @@ use crate::events::Events;
 use crate::identity::{IdentityReply, IdentityRequest};
 use crate::latch::StopLatch;
 use crate::plan::{BusPlan, PlanError, offline, plan};
+use crate::realtime::{self, BUS_PRIORITY, CONTROL_PRIORITY, Realtime, RealtimeError};
 use crate::request::{Clear, Reply, Scope};
 use crate::roster::{JointSet, Roster, TooManyJoints, UnknownJoint};
 
@@ -58,6 +59,8 @@ pub struct RuntimeConfig {
     pub git_revision: String,
     /// Whether anyone reads [`Runtime::views`]; without a reader control doesn't make them.
     pub views: bool,
+    /// Memory locked and the bus and control threads at `SCHED_FIFO` ([`Realtime::Fifo`], the robot's), or neither.
+    pub realtime: Realtime,
 }
 
 /// Why the runtime didn't start. Nothing is left running when it doesn't.
@@ -92,6 +95,9 @@ pub enum StartError {
     /// A bus thread couldn't be started.
     #[error(transparent)]
     Bus(#[from] BusRunError),
+    /// [`Realtime::Fifo`] was asked for and refused.
+    #[error(transparent)]
+    Realtime(#[from] RealtimeError),
     /// The start failed, and ending the threads already started didn't end cleanly either. They have all ended.
     #[error("{error}; ending the threads already started: {unwind}")]
     Unwound {
@@ -231,26 +237,18 @@ impl Runtime {
             buses: Vec::new(),
             recorder: Some(Recorder::spawn(recording).map_err(StartError::Thread)?),
         };
+        // Before the realtime threads, so their stacks are locked as they are made; the recorder's was made above and
+        // is locked now.
+        if let Err(e) = realtime::lock_memory(config.realtime) {
+            return Err(threads.unwind(e.into()));
+        }
 
         let start = mono_now() + Duration::from_nanos(ORIGIN_PERIODS * timing.period_ns);
-        let mut ends = Vec::new();
-        let mut orders = Vec::new();
-        let mut slow = Vec::new();
-        let mut receive_buffer_bytes = Vec::new();
-        let mut interfaces = Vec::new();
-        for (p, recorder) in plans.iter().zip(recorders) {
-            match spawn_bus(p, timing, recorder, epoch, start, &threads.end) {
-                Ok(bus) => {
-                    threads.buses.push((p.name.clone(), bus.thread));
-                    ends.push(bus.ends);
-                    orders.push(bus.orders);
-                    slow.push(bus.slow);
-                    receive_buffer_bytes.push(bus.receive_buffer_bytes);
-                    interfaces.push(bus.interface);
-                }
-                Err(e) => return Err(threads.unwind(e.into())),
-            }
-        }
+        let buses =
+            match threads.spawn_buses(&plans, recorders, timing, epoch, start, config.realtime) {
+                Ok(b) => b,
+                Err(e) => return Err(threads.unwind(e)),
+            };
         // The origin is after the epoch (the recording was made first), so tick times on the epoch are the origin's plus
         // their offset.
         let origin_ns = epoch.ns(start);
@@ -269,13 +267,13 @@ impl Runtime {
         let (identity_replies_tx, identity_replies) = RingBuffer::new(IDENTITY);
         let (views_tx, views) = views(config.views);
         let links = ControlLinks {
-            buses: ends,
-            orders,
+            buses: buses.ends,
+            orders: buses.orders,
             stops: Arc::clone(&stops),
             clears: clears_rx,
             replies: replies_tx,
             roster: roster.clone(),
-            slow,
+            slow: buses.slow,
             enables: enables_rx,
             enable_replies: enable_replies_tx,
             identity: identity_rx,
@@ -288,7 +286,14 @@ impl Runtime {
             progress: Arc::clone(&progress),
         };
         match spawn_control(plans.clone(), schedule, origin_ns, timing, links) {
-            Ok(handle) => threads.control = Some(handle),
+            Ok(handle) => {
+                // Kept before the refusal is acted on, so the unwind ends it.
+                let raised = realtime::raise(config.realtime, &handle, CONTROL_PRIORITY);
+                threads.control = Some(handle);
+                if let Err(e) = raised {
+                    return Err(threads.unwind(e.into()));
+                }
+            }
             Err(e) => return Err(threads.unwind(StartError::Thread(e))),
         }
         Ok(Self {
@@ -305,8 +310,8 @@ impl Runtime {
             info: StartInfo {
                 plans,
                 sockets,
-                receive_buffer_bytes,
-                interfaces,
+                receive_buffer_bytes: buses.receive_buffer_bytes,
+                interfaces: buses.interfaces,
                 offline: offline(&skeleton),
                 roster,
                 skeleton: skeleton_ref,
@@ -382,7 +387,48 @@ impl Drop for Runtime {
     }
 }
 
+/// Every bus thread as started: control's ends of their rings, and what the startup log reports, in plan order.
+struct Buses {
+    ends: Vec<BusEnds>,
+    orders: Vec<BusOrders>,
+    slow: Vec<SlowEnds>,
+    receive_buffer_bytes: Vec<usize>,
+    interfaces: Vec<can::Interface>,
+}
+
 impl Threads {
+    /// Start a bus thread per plan, each at [`BUS_PRIORITY`] under [`Realtime::Fifo`], on the schedule's origin
+    /// `start`. Each thread is kept as soon as it is spawned, so on an error the unwind ends every one started.
+    fn spawn_buses(
+        &mut self,
+        plans: &[BusPlan],
+        recorders: Vec<telemetry::BusRecorder>,
+        timing: Timing,
+        epoch: telemetry::Epoch,
+        start: std::time::Instant,
+        realtime: Realtime,
+    ) -> Result<Buses, StartError> {
+        let mut buses = Buses {
+            ends: Vec::new(),
+            orders: Vec::new(),
+            slow: Vec::new(),
+            receive_buffer_bytes: Vec::new(),
+            interfaces: Vec::new(),
+        };
+        for (p, recorder) in plans.iter().zip(recorders) {
+            let bus = spawn_bus(p, timing, recorder, epoch, start, &self.end)?;
+            let raised = realtime::raise(realtime, &bus.thread, BUS_PRIORITY);
+            self.buses.push((p.name.clone(), bus.thread));
+            raised?;
+            buses.ends.push(bus.ends);
+            buses.orders.push(bus.orders);
+            buses.slow.push(bus.slow);
+            buses.receive_buffer_bytes.push(bus.receive_buffer_bytes);
+            buses.interfaces.push(bus.interface);
+        }
+        Ok(buses)
+    }
+
     fn running(&self) -> bool {
         self.control.is_some() || !self.buses.is_empty() || self.recorder.is_some()
     }
