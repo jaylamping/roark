@@ -61,7 +61,7 @@ were never right, and people copied them.
 - **One fact, one place.** Per-model data (MIT scales, the drive's own ranges) lives in the codec table from the manuals, not in
   the skeleton. Masses, centres of mass and friction live in `config/dynamics.yaml`. The skeleton never repeats them.
 - **No environment overrides.** No `skeleton.bench.yaml`, no env vars that patch values. A bench setup that needs different
-  values (the 24 V supply's VBUS window) is expressed as a field in the file (`power.source`), not a second file.
+  values (a bench supply's VBUS window) is expressed as a field in the file (`power.source`), not a second file.
 - The robot's name appears once, as `name:`.
 
 ## 5. Loader rules (for the `skeleton` crate)
