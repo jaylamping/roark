@@ -63,12 +63,15 @@ if R2:
     OUT['upper'] = WIP / 'upper_arm_organic_master_left_r2.SLDPRT'
     WIP.mkdir(parents=True, exist_ok=True)
 
-# (y, x+ half-width, x- half-width, z front, z back, superellipse n); concept A after the flex sweep
+# (y, x+ half-width, x- half-width, z front, z back, superellipse n); R01-D resurfaced shells:
+# - UPPER: taut straight-tapered cylinder (~Ø78/76 -> Ø72 mm) from HUB_JOINT down to Y 264 (no hourglass waist),
+#   then tucking cleanly in X into the drum clevis (141.5..198.5) and keeping front-elbow clearance for full 0-124 deg flex.
+# - FORE: clean straight-tapered cylinder from the Ø72 wrist collar (Y 98.3) into the flat elbow clevis cheeks at Y 165.
 HUB_JOINT = 302.0                      # today's hub disc (Y 302-319.86) stays: the skin starts under it
-UPPER = [(HUB_JOINT, 39.0, 39.0, 39.0, 39.0, 2.0), (294, 38.3, 38.3, 37.5, 39, 2.2), (284, 35, 35, 29, 38, 2.5),
-         (266, 29, 29, 17.5, 34, 2.4), (250, 26, 26, 13.5, 30, 2.3), (232, 26, 26, 13.5, 28, 2.2)]
-FORE = [(98.3, 36.0, 36.0, 36.0, 36.0, 2.0), (108, 35.5, 35.5, 35.0, 36.0, 2.0), (128, 38.5, 38.5, 33, 36.5, 2.2),
-        (148, 42.0, 43.0, 31.5, 38.5, 3.2), (165, 42.51, 43.49, 27, 39, 10.0)]
+UPPER = [(HUB_JOINT, 39.0, 39.0, 39.0, 39.0, 2.0), (294, 38.4, 38.4, 38.0, 38.5, 2.1), (282, 36.8, 36.8, 33.0, 37.5, 2.2),
+         (266, 32.0, 32.0, 22.0, 34.5, 2.3), (250, 26.0, 26.0, 14.5, 30.5, 2.2), (232, 25.8, 25.8, 14.0, 28.5, 2.2)]
+FORE = [(98.3, 36.0, 36.0, 36.0, 36.0, 2.0), (112, 36.8, 36.8, 34.8, 36.5, 2.0), (130, 38.5, 38.5, 32.8, 37.2, 2.1),
+        (148, 40.8, 41.4, 30.2, 38.0, 2.6), (165, 42.51, 43.49, 26.5, 38.5, 6.0)]
 # from Y 165 the sides sit on the cheek outer faces (X 127.0 / 213.0); the cheeks are plates whose side outline is the r 42
 # circle with tangent lines down to the belly's front and back at Y 165, so each side runs up into its cheek
 DRUM = dict(x0=141.5, x1=198.5, r=44.5, edge=7.0)
@@ -641,6 +644,18 @@ def fore_details(d):
         d2 = math.degrees(2.2 / STOP['r0'])                   # the slot ends get the full 2.2 mm for the R2 fillets on the lug's end edges
         arc_band(d, 'SLOT_END_LO', STOP['r0'] - 1.6, STOP['r1'] + 0.5, lo - d2, lo + 2.0, ix[1] - 2.1, ix[1] + 0.5, cut=True)
         arc_band(d, 'SLOT_END_HI', STOP['r0'] - 1.6, STOP['r1'] + 0.5, hi - 2.0, hi + d2, ix[1] - 2.1, ix[1] + 0.5, cut=True)
+        # 5-DOF audit clearance fix: 1.4 x 45 deg chamfer on the stop slot mouth outer rim (X = 139.6..141.0, r = 37.0 -> 38.4)
+        # so the upper_arm_organic_back_left stop lug root fillet clears by >= 0.50 mm across 0-124 deg (replaces 0.05-0.09 mm).
+        # Mid-plane revolve of 250 deg about phi = 0 (+Y) spans [-125 deg, +125 deg], covering the full slot [-68.3, +124.3]
+        # while staying clear of the lap-joint sector [131, 190].
+        r_out = STOP['r1'] + 0.5
+        ch = 1.4
+        pl_ch = plane(d, 'Z', CZ, 'SLOT_MOUTH_CHAMFER_P')
+        with Sk(d, pl_ch, 'SLOT_MOUTH_CHAMFER') as s_ch:
+            s_ch.poly([(ix[1] - ch, CY + r_out - 0.5, CZ), (ix[1] - ch, CY + r_out, CZ),
+                       (ix[1] + 0.5, CY + r_out + ch + 0.5, CZ), (ix[1] + 0.5, CY + r_out - 0.5, CZ)])
+            centerline(s_ch, (90, CY, CZ), (260, CY, CZ))
+        revolve(d, s_ch.feat, 'SLOT_MOUTH_CHAMFER', None, True, angle=250.0, mid=True, lo=0.5)
     else:
         # slot for the dowel: its path over 0-124 deg, with R4.1 ends where it stops (forearm frame: drum phi sits at phi - flex)
         lo, hi = PIN['phi'] - STOP['travel'], PIN['phi']
@@ -671,7 +686,7 @@ def yaw_interface(d):
 def upper():
     d = new_part(OUT['upper'])
     secs = [spline_section(d, section(*row), f'UA_SKIN_{i}') for i, row in enumerate(UPPER)]
-    loft(d, secs, 'UA_SKIN', start=1)                          # start normal to the hub section: meets the hub square
+    loft(d, secs, 'UA_SKIN', start=0)                          # straight-tapered loft: clean shell without top ripple
     e = DRUM['edge']
     x_revolve(d, 'DRUM', [(DRUM['x0'], 0), (DRUM['x1'], 0), (DRUM['x1'], DRUM['r']), (DRUM['x0'], DRUM['r'])])
     drum_rims = edges_where(d, lambda p: (abs(p[0] - DRUM['x0']) < 0.01 or abs(p[0] - DRUM['x1']) < 0.01)
@@ -679,7 +694,7 @@ def upper():
     fillet_edges(d, drum_rims, (e, 6, 5), 'DRUM_EDGES')
     # skin into the drum: the intersection curve lies on the drum's cylinder, between its end planes
     blend = edges_where(d, lambda p: abs(math.hypot(p[1] - CY, p[2] - CZ) - DRUM['r']) < 0.3 and DRUM['x0'] + 1 < p[0] < DRUM['x1'] - 1)
-    fillet_edges(d, blend, (12, 10, 8, 6, 4), 'SKIN_DRUM_BLEND')
+    fillet_edges(d, blend, (12, 10, 8, 6), 'SKIN_DRUM_BLEND')
     shell(d, [(HX, HUB_JOINT, CZ + 20)], SHELL_T, 'SHELL')
     upper_details(d)
     save(d, 'upper')
@@ -772,7 +787,8 @@ def fore():
             cp = e.GetCurveParams3
             if abs(cp.StartPoint[0] * 1000 - cp.EndPoint[0] * 1000) < 0.01 and cp.StartPoint[1] * 1000 > y_plate_bottom + 0.2:
                 rim.append(e)
-        fillet_edges(d, rim, (6, 5, 4, 3), f'CHEEK{i}_ROUND')
+        # R01-D: flatter, crisper beveled elbow clevis cheeks (2.5 mm crisp bevel/round instead of puffy R6)
+        fillet_edges(d, rim, (2.5, 2.0, 3.0), f'CHEEK{i}_ROUND')
     # combine the plates with the belly
     bs = list(d.GetBodies2(0, True))
     main = max(bs, key=lambda b_: b_.GetMassProperties(1190)[3])
@@ -796,7 +812,7 @@ def fore():
     # cavity: an inner loft 3 mm inside the skin, open at the bottom, closed 3 mm under the drum clearance (Y 158.9)
     ys = [r[0] for r in FORE]
     inner = []
-    for y in (FORE[0][0] - 1.0, 108.0, 128.0, 148.0, 160.0):
+    for y in (FORE[0][0] - 1.0, 112.0, 130.0, 148.0, 160.0):
         row = [float(np.interp(y, ys, [r[i] for r in FORE])) for i in range(1, 6)]
         inner.append(section(y, *[v - FORE_T for v in row[:4]], row[4]))
     sk = [spline_section(d, p, f'FA_CAV_{i}') for i, p in enumerate(inner)]

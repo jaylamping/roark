@@ -6,73 +6,73 @@
       "export": "exports/forearm/forearm_organic_cap_inboard_left.step",
       "source": "forearm/forearm_organic_cap_inboard_left.SLDPRT",
       "config": "Default",
-      "settings": "STEP AP214",
-      "sourceSha256": "b35ef03452ad3768f3d3da2a2d038943c09a866740cffa008cb52c562d55012a",
-      "exportSha256": "6bca5a054ed2c5771e24bc01b95e482597054b1077061153895841dae3fd7b90",
-      "recorded": "2026-11-10T23:16:33Z"
+      "settings": "STEP AP203",
+      "sourceSha256": "6c07a6c9b8000e306c381838b2aa46f8e5e6fec2166ae8aca9a11198b1d427f5",
+      "exportSha256": "c169bbb7f835c3789b6410e6f9821e34e1ad8889b30673020fd6da37c04dff25",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cap_inboard_left.STL",
       "source": "forearm/forearm_organic_cap_inboard_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary",
-      "sourceSha256": "b35ef03452ad3768f3d3da2a2d038943c09a866740cffa008cb52c562d55012a",
+      "sourceSha256": "6c07a6c9b8000e306c381838b2aa46f8e5e6fec2166ae8aca9a11198b1d427f5",
       "exportSha256": "fa4aa9683246b2f9f3c0bb9d36f4c237609155b255e9928566fbd5e1c2d05962",
-      "recorded": "2026-11-10T23:16:33Z"
+      "recorded": "2026-12-05T00:36:14Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cap_outboard_left.step",
       "source": "forearm/forearm_organic_cap_outboard_left.SLDPRT",
       "config": "Default",
-      "settings": "STEP AP214",
-      "sourceSha256": "d0ff6dcccc62a0d8a78144c9388807443d3b8fa4f16c94aa0605201dbe6a4a15",
-      "exportSha256": "341bbd581f77c83ffa5435862619786248f2a2842589223bf35282dbe0f2e118",
-      "recorded": "2026-11-10T23:16:33Z"
+      "settings": "STEP AP203",
+      "sourceSha256": "683e1c2bfc90a34cb5e7280186e078284e1342876ffb09c64d276aff31acd324",
+      "exportSha256": "4cafe879a1b9bacf98ad0382b0076d8bbf86aeb07034d517d8f90ca0ac988ded",
+      "recorded": "2026-12-05T00:36:14Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cap_outboard_left.STL",
       "source": "forearm/forearm_organic_cap_outboard_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary",
-      "sourceSha256": "d0ff6dcccc62a0d8a78144c9388807443d3b8fa4f16c94aa0605201dbe6a4a15",
+      "sourceSha256": "683e1c2bfc90a34cb5e7280186e078284e1342876ffb09c64d276aff31acd324",
       "exportSha256": "45786ac213d195d446750a22536cb2a02211acc2ec00cc7a3b595363b31d09ad",
-      "recorded": "2026-11-10T23:16:33Z"
+      "recorded": "2026-12-05T00:36:14Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cheek_inboard_left.step",
       "source": "forearm/forearm_organic_cheek_inboard_left.SLDPRT",
-      "config": "",
-      "settings": "STEP AP214",
-      "sourceSha256": "b7589a32642e97006708853b83dca932073f4ec667a58a4f47dda0c55bac30be",
-      "exportSha256": "b83c19e5a39256f8fafb4c531eed586335e808346ed31f34e712c60cbceb94ef",
-      "recorded": "2026-11-11T03:38:02Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "ee1d5101b341e6abb6a36f8c2f6d38d8db13e157ea6cf2b336c136e01e4ba9bf",
+      "exportSha256": "9da089074c7c44f9fbb8f98c1c8271e33eb80338d956df4916f2c223fedd3b66",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cheek_inboard_left.STL",
       "source": "forearm/forearm_organic_cheek_inboard_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary",
-      "sourceSha256": "1cc50ceaab27a9dcd1d25d5b658db108bc10021c3c63192f86ea576dc62e4d58",
-      "exportSha256": "d915fb4ab3f7a6da98c2b3077ef5fc567d2042daa80cf77cacdd91f15b98e895",
-      "recorded": "2026-11-10T23:16:33Z"
+      "sourceSha256": "ee1d5101b341e6abb6a36f8c2f6d38d8db13e157ea6cf2b336c136e01e4ba9bf",
+      "exportSha256": "16297f46eff0a40dbdbf8f8c9bef80ecf78c24a98d4a4d3b58ad238ff2e49e16",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cheek_outboard_left.step",
       "source": "forearm/forearm_organic_cheek_outboard_left.SLDPRT",
       "config": "Default",
-      "settings": "STEP AP214",
-      "sourceSha256": "f3bf4c140af1f635caf54cf4ad853ef0d014b1a88511df158701298fbaa68e55",
-      "exportSha256": "29cb72334b274e493fc6f84f0f35e263f05f3aab02e6f9cc5be9850af4f5ecb1",
-      "recorded": "2026-11-10T23:16:33Z"
+      "settings": "STEP AP203",
+      "sourceSha256": "64a429078078cab64a67303da10421c85ffd06f17656ca29825fe99af8d84a7a",
+      "exportSha256": "60afc4c14a19ef6dc2ea1570542382f245826a1dd4dd5287de6fdb0e6d7e2433",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cheek_outboard_left.STL",
       "source": "forearm/forearm_organic_cheek_outboard_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary",
-      "sourceSha256": "f3bf4c140af1f635caf54cf4ad853ef0d014b1a88511df158701298fbaa68e55",
-      "exportSha256": "22b97863b8fe1f4edf3371da95ac5406d5ac217fe4f8d9f4b70f0c825725da92",
-      "recorded": "2026-11-10T23:16:33Z"
+      "sourceSha256": "64a429078078cab64a67303da10421c85ffd06f17656ca29825fe99af8d84a7a",
+      "exportSha256": "b734341a1c13cacad89595e2d5c9d1071d2be1b15e89f3f5ab30a9f6ac520459",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_drive_plate_left.step",
@@ -149,20 +149,20 @@
     {
       "export": "exports/forearm/forearm_organic_shell_inboard_left.step",
       "source": "forearm/forearm_organic_shell_inboard_left.SLDPRT",
-      "config": "",
-      "settings": "STEP AP214",
-      "sourceSha256": "0467725f220d4bb971ca0778cc2aa29753d94487e6c63065b9116167ef1ecaa2",
-      "exportSha256": "f8e127c12b4c85c8ab51207045a67a394d7161e9c1f617b1d2d846fe280688fc",
-      "recorded": "2026-11-11T03:38:02Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "85d61d86e3e98d9a9ea18f1570c7c070b15e9bc1166923211fdeb69e266818c4",
+      "exportSha256": "ca7088d6907807b91886ad663ec87ad348393686ac32ee4c1bb4c7fb244ac042",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_shell_inboard_left.STL",
       "source": "forearm/forearm_organic_shell_inboard_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary",
-      "sourceSha256": "a2aef4831c1b87147eb96f8976adafa9b61e473fc7fbf85f4931591e4cb95f93",
-      "exportSha256": "5f3700c23aff62dca9081086341ed0b17194d35ac38449587325ddffa7626ba5",
-      "recorded": "2026-11-10T23:16:34Z"
+      "sourceSha256": "85d61d86e3e98d9a9ea18f1570c7c070b15e9bc1166923211fdeb69e266818c4",
+      "exportSha256": "f76371375df2bc4f496b80435c9e9a5871713cce4948e013a6f93bb15a7b22bd",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_shell_lower_back_left.step",
@@ -204,19 +204,19 @@
       "export": "exports/forearm/forearm_organic_shell_outboard_left.step",
       "source": "forearm/forearm_organic_shell_outboard_left.SLDPRT",
       "config": "Default",
-      "settings": "STEP AP214",
-      "sourceSha256": "6fcb8ad1282fa0684de943473f5435d059d18d9cf2ea1e1544f96cd433a75142",
-      "exportSha256": "fd1a2b4f9cd9aafabad9dfcd582266da814249d18c8e8bf4dc34af0bd5071e8a",
-      "recorded": "2026-11-10T23:16:35Z"
+      "settings": "STEP AP203",
+      "sourceSha256": "219685641a061b6ca4b7dd107d494e31a28ee4cfc87b6054040e6bac367e13c1",
+      "exportSha256": "e291b1e57f11cde3c7eeafec0d86835f6738bdc918f5593c777b6af474d9a9b8",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_shell_outboard_left.STL",
       "source": "forearm/forearm_organic_shell_outboard_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary",
-      "sourceSha256": "6fcb8ad1282fa0684de943473f5435d059d18d9cf2ea1e1544f96cd433a75142",
-      "exportSha256": "c4b3f822aa4f66a7bc43a7e42886b2a8bc52e6305595071f2c0e00fb5afd1e7d",
-      "recorded": "2026-11-10T23:16:35Z"
+      "sourceSha256": "219685641a061b6ca4b7dd107d494e31a28ee4cfc87b6054040e6bac367e13c1",
+      "exportSha256": "700bdb9fcd9a24a9024371c8e37db2bc68b8dee7008010a20935f168815e9424",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_stub_nut_left.step",
@@ -275,20 +275,20 @@
     {
       "export": "exports/upper-arm/upper_arm_organic_back_left.step",
       "source": "upper-arm/upper_arm_organic_back_left.SLDPRT",
-      "config": "",
-      "settings": "STEP AP203, mm",
-      "sourceSha256": "bc47b6c42ca4620bc1bfe797d1ef4195e0a27e0e1992cb537d79dc5f731dfe47",
-      "exportSha256": "0dc793dbf94905d7dd9fef456468708f9ba4461b58335f825c5bb7b0b40b3696",
-      "recorded": "2026-11-11T10:57:20Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "1b37d5c3511deae73a61d94bd8838de3b66c1987b7cf3705933576fbf45e240a",
+      "exportSha256": "1d2beaff122cf59442f93816fd2c4f9e35875e06f24fcd3cc918fc08b9c92ef5",
+      "recorded": "2026-12-05T00:36:12Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_back_left.STL",
       "source": "upper-arm/upper_arm_organic_back_left.SLDPRT",
-      "config": "",
-      "settings": "STL binary, SolidWorks Fine, arm frame (no translation), mm",
-      "sourceSha256": "bc47b6c42ca4620bc1bfe797d1ef4195e0a27e0e1992cb537d79dc5f731dfe47",
-      "exportSha256": "d4c34d1058ea9eacb69c9daa8b174d6a1d551b3a0c9d6153cea676f9b7d63b82",
-      "recorded": "2026-11-11T10:57:20Z"
+      "config": "Default",
+      "settings": "STL binary",
+      "sourceSha256": "1b37d5c3511deae73a61d94bd8838de3b66c1987b7cf3705933576fbf45e240a",
+      "exportSha256": "d8256e0686be0d6e82140e42e250b13c4faf0e15178ea48df2108d739655504a",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_back_r1c_left.step",
@@ -311,20 +311,20 @@
     {
       "export": "exports/upper-arm/upper_arm_organic_front_left.step",
       "source": "upper-arm/upper_arm_organic_front_left.SLDPRT",
-      "config": "",
-      "settings": "STEP AP203, mm",
-      "sourceSha256": "928a1fbc9ed8db1d14f57213859a7977b2dbdb4583c4a342d98127aaeb9f3b35",
-      "exportSha256": "72a6b71c2fc9f2ba5f442cfd753f78e1aa3594e63c3d36c163aea8339c78e639",
-      "recorded": "2026-11-11T10:57:20Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "8dcd3b2455fb2dcadac807836797155b949faab466f2079515eb1086a397ab57",
+      "exportSha256": "f6c412070855273cf4dcc572a8e23f431894a5e7d8a4f4ba5c4862e7b58a96d2",
+      "recorded": "2026-12-05T00:36:12Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_front_left.STL",
       "source": "upper-arm/upper_arm_organic_front_left.SLDPRT",
-      "config": "",
-      "settings": "STL binary, SolidWorks Fine, arm frame (no translation), mm",
-      "sourceSha256": "928a1fbc9ed8db1d14f57213859a7977b2dbdb4583c4a342d98127aaeb9f3b35",
-      "exportSha256": "9c232580a6fa9fa229c0d520c22a8c0c12fd8134b11b878651b2c32abb9207fc",
-      "recorded": "2026-11-11T10:57:20Z"
+      "config": "Default",
+      "settings": "STL binary",
+      "sourceSha256": "8dcd3b2455fb2dcadac807836797155b949faab466f2079515eb1086a397ab57",
+      "exportSha256": "68127c39647d1d4e51541dfacfb011041e4bfa13b47f5b944b6e26a2c8416be5",
+      "recorded": "2026-12-05T00:36:12Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_front_r1c_left.step",
@@ -347,20 +347,20 @@
     {
       "export": "exports/upper-arm/upper_arm_organic_rs02_ring_left.step",
       "source": "upper-arm/upper_arm_organic_rs02_ring_left.SLDPRT",
-      "config": "",
-      "settings": "STEP AP203, mm",
-      "sourceSha256": "393eb577eed22dc2ea5fbfae4ef436690e77627a27bcf85179cdcefbe710fc78",
-      "exportSha256": "0ca81fe963201adaaa67a777293e12855872134e89ecc054a67ab71f11c82c5c",
-      "recorded": "2026-11-11T10:57:20Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "e42f1e5cee7d3f84585f3b013049f49f22e2ad137341bc54775ad7dfaa91ced5",
+      "exportSha256": "c5fb04c52f5a9da920c65dda11939a270886d47bf8138e8c5ac29cb203b85823",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_rs02_ring_left.STL",
       "source": "upper-arm/upper_arm_organic_rs02_ring_left.SLDPRT",
-      "config": "",
-      "settings": "STL binary, SolidWorks Fine, arm frame (no translation), mm",
-      "sourceSha256": "393eb577eed22dc2ea5fbfae4ef436690e77627a27bcf85179cdcefbe710fc78",
+      "config": "Default",
+      "settings": "STL binary",
+      "sourceSha256": "e42f1e5cee7d3f84585f3b013049f49f22e2ad137341bc54775ad7dfaa91ced5",
       "exportSha256": "2400f150b8c3ed085c6b419a2280f020539d868ec7612e2c816e9538208d16bd",
-      "recorded": "2026-11-11T10:57:20Z"
+      "recorded": "2026-12-05T00:36:13Z"
     }
   ]
 }
