@@ -26,6 +26,9 @@ nothing.
 ## 2. Rules
 
 1. **Work in `_wip/`.** New ideas, variants and experiments start there and are never committed.
+   Print files that are not released (test rigs, coupons, the 3MF and G-code of a staged or superseded revision) go in
+   `cad/_wip/prints/<region>/`. They are never committed, are copied between machines by hand, and move to
+   `cad/prints/<region>/` only through the gate ([part-lifecycle.md](part-lifecycle.md)).
 2. **Promote when chosen.** A part moves into its region folder when it is picked: it passes its gate, or an assembly or a
    print starts using it. Move and rename native files **inside SolidWorks** (Pack and Go or SOLIDWORKS Explorer), never with
    a plain file move. Rebuild and save the top assembly, stage everything, then run
@@ -73,6 +76,7 @@ cad/
   scripts/                    CAD automation scripts and macros
   # scratch (gitignored): nothing a kept assembly references
   _wip/<topic>/  _sim/<region>/  _archive/
+  _wip/prints/<region>/       print files not released yet (rule 1)
 ```
 
 ## 4. Names
@@ -203,6 +207,9 @@ holly-pc's SolidWorks is a fresh install. Its defaults differ from Joey-PC's in 
 | Simulation solver, mesher, Jacobian points | defaults | defaults | `p3_fea.py` logs them. The smoke test re-solved two Joey-PC cases within 2 %, with nearly the same node counts. |
 
 `cad/scripts/arm/organic_master.py` does all of this at startup; copy that block into other export scripts.
+The shoulder's `swk.export()` sets toggle 71 for each export and puts the old value back. **Why:** joey-vm's SolidWorks had it
+off (2026-11-15): a fork rear STL came out 60.931 mm off in Z, and the mesh comparison against the candidate then ran
+past its 6 GB cap before it could say so. Compare the bounds of two meshes before any surface comparison.
 
 Bambu Studio **2.09.01.70**, the version the upper-arm slices used, is installed at `C:\Program Files\Bambu Studio`. Its GUI had
 not been run, so `%APPDATA%\BambuStudio\system\BBL` didn't exist. Fall back to the presets the install ships in

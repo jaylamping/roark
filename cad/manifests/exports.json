@@ -3,6 +3,321 @@
   "description": "Where each STEP/STL in cad/exports/ came from. Written by tools/cad/record_export.py; checked by tools/cad/check_cad_layout.py (a changed source makes its export stale). Paths are relative to cad/.",
   "exports": [
     {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d519.STEP",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "545e8baaf19c4dbda33c55c5e01aed4dbf1347c99ea71635fce2c9bd93682ec0",
+      "recorded": "2026-11-15T19:36:25Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d519.STL",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "a3249c42a06c958fc78d1c9bcf37bf300cfcb7426d581871bca2691452b68f02",
+      "recorded": "2026-11-15T19:36:29Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d520.STEP",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "25b003455827a74693a343ab9bffef898f9c35b50ddc8902d14e407647b20b2c",
+      "recorded": "2026-11-15T19:36:29Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d520.STL",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "8256a6c344f7a99e749db3965eab197a6dda84fcb06baef52bdde1a8ac58515c",
+      "recorded": "2026-11-15T19:36:30Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d521.STEP",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "fa5b15a1f176a56b45e90f6325a7f5b653117b2e0bdccf6d257c2a6a86e59612",
+      "recorded": "2026-11-15T19:36:30Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_brg_seat_coupon_d521.STL",
+      "source": "scripts/shoulder/brg_coupon.py",
+      "config": "",
+      "settings": "6808 seat test ring, as printed (cadquery; STL tolerance 0.005 mm): housing bore with teardrop and lip, 3.5 mm wall, square foot",
+      "sourceSha256": "9e28bf18b4c1eb0f65e341da817c1a79bc0bddcd90257e60f2a29e4100505828",
+      "exportSha256": "2184352908977df8206e05a3028002cdabf35855ac8a7ebfe19034d4c899e0b8",
+      "recorded": "2026-11-15T19:36:31Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_lid.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "059a4075e13990fb888d5e6bc732f50df1340e921e00449611c8bc0bba96944e",
+      "recorded": "2026-11-14T04:49:31Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_lid.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "cce58ae0ec7aa1cd451692fae7bf4dcba6e21c54c3e75e6cfa5c1cafc6acd06a",
+      "recorded": "2026-11-14T04:49:32Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_lid_r75.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "a8af6ba75ac67a3242e9f5a33e7ae0526faa716e6ff859ada5429c3c2ede58c5",
+      "recorded": "2026-11-14T04:49:32Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_lid_r75.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "8b6445060405648b01def9c42051ffa9692fc636d8e75755467ffb6ce454112d",
+      "recorded": "2026-11-14T04:49:33Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_tray.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "676085f7d00f6aa1fc2498eae8ba279ee329f13106659e1605bb86639b2fb9fb",
+      "recorded": "2026-11-14T04:49:33Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_tray.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "c87b26ea11293eaf069600130a98bd74a0ba73fefd81fe4f5caa736854c2ed5d",
+      "recorded": "2026-11-14T04:49:34Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_tray_r75.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "eaa99e668ba97f136a4acb56a356a1599cd504e9e880c18b257b2ba923c2ff99",
+      "recorded": "2026-11-14T04:49:34Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_pitch_tray_r75.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "bbd637da8702637387b7a9434a10c954ce021d05215b01c027df3fcffe86cee1",
+      "recorded": "2026-11-14T04:49:35Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_axis_base.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "cc833d3eea581d43af527d3a6ba4cc8e68a901582c847383ddf63778389a08e7",
+      "recorded": "2026-11-14T04:49:35Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_axis_base.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "d4bc0d6e416d634515e803ff659f18d529f8d2783e331f802af52c8cea087bd0",
+      "recorded": "2026-11-14T04:49:36Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_axis_top.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "60c414386c6973a477e9e16945e09b9d673a94fa890ac521f3b77a908cc5a78a",
+      "recorded": "2026-11-14T04:49:36Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_axis_top.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "4c58bda7951f82149a2cb6d2692b8dedbf5bb4572ce1b67595d9379f9f1cfb7a",
+      "recorded": "2026-11-14T04:49:37Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_deck_lid.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "e80e883c920e74ef7f77b466ebc38bf235d9d8eff579df1c3b0cea06e5dc21d4",
+      "recorded": "2026-11-14T04:49:37Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_deck_lid.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "efef513f245ef70cfee25d5df505fac64ab1babe1d5de0dba27b3117ef4c9c50",
+      "recorded": "2026-11-14T04:49:38Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_deck_tray.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "c51a7f9c43ccc6ceb9c93b9ac162864cd62fcb7f140a79cf99d824bfae903f41",
+      "recorded": "2026-11-14T04:49:38Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_roll_deck_tray.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "bc36cfd71eba0fb87cd69f9c99213b25a9148da6a848d0aae62e2122749aa01f",
+      "recorded": "2026-11-14T04:49:38Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_boss.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "3cb327830f37d6a84d8d2cbd638afba4000f19599a227ff59e8ba4bed70d4cbc",
+      "recorded": "2026-11-14T04:49:39Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_boss.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "81e46b9c20e6ec8e9b0221a9eddc4a0c77cc259441faca284d362e41454b57ee",
+      "recorded": "2026-11-14T04:49:39Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_boss_7.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "7bd733e151c983861b4c22040b613a7f5d6b144d267efefdc16e48cb75533a3e",
+      "recorded": "2026-11-14T04:49:39Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_boss_7.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "f7d0130103f9e7f17dbe79e0f8ad27c4aa76b13ad2cabde18dfdd847304984c1",
+      "recorded": "2026-11-14T04:49:40Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_cap.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "040d74aa2cf808097d961c782a5b86cd1d3e8f0208bf7b85ec8b81c93534d1ea",
+      "recorded": "2026-11-14T04:49:40Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_cap.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "4497d841f6438072a0a2e8fa84802910f7c43d1d514b383083c0fc046385a63c",
+      "recorded": "2026-11-14T04:49:41Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_fork.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "5d5205b30379162c1d6037441c36b89ec3b40f466cce88c9866d0c7baa916cce",
+      "recorded": "2026-11-14T04:49:41Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_fork.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "3c9c2a76888f39d65be07e8581267aecf1a5faec1fcb772842e9752d8cffe85b",
+      "recorded": "2026-11-14T04:49:42Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_fork_7.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "0ff21902df4a8c6d5a52a9aa801f93f00286c904afbc6fca1e898f3ce28dab69",
+      "recorded": "2026-11-14T04:49:42Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_fork_7.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "5997673e362f7741853709d23360fe66a7ac6b6f8c6a46f64d7e54d8a920f8d7",
+      "recorded": "2026-11-14T04:49:43Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_hub.STEP",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "bd2ec7652767123089de642aca489b6ec1002154b7ecb6c2c03b99da5d487001",
+      "recorded": "2026-11-14T04:49:43Z"
+    },
+    {
+      "export": "exports/fixtures/fixtures_cable_rig_yaw2_hub.STL",
+      "source": "scripts/shoulder/cable_rigs.py",
+      "config": "",
+      "settings": "cable crossing test rig, as printed (cadquery; STL tolerance 0.01 mm)",
+      "sourceSha256": "0060292ae265958bdfc3cd1b9f497f3edfc3ad42962b05326cec04e1024ddff1",
+      "exportSha256": "1baf95fd5952b261968a3fc4567936ceaa5ba2fb6af31a80f0ccc704e5020260",
+      "recorded": "2026-11-14T04:49:44Z"
+    },
+    {
+      "export": "exports/forearm/forearm_organic_cap_inboard_left.STL",
+      "source": "forearm/forearm_organic_cap_inboard_left.SLDPRT",
+      "config": "Default",
+      "settings": "STL binary",
+      "sourceSha256": "6c07a6c9b8000e306c381838b2aa46f8e5e6fec2166ae8aca9a11198b1d427f5",
+      "exportSha256": "fa4aa9683246b2f9f3c0bb9d36f4c237609155b255e9928566fbd5e1c2d05962",
+      "recorded": "2026-12-05T00:36:14Z"
+    },
+    {
       "export": "exports/forearm/forearm_organic_cap_inboard_left.step",
       "source": "forearm/forearm_organic_cap_inboard_left.SLDPRT",
       "config": "Default",
@@ -12,12 +327,12 @@
       "recorded": "2026-12-05T00:36:13Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_cap_inboard_left.STL",
-      "source": "forearm/forearm_organic_cap_inboard_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_cap_outboard_left.STL",
+      "source": "forearm/forearm_organic_cap_outboard_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary",
-      "sourceSha256": "6c07a6c9b8000e306c381838b2aa46f8e5e6fec2166ae8aca9a11198b1d427f5",
-      "exportSha256": "fa4aa9683246b2f9f3c0bb9d36f4c237609155b255e9928566fbd5e1c2d05962",
+      "sourceSha256": "683e1c2bfc90a34cb5e7280186e078284e1342876ffb09c64d276aff31acd324",
+      "exportSha256": "45786ac213d195d446750a22536cb2a02211acc2ec00cc7a3b595363b31d09ad",
       "recorded": "2026-12-05T00:36:14Z"
     },
     {
@@ -30,24 +345,6 @@
       "recorded": "2026-12-05T00:36:14Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_cap_outboard_left.STL",
-      "source": "forearm/forearm_organic_cap_outboard_left.SLDPRT",
-      "config": "Default",
-      "settings": "STL binary",
-      "sourceSha256": "683e1c2bfc90a34cb5e7280186e078284e1342876ffb09c64d276aff31acd324",
-      "exportSha256": "45786ac213d195d446750a22536cb2a02211acc2ec00cc7a3b595363b31d09ad",
-      "recorded": "2026-12-05T00:36:14Z"
-    },
-    {
-      "export": "exports/forearm/forearm_organic_cheek_inboard_left.step",
-      "source": "forearm/forearm_organic_cheek_inboard_left.SLDPRT",
-      "config": "Default",
-      "settings": "STEP AP203",
-      "sourceSha256": "ee1d5101b341e6abb6a36f8c2f6d38d8db13e157ea6cf2b336c136e01e4ba9bf",
-      "exportSha256": "9da089074c7c44f9fbb8f98c1c8271e33eb80338d956df4916f2c223fedd3b66",
-      "recorded": "2026-12-05T00:36:13Z"
-    },
-    {
       "export": "exports/forearm/forearm_organic_cheek_inboard_left.STL",
       "source": "forearm/forearm_organic_cheek_inboard_left.SLDPRT",
       "config": "Default",
@@ -57,12 +354,12 @@
       "recorded": "2026-12-05T00:36:13Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_cheek_outboard_left.step",
-      "source": "forearm/forearm_organic_cheek_outboard_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_cheek_inboard_left.step",
+      "source": "forearm/forearm_organic_cheek_inboard_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP203",
-      "sourceSha256": "64a429078078cab64a67303da10421c85ffd06f17656ca29825fe99af8d84a7a",
-      "exportSha256": "60afc4c14a19ef6dc2ea1570542382f245826a1dd4dd5287de6fdb0e6d7e2433",
+      "sourceSha256": "ee1d5101b341e6abb6a36f8c2f6d38d8db13e157ea6cf2b336c136e01e4ba9bf",
+      "exportSha256": "9da089074c7c44f9fbb8f98c1c8271e33eb80338d956df4916f2c223fedd3b66",
       "recorded": "2026-12-05T00:36:13Z"
     },
     {
@@ -75,13 +372,13 @@
       "recorded": "2026-12-05T00:36:13Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_drive_plate_left.step",
-      "source": "forearm/forearm_organic_drive_plate_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_cheek_outboard_left.step",
+      "source": "forearm/forearm_organic_cheek_outboard_left.SLDPRT",
       "config": "Default",
-      "settings": "STEP AP214",
-      "sourceSha256": "707dfa05e504c9acf2638fae89cecf105bca47f56c7f86f2ff736e1a5e64038d",
-      "exportSha256": "4802a6d267e4a39681c2a6049bdbc88212caf5bdf5857378504504d74cf5fa45",
-      "recorded": "2026-11-10T23:16:34Z"
+      "settings": "STEP AP203",
+      "sourceSha256": "64a429078078cab64a67303da10421c85ffd06f17656ca29825fe99af8d84a7a",
+      "exportSha256": "60afc4c14a19ef6dc2ea1570542382f245826a1dd4dd5287de6fdb0e6d7e2433",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_drive_plate_left.STL",
@@ -93,12 +390,12 @@
       "recorded": "2026-11-10T23:16:33Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_drive_shaft_left.step",
-      "source": "forearm/forearm_organic_drive_shaft_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_drive_plate_left.step",
+      "source": "forearm/forearm_organic_drive_plate_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP214",
-      "sourceSha256": "d92c0c6d8046adb9664abee14213ada062b3bc885aaf6fe651735f76502dcb95",
-      "exportSha256": "457ffcb7185cd714b70d8b02adfe07dc5d65d8030158574e6560a603c5330c9b",
+      "sourceSha256": "707dfa05e504c9acf2638fae89cecf105bca47f56c7f86f2ff736e1a5e64038d",
+      "exportSha256": "4802a6d267e4a39681c2a6049bdbc88212caf5bdf5857378504504d74cf5fa45",
       "recorded": "2026-11-10T23:16:34Z"
     },
     {
@@ -111,12 +408,12 @@
       "recorded": "2026-11-10T23:16:34Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_hub_left.step",
-      "source": "forearm/forearm_organic_hub_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_drive_shaft_left.step",
+      "source": "forearm/forearm_organic_drive_shaft_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP214",
-      "sourceSha256": "d0e4520eef26bdcd1da35c593ffbc2b7fed868feb06aa1cb86ddcc5c4091756e",
-      "exportSha256": "e7768df53c14d6a14d6dd489e0db36b0796a42fa3ae14b0bfa3bbf82eb293ff7",
+      "sourceSha256": "d92c0c6d8046adb9664abee14213ada062b3bc885aaf6fe651735f76502dcb95",
+      "exportSha256": "457ffcb7185cd714b70d8b02adfe07dc5d65d8030158574e6560a603c5330c9b",
       "recorded": "2026-11-10T23:16:34Z"
     },
     {
@@ -129,13 +426,13 @@
       "recorded": "2026-11-10T23:16:34Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_output_pin.step",
-      "source": "forearm/forearm_organic_output_pin.SLDPRT",
+      "export": "exports/forearm/forearm_organic_hub_left.step",
+      "source": "forearm/forearm_organic_hub_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP214",
-      "sourceSha256": "a6d8e9f5449613bd8c891ce619fc209499d37fef5ddaf7cc1582c107e02ca818",
-      "exportSha256": "9b452339fb5e7354ad27c6d972564d31b4424f8101dd989c2fd8b05eb685b352",
-      "recorded": "2026-11-10T20:37:17Z"
+      "sourceSha256": "d0e4520eef26bdcd1da35c593ffbc2b7fed868feb06aa1cb86ddcc5c4091756e",
+      "exportSha256": "e7768df53c14d6a14d6dd489e0db36b0796a42fa3ae14b0bfa3bbf82eb293ff7",
+      "recorded": "2026-11-10T23:16:34Z"
     },
     {
       "export": "exports/forearm/forearm_organic_output_pin.STL",
@@ -147,13 +444,13 @@
       "recorded": "2026-11-10T20:37:17Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_shell_inboard_left.step",
-      "source": "forearm/forearm_organic_shell_inboard_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_output_pin.step",
+      "source": "forearm/forearm_organic_output_pin.SLDPRT",
       "config": "Default",
-      "settings": "STEP AP203",
-      "sourceSha256": "85d61d86e3e98d9a9ea18f1570c7c070b15e9bc1166923211fdeb69e266818c4",
-      "exportSha256": "ca7088d6907807b91886ad663ec87ad348393686ac32ee4c1bb4c7fb244ac042",
-      "recorded": "2026-12-05T00:36:13Z"
+      "settings": "STEP AP214",
+      "sourceSha256": "a6d8e9f5449613bd8c891ce619fc209499d37fef5ddaf7cc1582c107e02ca818",
+      "exportSha256": "9b452339fb5e7354ad27c6d972564d31b4424f8101dd989c2fd8b05eb685b352",
+      "recorded": "2026-11-10T20:37:17Z"
     },
     {
       "export": "exports/forearm/forearm_organic_shell_inboard_left.STL",
@@ -165,13 +462,13 @@
       "recorded": "2026-12-05T00:36:13Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_shell_lower_back_left.step",
-      "source": "forearm/forearm_organic_shell_lower_back_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_shell_inboard_left.step",
+      "source": "forearm/forearm_organic_shell_inboard_left.SLDPRT",
       "config": "Default",
-      "settings": "STEP AP214",
-      "sourceSha256": "011a46d5e8dbb03d41c0618865076c6cce6ba52b87ca18bd74b1e343704e98f1",
-      "exportSha256": "960879935b5a8a2432cc3711a8bb438fe3ad6143bd5344ab0a9ff16eace13710",
-      "recorded": "2026-11-10T23:16:35Z"
+      "settings": "STEP AP203",
+      "sourceSha256": "85d61d86e3e98d9a9ea18f1570c7c070b15e9bc1166923211fdeb69e266818c4",
+      "exportSha256": "ca7088d6907807b91886ad663ec87ad348393686ac32ee4c1bb4c7fb244ac042",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_shell_lower_back_left.STL",
@@ -183,12 +480,12 @@
       "recorded": "2026-11-10T23:16:35Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_shell_lower_front_left.step",
-      "source": "forearm/forearm_organic_shell_lower_front_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_shell_lower_back_left.step",
+      "source": "forearm/forearm_organic_shell_lower_back_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP214",
-      "sourceSha256": "f12dce03a3f47d21d90d23320cb8061e4f05cc8a222fa5daa54bda29efe8b719",
-      "exportSha256": "e4002c70c22b0165f93bdea9da3dc2761aded3ac6e43629099dd20b4b35ca106",
+      "sourceSha256": "011a46d5e8dbb03d41c0618865076c6cce6ba52b87ca18bd74b1e343704e98f1",
+      "exportSha256": "960879935b5a8a2432cc3711a8bb438fe3ad6143bd5344ab0a9ff16eace13710",
       "recorded": "2026-11-10T23:16:35Z"
     },
     {
@@ -201,13 +498,13 @@
       "recorded": "2026-11-10T23:16:35Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_shell_outboard_left.step",
-      "source": "forearm/forearm_organic_shell_outboard_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_shell_lower_front_left.step",
+      "source": "forearm/forearm_organic_shell_lower_front_left.SLDPRT",
       "config": "Default",
-      "settings": "STEP AP203",
-      "sourceSha256": "219685641a061b6ca4b7dd107d494e31a28ee4cfc87b6054040e6bac367e13c1",
-      "exportSha256": "e291b1e57f11cde3c7eeafec0d86835f6738bdc918f5593c777b6af474d9a9b8",
-      "recorded": "2026-12-05T00:36:13Z"
+      "settings": "STEP AP214",
+      "sourceSha256": "f12dce03a3f47d21d90d23320cb8061e4f05cc8a222fa5daa54bda29efe8b719",
+      "exportSha256": "e4002c70c22b0165f93bdea9da3dc2761aded3ac6e43629099dd20b4b35ca106",
+      "recorded": "2026-11-10T23:16:35Z"
     },
     {
       "export": "exports/forearm/forearm_organic_shell_outboard_left.STL",
@@ -219,13 +516,13 @@
       "recorded": "2026-12-05T00:36:13Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_stub_nut_left.step",
-      "source": "forearm/forearm_organic_stub_nut_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_shell_outboard_left.step",
+      "source": "forearm/forearm_organic_shell_outboard_left.SLDPRT",
       "config": "Default",
-      "settings": "STEP AP214",
-      "sourceSha256": "d1458f6a27e5c6ae87e2b6ba3af1d68faddeee734bb5a6d3c430ac574153be1e",
-      "exportSha256": "7f9ac824a4d2f512aded6596efa872d53ca56a5c0a2e0c37e85d107b0e135695",
-      "recorded": "2026-11-10T23:16:36Z"
+      "settings": "STEP AP203",
+      "sourceSha256": "219685641a061b6ca4b7dd107d494e31a28ee4cfc87b6054040e6bac367e13c1",
+      "exportSha256": "e291b1e57f11cde3c7eeafec0d86835f6738bdc918f5593c777b6af474d9a9b8",
+      "recorded": "2026-12-05T00:36:13Z"
     },
     {
       "export": "exports/forearm/forearm_organic_stub_nut_left.STL",
@@ -237,12 +534,12 @@
       "recorded": "2026-11-10T23:16:36Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_stub_ring_left.step",
-      "source": "forearm/forearm_organic_stub_ring_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_stub_nut_left.step",
+      "source": "forearm/forearm_organic_stub_nut_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP214",
-      "sourceSha256": "e88d3e63c9d209753e6009626b0df04090096a8ba1b40d54221bdd668a2e83d4",
-      "exportSha256": "4bdaa9d50537730d5103643c4fc6b7fdcfcf6043eae7ab1748bc8f500afac673",
+      "sourceSha256": "d1458f6a27e5c6ae87e2b6ba3af1d68faddeee734bb5a6d3c430ac574153be1e",
+      "exportSha256": "7f9ac824a4d2f512aded6596efa872d53ca56a5c0a2e0c37e85d107b0e135695",
       "recorded": "2026-11-10T23:16:36Z"
     },
     {
@@ -255,13 +552,13 @@
       "recorded": "2026-11-10T23:16:36Z"
     },
     {
-      "export": "exports/forearm/forearm_organic_wrist_plate_left.step",
-      "source": "forearm/forearm_organic_wrist_plate_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_stub_ring_left.step",
+      "source": "forearm/forearm_organic_stub_ring_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP214",
-      "sourceSha256": "afc8757b2f643a76d7fdd8ff0d55920373ee77b6d13660c2d2a402b540e02b12",
-      "exportSha256": "0a5616e78e765539116d241ace1545a154dd168e0598fe8b4847f344d346410e",
-      "recorded": "2026-11-10T23:16:37Z"
+      "sourceSha256": "e88d3e63c9d209753e6009626b0df04090096a8ba1b40d54221bdd668a2e83d4",
+      "exportSha256": "4bdaa9d50537730d5103643c4fc6b7fdcfcf6043eae7ab1748bc8f500afac673",
+      "recorded": "2026-11-10T23:16:36Z"
     },
     {
       "export": "exports/forearm/forearm_organic_wrist_plate_left.STL",
@@ -273,13 +570,139 @@
       "recorded": "2026-11-10T23:16:36Z"
     },
     {
-      "export": "exports/upper-arm/upper_arm_organic_back_left.step",
-      "source": "upper-arm/upper_arm_organic_back_left.SLDPRT",
+      "export": "exports/forearm/forearm_organic_wrist_plate_left.step",
+      "source": "forearm/forearm_organic_wrist_plate_left.SLDPRT",
       "config": "Default",
-      "settings": "STEP AP203",
-      "sourceSha256": "1b37d5c3511deae73a61d94bd8838de3b66c1987b7cf3705933576fbf45e240a",
-      "exportSha256": "1d2beaff122cf59442f93816fd2c4f9e35875e06f24fcd3cc918fc08b9c92ef5",
-      "recorded": "2026-12-05T00:36:12Z"
+      "settings": "STEP AP214",
+      "sourceSha256": "afc8757b2f643a76d7fdd8ff0d55920373ee77b6d13660c2d2a402b540e02b12",
+      "exportSha256": "0a5616e78e765539116d241ace1545a154dd168e0598fe8b4847f344d346410e",
+      "recorded": "2026-11-10T23:16:37Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_fork_front_left.STEP",
+      "source": "shoulder/left/shoulder_fork_front_left.SLDPRT",
+      "config": "",
+      "settings": "adopted 2026-11-15 (RS02 washer seats, round key tunnel, skirt +3.00; 6808 housing dia 52.0): build_parts.py fork_front with RS02_SEAT_FIX=1 RS02_SEAT_R_CHEEK=2.5 KEY_ROUND=1 SKIRT_DROP=3.0 BRG_SEAT_R=26.0",
+      "sourceSha256": "ffa7b36168152ce92ae71d018f935924cb4bad8e0299a9429c18de911481985b",
+      "exportSha256": "689fda5735eaea767c412cd1e283299bb0de329f5be1fd11d93e16534e94de47",
+      "recorded": "2026-11-15T18:19:04Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_fork_front_left.STL",
+      "source": "shoulder/left/shoulder_fork_front_left.SLDPRT",
+      "config": "",
+      "settings": "adopted 2026-11-15 (RS02 washer seats, round key tunnel, skirt +3.00; 6808 housing dia 52.0): build_parts.py fork_front with RS02_SEAT_FIX=1 RS02_SEAT_R_CHEEK=2.5 KEY_ROUND=1 SKIRT_DROP=3.0 BRG_SEAT_R=26.0",
+      "sourceSha256": "ffa7b36168152ce92ae71d018f935924cb4bad8e0299a9429c18de911481985b",
+      "exportSha256": "93d18d5b0c9c440ad84efca06a79fd9a46c3bd2893ecff68a085fd44b3b3d29f",
+      "recorded": "2026-11-15T18:19:06Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_fork_rear_left.STEP",
+      "source": "shoulder/left/shoulder_fork_rear_left.SLDPRT",
+      "config": "",
+      "settings": "adopted 2026-11-17 (channel opening 18 mm with sloped wall end; tie bar at the underside; 6808 housing dia 52.1 from the seat test rings): build_parts.py fork_rear with FR_JOIN_H=18.0 FR_TIE_BAR=1 BRG_SEAT_R=26.05",
+      "sourceSha256": "bca234be620b944f74e108ec9f800690c1cfb33a29930b582a433443579142de",
+      "exportSha256": "7e955b16692191bbac17aa0440969ca517bc9d910c0cbe5abb8b5974ef894427",
+      "recorded": "2026-11-17T23:46:33Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_fork_rear_left.STL",
+      "source": "shoulder/left/shoulder_fork_rear_left.SLDPRT",
+      "config": "",
+      "settings": "adopted 2026-11-17 (channel opening 18 mm with sloped wall end; tie bar at the underside; 6808 housing dia 52.1 from the seat test rings): build_parts.py fork_rear with FR_JOIN_H=18.0 FR_TIE_BAR=1 BRG_SEAT_R=26.05",
+      "sourceSha256": "bca234be620b944f74e108ec9f800690c1cfb33a29930b582a433443579142de",
+      "exportSha256": "8074dcc6adaed95c64e7f9a9ccfcdeecbaa432d1d7cd41626fb79458f2074ea7",
+      "recorded": "2026-11-17T23:46:35Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_hub_left.STEP",
+      "source": "shoulder/left/shoulder_hub_left.SLDPRT",
+      "config": "",
+      "settings": "rev E1: centre 3 mm taller, top slits filled, pocket solid, plate and boss tubes thicker, head seats at Y 298.86 for M4 x 30 with one washer (5.2 mm into the RS02), dog-leg cable slot 4.5 x 11; hub_candidate2.py on the rev D3c7 part",
+      "sourceSha256": "0cad6efc3461c1a9a9a73bd4979a65c0bb8a46460e4dfc62de13ce2b9daaf9d8",
+      "exportSha256": "60e910be39068ed8e1e23c8d315df2b04053becd52f689ad5c42e3258d0cfab8",
+      "recorded": "2026-11-15T13:28:57Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_hub_left.STL",
+      "source": "shoulder/left/shoulder_hub_left.SLDPRT",
+      "config": "",
+      "settings": "rev E1: centre 3 mm taller, top slits filled, pocket solid, plate and boss tubes thicker, head seats at Y 298.86 for M4 x 30 with one washer (5.2 mm into the RS02), dog-leg cable slot 4.5 x 11; hub_candidate2.py on the rev D3c7 part",
+      "sourceSha256": "0cad6efc3461c1a9a9a73bd4979a65c0bb8a46460e4dfc62de13ce2b9daaf9d8",
+      "exportSha256": "638facef4a15a6ed8f9315f58ed556b567e72503f3a60d0bdfcbd1103de0080b",
+      "recorded": "2026-11-15T13:28:59Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_pitch_flange_ring_left.STEP",
+      "source": "shoulder/left/shoulder_pitch_flange_ring_left.SLDPRT",
+      "config": "",
+      "settings": "adopted 2026-11-14 (yoke, rim B, LEG2, cover ring): build_parts.py ring",
+      "sourceSha256": "cd8ae28b84ecec50f805d49668bb0ef170e3f11aab421edfbac5cab9529a4b0b",
+      "exportSha256": "d8f7026a251800dc9930f2fcc0b1baa026c2291e4176e2a64fee074845fd28ef",
+      "recorded": "2026-11-14T11:13:11Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_pitch_flange_ring_left.STL",
+      "source": "shoulder/left/shoulder_pitch_flange_ring_left.SLDPRT",
+      "config": "",
+      "settings": "adopted 2026-11-14 (yoke, rim B, LEG2, cover ring): build_parts.py ring",
+      "sourceSha256": "cd8ae28b84ecec50f805d49668bb0ef170e3f11aab421edfbac5cab9529a4b0b",
+      "exportSha256": "4558a5edb0d92d0d42a429e385bf21605ebc182efb3e17174668e4d7b21def28",
+      "recorded": "2026-11-14T11:13:12Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_cap_left.STEP",
+      "source": "shoulder/left/shoulder_roll_cap_left.SLDPRT",
+      "config": "",
+      "settings": "rear cap screw fix (3 x M2.5 thread-forming at r 50.6, 12 mm locating collars on the drum in sockets in the cap), adopted 2026-11-14: build_parts.py drum cap",
+      "sourceSha256": "0eb6a2659e16e82cfd9059beb0ad7e3fa631a89fc03b1b4952ada0dad4950bf7",
+      "exportSha256": "75dd93b90fbf725d70a65f234cf0f0835f3ed90fdf0d6ab5a215fba3a5e9f97d",
+      "recorded": "2026-11-14T02:55:22Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_cap_left.STL",
+      "source": "shoulder/left/shoulder_roll_cap_left.SLDPRT",
+      "config": "",
+      "settings": "rear cap screw fix (3 x M2.5 thread-forming at r 50.6, 12 mm locating collars on the drum in sockets in the cap), adopted 2026-11-14: build_parts.py drum cap",
+      "sourceSha256": "0eb6a2659e16e82cfd9059beb0ad7e3fa631a89fc03b1b4952ada0dad4950bf7",
+      "exportSha256": "fa20a6bb30d2f3037361013c120c11db53b5e3313a121a2f5957bf8a6b3674a4",
+      "recorded": "2026-11-14T02:55:24Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_cover_ring_left.STEP",
+      "source": "shoulder/left/shoulder_roll_cover_ring_left.SLDPRT",
+      "config": "",
+      "settings": "adopted 2026-11-14 (yoke, rim B, LEG2, cover ring): build_parts.py cover_ring",
+      "sourceSha256": "4aec690731393298340ea2a57b42d37a6d757bc6079322925ba6507c8c3f7785",
+      "exportSha256": "5ea7f7a819c2bbe48146df8fcf9c54c8810381a8385b230876a809a60c843540",
+      "recorded": "2026-11-14T11:13:13Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_cover_ring_left.STL",
+      "source": "shoulder/left/shoulder_roll_cover_ring_left.SLDPRT",
+      "config": "",
+      "settings": "adopted 2026-11-14 (yoke, rim B, LEG2, cover ring): build_parts.py cover_ring",
+      "sourceSha256": "4aec690731393298340ea2a57b42d37a6d757bc6079322925ba6507c8c3f7785",
+      "exportSha256": "80f3084b3f47dbf2bd0e7e4deffc2a5f517d83fd2d7d68045bc18c3ce6636691",
+      "recorded": "2026-11-14T11:13:14Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_drum_left.STEP",
+      "source": "shoulder/left/shoulder_roll_drum_left.SLDPRT",
+      "config": "",
+      "settings": "drum rev B (collar r 30 round the driver bore, housing boss relief 31.6 wide, window corner rounds, oval windows open at 45, 270, 315), 2026-12-03: build_parts.py drum",
+      "sourceSha256": "ea705a3ca4e6a432304de5398116e577a27894100cd7800ab081fe56a8dc56eb",
+      "exportSha256": "bf21f53a92e25a682e72409089a433352f76130ff8bc2973f8af77ac41a19002",
+      "recorded": "2026-12-04T03:25:09Z"
+    },
+    {
+      "export": "exports/shoulder/shoulder_roll_drum_left.STL",
+      "source": "shoulder/left/shoulder_roll_drum_left.SLDPRT",
+      "config": "",
+      "settings": "drum rev B (collar r 30 round the driver bore, housing boss relief 31.6 wide, window corner rounds, oval windows open at 45, 270, 315), 2026-12-03: build_parts.py drum",
+      "sourceSha256": "ea705a3ca4e6a432304de5398116e577a27894100cd7800ab081fe56a8dc56eb",
+      "exportSha256": "d95f60c66b543479dd1f58ce62fc60c7bcd070fe72b0ad7f0757ad54f3cf5fdf",
+      "recorded": "2026-12-04T03:25:09Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_back_left.STL",
@@ -291,13 +714,13 @@
       "recorded": "2026-12-05T00:36:13Z"
     },
     {
-      "export": "exports/upper-arm/upper_arm_organic_back_r1c_left.step",
-      "source": "upper-arm/upper_arm_organic_back_r1c_left.SLDPRT",
-      "config": "",
-      "settings": "STEP AP203, mm",
-      "sourceSha256": "1f3bd28b76153d7f8128afb792cada7dd6909516521ab09167d8b5ea57eb5bf0",
-      "exportSha256": "0e8b951a92157f342a0b4afc32605603c8251eac5426667a4c63bba6cd03ce83",
-      "recorded": "2026-11-11T23:41:51Z"
+      "export": "exports/upper-arm/upper_arm_organic_back_left.step",
+      "source": "upper-arm/upper_arm_organic_back_left.SLDPRT",
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "1b37d5c3511deae73a61d94bd8838de3b66c1987b7cf3705933576fbf45e240a",
+      "exportSha256": "1d2beaff122cf59442f93816fd2c4f9e35875e06f24fcd3cc918fc08b9c92ef5",
+      "recorded": "2026-12-05T00:36:12Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_back_r1c_left.STL",
@@ -309,13 +732,13 @@
       "recorded": "2026-11-11T23:41:51Z"
     },
     {
-      "export": "exports/upper-arm/upper_arm_organic_front_left.step",
-      "source": "upper-arm/upper_arm_organic_front_left.SLDPRT",
-      "config": "Default",
-      "settings": "STEP AP203",
-      "sourceSha256": "8dcd3b2455fb2dcadac807836797155b949faab466f2079515eb1086a397ab57",
-      "exportSha256": "f6c412070855273cf4dcc572a8e23f431894a5e7d8a4f4ba5c4862e7b58a96d2",
-      "recorded": "2026-12-05T00:36:12Z"
+      "export": "exports/upper-arm/upper_arm_organic_back_r1c_left.step",
+      "source": "upper-arm/upper_arm_organic_back_r1c_left.SLDPRT",
+      "config": "",
+      "settings": "STEP AP203, mm",
+      "sourceSha256": "1f3bd28b76153d7f8128afb792cada7dd6909516521ab09167d8b5ea57eb5bf0",
+      "exportSha256": "0e8b951a92157f342a0b4afc32605603c8251eac5426667a4c63bba6cd03ce83",
+      "recorded": "2026-11-11T23:41:51Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_front_left.STL",
@@ -327,13 +750,13 @@
       "recorded": "2026-12-05T00:36:12Z"
     },
     {
-      "export": "exports/upper-arm/upper_arm_organic_front_r1c_left.step",
-      "source": "upper-arm/upper_arm_organic_front_r1c_left.SLDPRT",
-      "config": "",
-      "settings": "STEP AP203, mm",
-      "sourceSha256": "3c9c41a4cabff967c1eeea789ce67ad6d60e9050676f6db09f396590ac63414a",
-      "exportSha256": "adae978ae78cb18f1da8e4f506053f86589acfccd1fbe8cf75afaa490b22ff6f",
-      "recorded": "2026-11-11T23:41:51Z"
+      "export": "exports/upper-arm/upper_arm_organic_front_left.step",
+      "source": "upper-arm/upper_arm_organic_front_left.SLDPRT",
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "8dcd3b2455fb2dcadac807836797155b949faab466f2079515eb1086a397ab57",
+      "exportSha256": "f6c412070855273cf4dcc572a8e23f431894a5e7d8a4f4ba5c4862e7b58a96d2",
+      "recorded": "2026-12-05T00:36:12Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_front_r1c_left.STL",
@@ -345,13 +768,13 @@
       "recorded": "2026-11-11T23:41:51Z"
     },
     {
-      "export": "exports/upper-arm/upper_arm_organic_rs02_ring_left.step",
-      "source": "upper-arm/upper_arm_organic_rs02_ring_left.SLDPRT",
-      "config": "Default",
-      "settings": "STEP AP203",
-      "sourceSha256": "e42f1e5cee7d3f84585f3b013049f49f22e2ad137341bc54775ad7dfaa91ced5",
-      "exportSha256": "c5fb04c52f5a9da920c65dda11939a270886d47bf8138e8c5ac29cb203b85823",
-      "recorded": "2026-12-05T00:36:13Z"
+      "export": "exports/upper-arm/upper_arm_organic_front_r1c_left.step",
+      "source": "upper-arm/upper_arm_organic_front_r1c_left.SLDPRT",
+      "config": "",
+      "settings": "STEP AP203, mm",
+      "sourceSha256": "3c9c41a4cabff967c1eeea789ce67ad6d60e9050676f6db09f396590ac63414a",
+      "exportSha256": "adae978ae78cb18f1da8e4f506053f86589acfccd1fbe8cf75afaa490b22ff6f",
+      "recorded": "2026-11-11T23:41:51Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_rs02_ring_left.STL",
@@ -360,6 +783,15 @@
       "settings": "STL binary",
       "sourceSha256": "e42f1e5cee7d3f84585f3b013049f49f22e2ad137341bc54775ad7dfaa91ced5",
       "exportSha256": "2400f150b8c3ed085c6b419a2280f020539d868ec7612e2c816e9538208d16bd",
+      "recorded": "2026-12-05T00:36:13Z"
+    },
+    {
+      "export": "exports/upper-arm/upper_arm_organic_rs02_ring_left.step",
+      "source": "upper-arm/upper_arm_organic_rs02_ring_left.SLDPRT",
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "e42f1e5cee7d3f84585f3b013049f49f22e2ad137341bc54775ad7dfaa91ced5",
+      "exportSha256": "c5fb04c52f5a9da920c65dda11939a270886d47bf8138e8c5ac29cb203b85823",
       "recorded": "2026-12-05T00:36:13Z"
     }
   ]
