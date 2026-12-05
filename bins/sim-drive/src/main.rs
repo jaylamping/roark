@@ -16,7 +16,7 @@ mod linux {
     use std::path::PathBuf;
     use std::sync::atomic::AtomicBool;
 
-    use robstride::{Drive, Uid};
+    use robstride::{Drive, Uid, Volts};
     use sim_drive::{SimDrive, serve};
 
     struct Args {
@@ -111,7 +111,15 @@ mod linux {
                     .uid
                     .unwrap_or(Uid([b's', b'i', b'm', index, id, 0, 0, 0]));
                 let drive_seed = seed ^ (bus_index << 8 | u64::from(id));
-                SimDrive::new(Drive::new(joint.id, joint.actuator), uid, drive_seed)
+                let mut drive =
+                    SimDrive::new(Drive::new(joint.id, joint.actuator), uid, drive_seed);
+                // Report the midpoint of the skeleton's VBUS window, so preflight sees the named supply.
+                let window = skeleton.power.vbus_v;
+                if let Some(mid) = Volts::new(f64::midpoint(window.lower.get(), window.upper.get()))
+                {
+                    drive.set_vbus(mid);
+                }
+                drive
             })
             .collect()
     }

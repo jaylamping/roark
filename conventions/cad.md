@@ -182,16 +182,14 @@ its own yet: promote a design before it would hurt to lose it. Joey-PC keeps the
 
 ## 9. CAD workstation
 
-All SolidWorks, Simulation and KiCad work runs on **holly-pc**, a PC kept for it, from 2026-11-11. Joey-PC is Joey's own
-PC: it keeps the older copies as a backup and is the fallback CAD machine. There SolidWorks runs hidden only, never
-visible, because Joey may be using it.
+CAD and FEA work runs through [`cad-daddy`](https://github.com/jaylamping/cad-daddy) (pinned in
+[tools/cad/cad_daddy_pin.json](../tools/cad/cad_daddy_pin.json)), either on a local Parallels Windows VM (primary on
+macOS; active SolidWorks scratch stays on fast local `C:\Temp\cad-daddy\jobs\` inside the VM while scripts and promoted
+artifacts sync through the shared checkout) or natively on a Windows workstation (`holly-pc` / `Joey-PC` fallback).
+See [cad-workstation.md](cad-workstation.md) for the active VM lease, detached job, and permission rules.
 
-- The shared checkout is `C:\joe\code\roark`. `subst J: C:\joe` maps it to `J:\code\roark`, the same path it had on
-  Joey-PC, so scripts and SolidWorks references keep working. If `J:` is missing after a restart, run that line first.
-- Files are worked on from holly-pc's own disk, never over the network share from Joey-PC. **Why:** a dropped
-  connection mid-save can corrupt a SolidWorks file, and FEA output would load Joey-PC's disk and network.
-- Nobody uses holly-pc while sessions run, so SolidWorks may run visibly there; hidden stays the default
-  ([RULES.md](../tools/solidworks/RULES.md)).
+- On native Windows workstations (`holly-pc` / `Joey-PC`), files are worked on from local disk, never over a LAN share.
+- SolidWorks runs hidden by default ([cad-daddy `solidworks/RULES.md`](https://github.com/jaylamping/cad-daddy/blob/46c3609b681cae571dc7b72388e1d95c9931f3de/solidworks/RULES.md)).
 
 ### SolidWorks and Bambu Studio settings on holly-pc
 
@@ -207,6 +205,9 @@ holly-pc's SolidWorks is a fresh install. Its defaults differ from Joey-PC's in 
 | Simulation solver, mesher, Jacobian points | defaults | defaults | `p3_fea.py` logs them. The smoke test re-solved two Joey-PC cases within 2 %, with nearly the same node counts. |
 
 `cad/scripts/arm/organic_master.py` does all of this at startup; copy that block into other export scripts.
+The shoulder's `swk.export()` sets toggle 71 for each export and puts the old value back. **Why:** joey-vm's SolidWorks had it
+off (2026-11-15): a fork rear STL came out 60.931 mm off in Z, and the mesh comparison against the candidate then ran
+past its 6 GB cap before it could say so. Compare the bounds of two meshes before any surface comparison.
 
 Bambu Studio **2.09.01.70**, the version the upper-arm slices used, is installed at `C:\Program Files\Bambu Studio`. Its GUI had
 not been run, so `%APPDATA%\BambuStudio\system\BBL` didn't exist. Fall back to the presets the install ships in
@@ -215,5 +216,29 @@ not been run, so `%APPDATA%\BambuStudio\system\BBL` didn't exist. Fall back to t
 ## 10. Requirements, gate and print log
 
 Each printed part also has a requirements spec in its region folder, a pre-print gate report and a print log in
-`prints/<region>/`: [part-lifecycle.md](part-lifecycle.md). Sharing the CAD workstation between threads (worktrees, claims,
-the FEA queue): [cad-workstation.md](cad-workstation.md).
+`prints/<region>/`: [part-lifecycle.md](part-lifecycle.md). Sharing the CAD workstation between threads (worktrees,
+VM leases, detached `cad job` execution, and permissions): [cad-workstation.md](cad-workstation.md).
+
+## 11. Modelling for robust features
+
+Lessons from scripting the arm parts through the SolidWorks API. Each one cost a rebuild or a wrong FEA result.
+
+1. **Round shapes before they meet.** Build a plate or boss that needs rounded edges as its own body, round it while it is
+   free, then combine it with the main body. Fillets on the intersection edges of merged bodies fail far more often.
+2. **Outline with real lines and arcs.** Sketch profiles from lines and three-point arcs, not from point-by-point polylines:
+   a polyline outline gives hundreds of edges, and fillets across them fail.
+3. **End posts on the surface they meet.** A post that runs into a sloped skin ends offset from that skin face (an
+   up-to-surface end with an offset), not blind or up-to-next. A flat end either leaves a gap at one edge or breaks out of the
+   skin at the other.
+4. **Leave 1 mm or cut clean through.** Keep every cut, recess and notch at least 1 mm from another surface, including a round
+   or the inside of a skin, or take it right through. Near misses leave 0.05-0.3 mm walls and slivers that print badly and
+   break FEA meshes.
+5. **Relieve mouths for root fillets.** Where a lug or key with root fillets enters a slot or notch, widen the slot's mouth
+   over the fillet depth plus the axial tolerance, so the fit and the contact stay off the fillet.
+6. **Check a feature's direction, not just its volume.** A symmetric extrusion adds about the same volume either way; confirm
+   which side its faces landed on.
+7. **Check every part after every change.** Re-run the mesh, thin-wall, support and overlap checks on the split parts, not just
+   on the master, after each geometry change. Fixes create new slivers somewhere else.
+8. **Put FEA loads where the contact is.** Apply a contact load to a pad face over the area that really bears, pick it by a
+   point on that face, and let a load connector tie only what the real part ties. List every region left out of a result and
+   why, next to the result.

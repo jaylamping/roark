@@ -89,13 +89,40 @@ sudo apt update && sudo apt full-upgrade -y
 sudo reboot
 ```
 
+Install Raspberry Pi's `PREEMPT_RT` kernel beside the stock one: the robot boots it ([PLAN, Open with Joey
+9](../PLAN.md#open-with-joey); the numbers behind it are in
+[bench-results/realtime/2026-11-13-kernel-compare](bench-results/realtime/2026-11-13-kernel-compare/README.md))
+**(→ image)**:
+
+```bash
+sudo apt install -y linux-image-rpi-v8-rt    # puts kernel8_rt.img and initramfs8_rt on /boot/firmware
+```
+
 Then stop anything from changing by itself (deploy.md section 6) **(→ image)**:
 
 ```bash
 sudo apt purge -y unattended-upgrades    # if it is installed
-sudo apt-mark hold raspi-firmware rpi-eeprom linux-image-rpi-2712 linux-image-rpi-v8   # every linux-image-rpi-* installed
+sudo apt-mark hold raspi-firmware rpi-eeprom linux-image-rpi-2712 linux-image-rpi-v8 linux-image-rpi-v8-rt   # every linux-image-rpi-* installed
 sudo systemctl mask rpi-eeprom-update
 ```
+
+Boot the RT kernel: add this block to the end of `/boot/firmware/config.txt`, after the CAN overlays (section 11)
+**(→ image)**. Check first that `kernel8_rt.img` and `initramfs8_rt` are on `/boot/firmware` and that `config.txt` has
+`auto_initramfs=1`, which loads `initramfs8_rt` for `kernel8_rt.img` by its name: a `kernel=` line naming a missing file
+leaves a Pi that won't boot until `config.txt` is fixed from another computer.
+
+```ini
+[all]
+# --- robot kernel (docs/pi-setup.md section 3): PREEMPT_RT; delete this block to boot the stock kernel ---
+kernel=kernel8_rt.img
+```
+
+After the reboot, `uname -r` ends in `-rpi-v8-rt` and `uname -v` says `PREEMPT_RT`. It is the generic arm64 build with
+4K pages, where the stock Pi 5 kernel (`kernel_2712.img`) uses 16K; its `mcp251xfd` driver is a module, so check both
+channels' lines in `dmesg` too (section 11). To revert to the stock kernel, delete that block — or restore
+`/boot/firmware/config.txt.before-robot-kernel` — and reboot; if the Pi won't boot, edit `config.txt` on the boot
+partition from another computer. To try a kernel without committing to it, use a one-shot trial boot (`tryboot.txt` and
+`sudo reboot '0 tryboot'`), as the kernel comparison did: a plain reboot goes back to `config.txt`.
 
 Write down the kernel version (`uname -r`) and OS release (`cat /etc/os-release`) in the setup log (step 13).
 
@@ -357,4 +384,5 @@ next wipe come out the same, and it's the starting list for moving these steps i
 - `tailscale status` shows the Pi tagged `tag:robot`.
 - `ip -details link show type can` shows the HAT's two channels, and `ip link add dev vcan9 type vcan && ip link del vcan9`
   works.
-- `apt-mark showhold` lists the kernel and firmware packages.
+- `apt-mark showhold` lists the kernel and firmware packages, `linux-image-rpi-v8-rt` among them.
+- `uname -r` ends in `-rpi-v8-rt` and `uname -v` says `PREEMPT_RT` (section 3).

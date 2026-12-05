@@ -131,7 +131,9 @@ impl Model {
     pub fn ranges(self) -> ModelRanges {
         // (limit_torque N·m, limit_cur A, limit_spd rad/s)
         let (torque, current, speed) = match self {
-            // RS00 manual 260713: §4.1.13 limit_torque 0-14, limit_cur 0-16, limit_spd 0-33; §4.1.2 MIT T ±14, V ±33.
+            // RS00 manual 260713 (cross-checked against official RobStride/Product_Information 2026 RS00 manual:
+            // 48 V, 5 N·m rated / 4.7 Apk, 14 N·m peak / 15.5 Apk, 315 rpm / 33 rad/s, 10:1, Ø57 x 52.1 mm):
+            // §4.1.13 limit_torque 0-14, limit_cur 0-16, limit_spd 0-33; §4.1.2 MIT T ±14, V ±33.
             Self::Rs00 => (14.0, 16.0, 33.0),
             // RS02 manual 260713: §4.1.13 limit_torque 0-14, limit_cur 0-16, limit_spd 0-33. These match RS00's table and
             // undercut RS02's own §4.1.2 (T ±17, V ±44) and §1.3 (23 Apk), so the table may be a copy. Until a bench

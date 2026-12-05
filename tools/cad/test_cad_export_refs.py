@@ -328,3 +328,108 @@ def test_a_git_failure_is_not_read_as_nothing_ignored(tmp_path: Path) -> None:
         check_sw_refs.git_ignored(
             [tmp_path / "cad/a.SLDPRT"], root=tmp_path
         )  # not a git repo
+
+
+def test_concurrent_record_export_preserves_every_entry(tmp_path: Path) -> None:
+    """Guards: bug - unserialized read-modify-replace in record_export.py dropped concurrent updates to exports.json (Milestone 3 review, 2026-12-04)."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    cad = tmp_path / "cad"
+    manifest = cad / "manifests" / "exports.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{"exports": []}\n', encoding="utf-8")
+
+    pairs = []
+    for idx in range(6):
+        src = cad / "arm" / f"part_{idx}.SLDPRT"
+        exp = cad / "exports" / "arm" / f"part_{idx}.step"
+        src.parent.mkdir(parents=True, exist_ok=True)
+        exp.parent.mkdir(parents=True, exist_ok=True)
+        src.write_bytes(f"src-{idx}".encode())
+        exp.write_bytes(f"exp-{idx}".encode())
+        pairs.append((f"exports/arm/part_{idx}.step", f"arm/part_{idx}.SLDPRT"))
+
+    # Deterministic contention: holding _manifest_mutex must block a second writer until release or timeout.
+    entered = threading.Event()
+    release = threading.Event()
+
+    def hold_lock() -> None:
+        with record_export._manifest_mutex(manifest, timeout_s=2.0):
+            entered.set()
+            release.wait(timeout=2.0)
+
+    holder = threading.Thread(target=hold_lock)
+    holder.start()
+    try:
+        assert entered.wait(timeout=2.0)
+        with pytest.raises(SystemExit, match="timed out waiting for export manifest lock"):
+            record_export.record(
+                pairs[0][0], pairs[0][1], "Default", "STEP AP214", cad_root=cad, manifest=manifest, timeout_s=0.08
+            )
+    finally:
+        release.set()
+        holder.join(timeout=2.0)
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(
+            pool.map(
+                lambda pair: record_export.record(
+                    pair[0], pair[1], "Default", "STEP AP214", cad_root=cad, manifest=manifest
+                ),
+                pairs,
+            )
+        )
+
+    recorded = json.loads(manifest.read_text(encoding="utf-8"))["exports"]
+    assert sorted(e["export"] for e in recorded) == sorted(p[0] for p in pairs)
+    # Lock file lives outside cad/, so cad/manifests/ contains only exports.json
+    assert [p.name for p in manifest.parent.iterdir()] == ["exports.json"]
+
+
+def test_cad_daddy_pin_loads_enforces_sha_and_rejects_bad_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Guards: protocol - roark verifies tools/cad/cad_daddy_pin.json SHA on import and rejects invalid CAD_DADDY_ROOT."""
+    import cad_daddy
+
+    pin = cad_daddy.load_pin()
+    assert pin["repo"].endswith("/cad-daddy")
+    assert len(pin["commit"]) == 40
+    assert cad_daddy.find_cad_daddy_root(env={}, repo_root=tmp_path / "roark") is None
+
+    # Explicit invalid CAD_DADDY_ROOT must fail loudly
+    with pytest.raises(SystemExit, match="does not contain solidworks/sw_instance.py"):
+        cad_daddy.find_cad_daddy_root(env={"CAD_DADDY_ROOT": str(tmp_path / "missing")}, repo_root=tmp_path / "roark")
+
+    # Fake checkout with wrong HEAD SHA must be rejected unless CAD_DADDY_ALLOW_UNPINNED=1
+    fake_cd = tmp_path / "fake-cad-daddy"
+    (fake_cd / "solidworks").mkdir(parents=True)
+    (fake_cd / "solidworks" / "__init__.py").write_text("", encoding="utf-8")
+    (fake_cd / "solidworks" / "sw_instance.py").write_text("SENTINEL = 'ok'\n", encoding="utf-8")
+    (fake_cd / ".git").mkdir()
+    (fake_cd / ".git" / "HEAD").write_text("0" * 40 + "\n", encoding="utf-8")
+
+    with pytest.raises(SystemExit, match=pin["commit"][:12]):
+        cad_daddy.import_sw_instance(env={"CAD_DADDY_ROOT": str(fake_cd)}, repo_root=tmp_path / "roark")
+
+    # Even if checkout HEAD matches pin, a pre-cached module from another location or missing __file__ must be rejected
+    (fake_cd / ".git" / "HEAD").write_text(pin["commit"] + "\n", encoding="utf-8")
+    wrong_mod = type("Mod", (), {"__file__": str(tmp_path / "other" / "solidworks" / "sw_instance.py")})()
+    monkeypatch.setattr(cad_daddy.importlib, "import_module", lambda _name: wrong_mod)
+    with pytest.raises(SystemExit, match="already loaded from"):
+        cad_daddy.import_sw_instance(env={"CAD_DADDY_ROOT": str(fake_cd)}, repo_root=tmp_path / "roark")
+
+    nofile_mod = type("Mod", (), {"__file__": None})()
+    monkeypatch.setattr(cad_daddy.importlib, "import_module", lambda _name: nofile_mod)
+    with pytest.raises(SystemExit, match="has no __file__"):
+        cad_daddy.import_sw_instance(env={}, repo_root=tmp_path / "roark")
+
+    # Missing installed adapter names the pinned commit
+    monkeypatch.setattr(
+        cad_daddy.importlib,
+        "import_module",
+        lambda name: (_ for _ in ()).throw(ModuleNotFoundError(name, name="solidworks")),
+    )
+    with pytest.raises(SystemExit, match=pin["commit"][:12]):
+        cad_daddy.import_sw_instance(env={}, repo_root=tmp_path / "roark")

@@ -8,14 +8,17 @@ limb currently on the bench (tenet 0).
 3. [conventions/](conventions/): read the page for the area you touch before writing code.
    [architecture.md](conventions/architecture.md) is the map of processes, crates and seams;
    [rust.md](conventions/rust.md) is how the Rust is written; [testing.md](conventions/testing.md) is what earns a test.
-4. The reference repo, [jaylamping/marengo](https://github.com/jaylamping/marengo), is **read-only from here**. It holds the
-   hardware (designs, electrical, [STATUS.md](https://github.com/jaylamping/marengo/blob/main/hardware/STATUS.md), RobStride
-   manuals) and the legacy software; the power board has moved here, to [hardware/power-board/](hardware/power-board/README.md).
+4. The reference repo, [jaylamping/marengo](https://github.com/jaylamping/marengo), is **read-only from here**. It holds legacy
+   hardware notes, [STATUS.md](https://github.com/jaylamping/marengo/blob/main/hardware/STATUS.md), RobStride manuals, and the
+   legacy software. Active hardware designs now live in this repo:
+   - Power board: [hardware/power-board/](hardware/power-board/README.md).
+   - Stage 1 torso redesign & outer shell (supersedes marengo's rev A 2020-extrusion frame and sternum-split shell):
+     [hardware/torso/README.md](hardware/torso/README.md), [hardware/shell/README.md](hardware/shell/README.md), and single-source
+     dimensions in [cad/scripts/torso/dims.py](cad/scripts/torso/dims.py).
    Mine the legacy code for facts and bench lessons
    ([RECONCILIATION.md](https://github.com/jaylamping/marengo/blob/main/review/sw-foundation-20261108/RECONCILIATION.md)),
    never as patterns. Nothing in this repo depends on or copies its structure.
-   CAD files and the process that versions them are the exception that moves here: they live in [cad/](cad/), brought over from marengo only when work needs
-   them ([conventions/cad.md](conventions/cad.md)).
+   CAD files and the process that versions them live in [cad/](cad/) ([conventions/cad.md](conventions/cad.md)).
 5. **Linux work** (`vcan`, SocketCAN, the sim suite, anything macOS can't run) goes to the dev box: run
    `scripts/devbox.sh doctor`, then `scripts/devbox.sh run <command>`. How it works and how to fix it: [docs/dev-box.md](docs/dev-box.md).
 

@@ -8,7 +8,7 @@ to a file under cad/ that git will hold (not a scratch folder, not outside cad/)
 Run it after staging a promoted part or assembly (git add), before committing: every
 reference must be committed or staged. Reads references with
 ISldWorks.GetDocumentDependencies2 (no document is opened) in this session's own hidden
-SolidWorks instance (tools/solidworks/sw_instance.py, see tools/solidworks/RULES.md).
+SolidWorks instance (provided by the pinned cad-daddy repo; see tools/cad/cad_daddy_pin.json).
 Exit code 0 = every file was read and every reference resolves inside tracked cad/; 1 = a bad
 reference, or a file that can't be checked (not staged, changed since staging, an LFS pointer, or an
 assembly or drawing SolidWorks reports no references for); 2 = usage.
@@ -230,8 +230,9 @@ def main(argv: list[str]) -> int:
         else:
             ready.append(f)
     if ready:  # start SolidWorks only when there is something to scan
-        sys.path.insert(0, str(REPO_ROOT / "tools" / "solidworks"))
-        from sw_instance import launch  # Windows only (pywin32)
+        from cad_daddy import import_sw_instance  # Windows only (pywin32)
+
+        launch = import_sw_instance().launch
 
         with launch() as inst:
             # The launch takes a while: take the snapshot the scan relies on now, and make sure it held.
