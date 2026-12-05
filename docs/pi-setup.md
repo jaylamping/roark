@@ -119,8 +119,10 @@ kernel=kernel8_rt.img
 
 After the reboot, `uname -r` ends in `-rpi-v8-rt` and `uname -v` says `PREEMPT_RT`. It is the generic arm64 build with
 4K pages, where the stock Pi 5 kernel (`kernel_2712.img`) uses 16K; its `mcp251xfd` driver is a module, so check both
-channels' lines in `dmesg` too (section 11). To try a kernel without committing to it, use a one-shot trial boot
-(`tryboot.txt` and `sudo reboot '0 tryboot'`), as the kernel comparison did: a plain reboot goes back to `config.txt`.
+channels' lines in `dmesg` too (section 11). To revert to the stock kernel, delete that block — or restore
+`/boot/firmware/config.txt.before-robot-kernel` — and reboot; if the Pi won't boot, edit `config.txt` on the boot
+partition from another computer. To try a kernel without committing to it, use a one-shot trial boot (`tryboot.txt` and
+`sudo reboot '0 tryboot'`), as the kernel comparison did: a plain reboot goes back to `config.txt`.
 
 Write down the kernel version (`uname -r`) and OS release (`cat /etc/os-release`) in the setup log (step 13).
 

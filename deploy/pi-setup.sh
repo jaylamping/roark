@@ -199,21 +199,26 @@ step "3. kernel: boot kernel8_rt.img"
 # boot until config.txt is edited from another computer.
 if grep -q 'robot kernel' "$CFG"; then
   echo "kernel block already in $CFG: skipped"
-elif [ -s /boot/firmware/kernel8_rt.img ] && [ -s /boot/firmware/initramfs8_rt ] \
-    && grep -qx 'auto_initramfs=1' "$CFG"; then
-  [ -e "$CFG.before-robot-kernel" ] || cp -a "$CFG" "$CFG.before-robot-kernel"
-  { cat "$CFG"; cat <<'EOF'
+else
+  MISSING=()
+  [ -s /boot/firmware/kernel8_rt.img ] || MISSING+=(kernel8_rt.img)
+  [ -s /boot/firmware/initramfs8_rt ] || MISSING+=(initramfs8_rt)
+  tr -d '\r' < "$CFG" | grep -E '^auto_initramfs=1([[:space:]]*(#.*)?)?$' >/dev/null || MISSING+=(auto_initramfs=1)
+  if [ "${#MISSING[@]}" -eq 0 ]; then
+    [ -e "$CFG.before-robot-kernel" ] || cp -a "$CFG" "$CFG.before-robot-kernel"
+    { cat "$CFG"; cat <<'EOF'
 
 [all]
 # --- robot kernel (docs/pi-setup.md section 3): PREEMPT_RT; delete this block to boot the stock kernel ---
 kernel=kernel8_rt.img
 EOF
-  } > "$CFG.new"
-  sync -f "$CFG.new"
-  mv "$CFG.new" "$CFG"
-  sync -f "$CFG"
-else
-  warn "kernel8_rt.img, initramfs8_rt or auto_initramfs=1 missing: $CFG left on the stock kernel"
+    } > "$CFG.new"
+    sync -f "$CFG.new"
+    mv "$CFG.new" "$CFG"
+    sync -f "$CFG"
+  else
+    warn "missing ${MISSING[*]}: $CFG left unchanged"
+  fi
 fi
 
 step "12. can-bench"
@@ -233,7 +238,7 @@ step "report (for the setup log, section 13)"
   # shellcheck source=/dev/null
   . /etc/os-release; echo "os: $PRETTY_NAME"
   echo "kernel running: $(uname -r)"
-  NEXT=$(sed -n 's/^kernel=//p' "$CFG" | tail -1)
+  NEXT=$(tr -d '\r' < "$CFG" | sed -n 's/^kernel=//p' | tail -1)
   echo "kernel next boot: ${NEXT:-kernel_2712.img, the default}"
   echo "eeprom: $(rpi-eeprom-update 2>/dev/null | grep -m1 CURRENT || true)"
   echo "tailscale: $(tailscale version 2>/dev/null | head -1)"
