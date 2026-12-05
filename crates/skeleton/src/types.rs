@@ -35,8 +35,10 @@ pub struct Power {
 /// The supply the robot runs from. The battery joins at milestone 4 (PLAN item 10).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PowerSource {
-    /// The 24 V bench supply.
+    /// The 24 V bench supply (board bring-up).
     Bench24V,
+    /// The 48 V bench supply (Stage 1 tethered upper body).
+    Bench48V,
 }
 
 /// One CAN bus.
