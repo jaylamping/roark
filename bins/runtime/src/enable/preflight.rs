@@ -33,7 +33,8 @@ impl SlowEnds {
 }
 
 impl Enabler {
-    /// Each bus's slow results to the preflight whose slot and block of tags they carry; any other is counted and dropped.
+    /// Each bus's slow results to the preflight or `canTimeout` read-back whose slot and tag they carry; any other is
+    /// counted and dropped.
     pub(super) fn route_results(
         &mut self,
         roster: &Roster,
