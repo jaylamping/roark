@@ -594,8 +594,9 @@ Defaults apply until Joey answers.
     ([comparison](docs/humanoid-practice-comparison.md#above-the-whole-body-controller)). Default: unchanged until such a
     client exists; then an `api` request for streamed goals, never joint targets, each with an expiry and behind a
     dead-man, checked by every rule a plan is.
-21. **A `canTimeout` lost to a reboot after preflight.** The runtime's one limit that does not fail closed: a drive that
-    reboots after its preflight passed, while its enable waits for a mate's proof, is enabled with `canTimeout` at its
-    default 0, so no host-loss timeout ([runtime README](bins/runtime/README.md)). Default (Joey, 2026-12-02): read
-    `canTimeout` back in the slack once the drive reports Run, and stop its limb unless it reads 1000; the attended bench
-    says whether a reboot leaves a cheaper trace.
+21. **A `canTimeout` lost to a reboot after preflight.** A drive that reboots after its preflight passed, while its
+    enable waits for a mate's proof, comes up with `canTimeout` at its default 0, so no host-loss timeout. Default (Joey,
+    2026-12-02), built: each drive reads `canTimeout` back once it is in Run (`safety::Recheck`), held meanwhile, and the
+    enable stops its limbs under `drive.can_timeout` unless every one reads 1000
+    ([runtime README](bins/runtime/README.md)). Open: whether a real reboot leaves a cheaper trace on the bus, for the
+    attended bench.
