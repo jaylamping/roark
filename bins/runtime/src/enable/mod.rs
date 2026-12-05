@@ -52,7 +52,7 @@ enum Phase {
 /// What the enabler did, counted over the run.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Counts {
-    /// Slow results that answered no preflight running.
+    /// Slow results that answered no preflight or `canTimeout` read-back running.
     pub(crate) stray_results: u64,
     /// Limbs stopped under `host.mode`'s limb-mate clause, a held limb's or the enable running's: one per limb each
     /// time, however long the stop takes to show.
@@ -396,7 +396,10 @@ impl Enabler {
             Phase::Passed(_) => Ok(Progress::Passed),
             Phase::Enabled(_) => {
                 still_active(buses.snapshots, entry, joint)?;
-                step_recheck(self.rechecks.get_mut(joint), buses, bus, joint, now_ns)
+                let Some(slot) = self.rechecks.get_mut(joint) else {
+                    return Err(unwired);
+                };
+                step_recheck(slot, buses, bus, joint, now_ns)
             }
             Phase::Preflight { preflight, .. } => {
                 let Some(seen) = seen else {
@@ -445,7 +448,7 @@ impl Enabler {
                             });
                         };
                         *slot = Some(recheck);
-                        step_recheck(Some(slot), buses, bus, joint, now_ns)
+                        step_recheck(slot, buses, bus, joint, now_ns)
                     }
                     Next::Refused(failure) | Next::Stop(failure) => {
                         Err(Failed::Sequence { joint, failure })
@@ -552,15 +555,12 @@ impl Enabler {
 /// An enabled joint's `canTimeout` read-back, one tick on: its request onto its bus's ring, then its verdict. A joint with
 /// none running (it has read back 1000) is enabled.
 fn step_recheck(
-    recheck: Option<&mut Option<Recheck>>,
+    slot: &mut Option<Recheck>,
     buses: &mut Buses<'_>,
     bus: usize,
     joint: usize,
     now_ns: u64,
 ) -> Result<Progress, Failed> {
-    let Some(slot) = recheck else {
-        return Ok(Progress::Enabled);
-    };
     let Some(running) = slot.as_mut() else {
         return Ok(Progress::Enabled);
     };
