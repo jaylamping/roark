@@ -46,11 +46,8 @@ LOOK = os.environ.get('LOOK', '')
 SHAPE_A = True       # look option a, chosen by Joey 2026-11-11 20:01Z (look-options/OPTIONS.md)
 FRONT_BLEND = '3'    # front blend variant 3, the true wrap: adopted by Joey 2026-11-12 02:54Z (look-options/front_blend)
 if SHAPE_A:
-    # option a (match the arm): the drum as a bobbin like the forearm cheeks (forearm_organic_cheek_*: rolled rims at both
-    # ends, a slightly smaller middle). Never above the round-1 r 57, so every clearance to the drum holds.
-    # middle r 56.1, not lower: the RS03 lug slots and the top connector window inside reach r 54.5 (1.6 mm skin)
-    DRUM_CROWN = [(DRUM_Z0, 54.0), (-26.0, 56.0), (-22.0, 57.0), (-17.5, 56.6), (-11.0, 56.1), (17.0, 56.1), (23.0, 56.6), (27.5, 57.0),
-                  (31.5, 56.0), (LIP_Z1, 54.0)]
+    # R01-D: smooth continuous rounded dome over the roll drum (no pinched bobbin waist), r 57 max so every clearance holds.
+    DRUM_CROWN = [(DRUM_Z0, 54.5), (-24.0, 56.2), (-14.0, 57.0), (14.0, 57.0), (27.0, 56.2), (33.0, 55.2), (LIP_Z1, 54.5)]
 # ORGANIC: the drum skin is a loft through these (Z, r) circles: crowned, r 57 at most (RS02 passes 2.6 mm below it)
 CAP_RIM_R = 54.5                 # ORGANIC: the cap rim continues the drum's rear end
 FRONT_CROWN = dict(z0=42.0, z1=49.0, inset=9.0)   # ORGANIC: the fork front face crowns forward to Z 49 (was flat at 47)
@@ -147,7 +144,8 @@ _db = lambda k_, d_: type(d_)(os.environ.get('DRUM_B_' + k_.upper(), d_ if DRUM_
 DRUM_B = dict(collar_r=_db('collar_r', 30.0), relief_y=_db('relief_y', 15.8), relief_trim=_db('relief_trim', 0.5), win_round=_db('win_round', 2.0),
               bell_solid=_db('bell_solid', 0), relief_round=_db('relief_round', 0.0), ledge_round=_db('ledge_round', 0.0),
               lip_round=_db('lip_round', 0.0), driver_holes=_db('driver_holes', 0.0))
-DRUM_B['open_windows'] = [float(a_) for a_ in os.environ.get('DRUM_B_OPEN_WINDOWS', '45,270,315' if DRUM_REV == 'B' else '').split(',') if a_]
+# R01-D: smooth closed dome over the roll drum (no cutout oval windows at 45/270/315; keep only the single driver port at 0 deg)
+DRUM_B['open_windows'] = [float(a_) for a_ in os.environ.get('DRUM_B_OPEN_WINDOWS', '').split(',') if a_]
 RS03_BUMP = dict(RS03_BUMP, x0=RS03_BUMP['x0'] + DRUM_B['relief_trim'], z0=-12.6 if DRUM_B['driver_holes'] else RS03_BUMP['z0'],
                  y=DRUM_B['relief_y'] or RS03_BUMP['y'])
 # pitch adaptor
