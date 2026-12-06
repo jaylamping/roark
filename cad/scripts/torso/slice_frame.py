@@ -1,16 +1,17 @@
 """Slice Phase 1A Print-First Inner Torso Frame STLs into ready-to-print Bambu Studio .3mf projects
-for the Bambu Lab P2S (0.4 mm High Flow nozzle, Cool Plate SuperTack 70 C, Generic PETG / PETG-HF).
+for the Bambu Lab P2S (0.4 mm High Flow nozzle, Textured PEI Plate 80->75 C, PETG-HF 245 C / PETG 255 C).
 
-Uses the accepted in-repo P2S seed project (cad/prints/upper-arm/upper_arm_organic_ring.3mf), preserves
-all changed settings in different_settings_to_system so Bambu Studio never resets walls/infill on open,
-and runs Bambu Studio CLI (--slice 0 --export-3mf) on joey-vm to verify times, weights, and zero warnings.
+Uses the accepted P2S seed project (preferring a local proven torso_lower_truss.3mf if present, else the
+accepted upper-arm P2S seed), preserves all changed settings in different_settings_to_system so Bambu Studio
+never resets walls/infill/temps on open, and runs Bambu Studio CLI (--slice 0 --export-3mf) on joey-vm to
+verify times, weights, Layer 1-4 G-code, and zero warnings.
 
 Outputs (cad/_wip/torso_frame/prints/):
-  - torso_upper_core.3mf      (upright, 4 walls, 15% gyroid, Tree Hybrid 0.20 mm sync layers, 8 mm outer brim)
-  - torso_lower_truss.3mf     (upright, 4 walls, 15% gyroid, Tree Hybrid 0.20 mm sync layers, 8 mm outer brim)
-  - torso_pitch_cup_left.3mf  (flat flange down, 6 walls, 100% solid, Tree Hybrid 0.20 mm sync layers, no brim)
-  - torso_pitch_cup_right.3mf (flat flange down, 6 walls, 100% solid, Tree Hybrid 0.20 mm sync layers, no brim)
-  - torso_bench_pedestal.3mf  (upright, 3 walls, 15% gyroid, Tree Hybrid 0.20 mm sync layers, 8 mm outer brim)
+  - torso_upper_core.3mf      (upright, 4 walls, 15% gyroid, Textured PEI 80->75 C, 0.24 mm L1, Tree Hybrid 15 deg, 8 mm brim)
+  - torso_lower_truss.3mf     (upright, 4 walls, 15% gyroid, Textured PEI 80->75 C, 0.24 mm L1, Tree Hybrid 15 deg, 8 mm brim)
+  - torso_pitch_cup_left.3mf  (flat flange down, 6 walls, 100% solid, Textured PEI 80->75 C, 0.24 mm L1, Tree Hybrid 45 deg, no brim)
+  - torso_pitch_cup_right.3mf (flat flange down, 6 walls, 100% solid, Textured PEI 80->75 C, 0.24 mm L1, Tree Hybrid 45 deg, no brim)
+  - torso_bench_pedestal.3mf  (upright, 3 walls, 15% gyroid, Textured PEI 80->75 C, 0.24 mm L1, Tree Hybrid 15 deg, 8 mm brim)
 """
 import json
 import os
@@ -55,22 +56,27 @@ R_Y_UP = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)       # +Y up -> +Z
 R_X_POS_UP = np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]], float)    # +X up -> +Z plate up (left cup flange down)
 R_X_NEG_UP = np.array([[0, 1, 0], [0, 0, -1], [-1, 0, 0]], float)  # -X up -> +Z plate up (right cup flange down)
 
-# Minimal-diff PETG / PETG-HF support & Layer-1 fixes on top of Bambu's tuned P2S stock preset:
-#   1. independent_support_layer_height='0' -> forces 0.20 mm support layers (kills 0.279 mm Layer-2 jump/delamination)
-#   2. raft_first_layer_density='100%' + raft_first_layer_expansion='5' -> solid fused tree base pad (no loose 90% zigzag)
-#   3. Slow Layer 1 (25/30 mm/s, 1500 accel), 500 mm/s travel, 0.6 mm Normal Lift Z-hop -> zero base peel/snag
-#   4. Keep Bambu stock Tree Hybrid, Auto support wall loops, 0.20 mm Top Z & 0.50 mm interface spacing (zero roof droop),
+# Proven P2S Textured PEI + PETG / PETG-HF support & Layer-1 recipe (minimal diff from Bambu stock):
+#   1. Textured PEI Plate (G29.1 Z0.01 vs SuperTack +0.03), 80 C Layer 1 / 75 C body, 0.24 mm initial layer squish
+#   2. independent_support_layer_height='0' -> forces 0.20 mm support layers (kills 0.279 mm Layer-2 jump/delamination)
+#   3. raft_first_layer_density='100%' + raft_first_layer_expansion='5' -> solid fused tree base pad (no loose 90% zigzag)
+#   4. Slow Layer 1 (25/30 mm/s, 1500 accel), 500 mm/s travel, 0.6 mm Normal Lift Z-hop, reduce_infill_retraction='0'
+#   5. Keep Bambu stock Tree Hybrid, Auto support wall loops, 0.20 mm Top Z & 0.50 mm interface spacing (zero roof droop),
 #      stock support speeds & branch sizes; 15 deg threshold on tall frames supports flat horizontal roofs only.
 PETG_FIRST_LAYER_SAFE = dict(
+    curr_bed_type='Textured PEI Plate',
+    initial_layer_print_height='0.24',
     independent_support_layer_height='0',
     raft_first_layer_density='100%',
     raft_first_layer_expansion='5',
+    reduce_infill_retraction='0',
     initial_layer_speed=['25', '25', '25'],
     initial_layer_infill_speed=['30', '30', '30'],
     initial_layer_travel_acceleration=['1500', '1500', '1500'],
     travel_speed=['500', '500', '500'],
     z_hop=['0.6', '0.6', '0.6'],
     z_hop_types=['Normal Lift', 'Normal Lift', 'Normal Lift'],
+    retraction_minimum_travel=['1', '1', '1'],
 )
 
 PETG_TREE_TALL = dict(
@@ -107,12 +113,12 @@ PARTS = {
                       brim_type='outer_only', brim_width='8', **PETG_TREE_TALL),
     ),
     'torso_pitch_cup_left': dict(
-        stl='torso_pitch_cup_left.STL', rot=R_X_POS_UP,
+        stl='torso_pitch_cup_left.STL', rot=R_X_POS_UP, prefer_petg_slot=True,
         settings=dict(wall_loops='6', sparse_infill_density='100%', sparse_infill_pattern='zig-zag',
                       brim_type='no_brim', **PETG_TREE_SUPPORTS),
     ),
     'torso_pitch_cup_right': dict(
-        stl='torso_pitch_cup_right.STL', rot=R_X_NEG_UP,
+        stl='torso_pitch_cup_right.STL', rot=R_X_NEG_UP, prefer_petg_slot=True,
         settings=dict(wall_loops='6', sparse_infill_density='100%', sparse_infill_pattern='zig-zag',
                       brim_type='no_brim', **PETG_TREE_SUPPORTS),
     ),
@@ -171,20 +177,63 @@ def build_input_3mf(name, spec, work_dir):
                      rf'\g<1>1 0 0 0 1 0 0 0 1 128 128 {h:.5f}"', mdl)
 
         cfg = z.read('Metadata/model_settings.config').decode('utf-8')
-        cfg = cfg.replace('upper_arm_organic_ring', name)
+        cfg = re.sub(r'(key="(?:name|source_file)" value=")[^"]*"', rf'\g<1>{name}"', cfg)
         cfg = re.sub(r'face_count="\d+"', f'face_count="{len(faces)}"', cfg)
         cfg = re.sub(r'(key="matrix" value=")[^"]*"',
                      rf'\g<1>1 0 0 0 0 1 0 0 0 0 1 {h:.5f} 0 0 0 1"', cfg)
         cfg = re.sub(r'(key="source_offset_z" value=")[^"]*"', rf'\g<1>{h:.5f}"', cfg)
+        cfg = re.sub(r'(<assemble_item object_id="2" instance_id="0" transform=")[^"]*"',
+                     rf'\g<1>1 0 0 0 1 0 0 0 1 128 128 {h:.5f}"', cfg)
 
         ps = json.loads(z.read('Metadata/project_settings.config').decode('utf-8'))
+        # If seed carries both PETG-HF (slot 1) and standard Generic PETG (slot 3), assign pitch cups to standard PETG
+        fids = ps.get('filament_settings_id') or []
+        if spec.get('prefer_petg_slot'):
+            for idx, fid in enumerate(fids):
+                if 'Generic PETG @' in fid:
+                    cfg = re.sub(r'(key="extruder" value=")\d+"', rf'\g<1>{idx + 1}"', cfg)
+                    break
         ps.update(spec['settings'])
+        # Ensure Textured PEI bed temps (80 C Layer 1 / 75 C body) on every PETG filament slot
+        ftypes = ps.get('filament_type') or ['PETG']
+        n_fil = len(ftypes)
+        t_bed = list(ps.get('textured_plate_temp') or ['75'] * n_fil)
+        t_bed0 = list(ps.get('textured_plate_temp_initial_layer') or ['80'] * n_fil)
+        for i, ft in enumerate(ftypes):
+            if ft == 'PETG':
+                if i < len(t_bed):
+                    t_bed[i] = '75'
+                if i < len(t_bed0):
+                    t_bed0[i] = '80'
+        ps['textured_plate_temp'] = t_bed
+        ps['textured_plate_temp_initial_layer'] = t_bed0
+        # Guard against Bambu's Generic PETG HF 220 C bug (bump any 220 C PETG slot to 245 C)
+        t_noz = list(ps.get('nozzle_temperature') or [])
+        t_noz0 = list(ps.get('nozzle_temperature_initial_layer') or [])
+        per_fil = max(1, len(t_noz) // max(1, n_fil)) if t_noz else 0
+        for i, ft in enumerate(ftypes):
+            if ft == 'PETG' and per_fil:
+                for j in range(i * per_fil, min((i + 1) * per_fil, len(t_noz))):
+                    if int(float(t_noz[j])) < 240:
+                        t_noz[j] = '245'
+                    if j < len(t_noz0) and int(float(t_noz0[j])) < 240:
+                        t_noz0[j] = '245'
+        if t_noz:
+            ps['nozzle_temperature'] = t_noz
+        if t_noz0:
+            ps['nozzle_temperature_initial_layer'] = t_noz0
         # Route every key we touched into the right different_settings_to_system slot (0=process, 1=filament, 2=printer)
         diff = list(ps.get('different_settings_to_system') or ['', '', ''])
-        printer_keys = {'z_hop', 'z_hop_types'}
-        proc_keys = set(spec['settings'].keys()) - printer_keys
+        while len(diff) < 3:
+            diff.append('')
+        printer_keys = {'z_hop', 'z_hop_types', 'retraction_minimum_travel'}
+        fil_keys = {'textured_plate_temp', 'textured_plate_temp_initial_layer',
+                    'nozzle_temperature', 'nozzle_temperature_initial_layer'}
+        skip_diff = {'curr_bed_type'}
+        proc_keys = set(spec['settings'].keys()) - printer_keys - fil_keys - skip_diff
         prn_keys = set(spec['settings'].keys()) & printer_keys
         diff[0] = ';'.join(sorted(set(k for k in diff[0].split(';') if k) | proc_keys))
+        diff[1] = ';'.join(sorted(set(k for k in diff[1].split(';') if k) | fil_keys))
         diff[2] = ';'.join(sorted(set(k for k in diff[2].split(';') if k) | prn_keys))
         ps['different_settings_to_system'] = diff
 
