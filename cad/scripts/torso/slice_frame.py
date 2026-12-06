@@ -6,11 +6,11 @@ all changed settings in different_settings_to_system so Bambu Studio never reset
 and runs Bambu Studio CLI (--slice 0 --export-3mf) on joey-vm to verify times, weights, and zero warnings.
 
 Outputs (cad/_wip/torso_frame/prints/):
-  - torso_upper_core.3mf      (upright, 4 walls, 15% gyroid, tree slim 30 deg build-plate-only, 5 mm brim)
-  - torso_lower_truss.3mf     (upright, 4 walls, 15% gyroid, tree slim 30 deg build-plate-only, 5 mm brim)
-  - torso_pitch_cup_left.3mf  (flat flange down, 6 walls, 100% solid, tree hybrid, no brim)
-  - torso_pitch_cup_right.3mf (flat flange down, 6 walls, 100% solid, tree hybrid, no brim)
-  - torso_bench_pedestal.3mf  (upright, 3 walls, 15% gyroid, tree slim 30 deg build-plate-only, 5 mm brim)
+  - torso_upper_core.3mf      (upright, 4 walls, 15% gyroid, Tree Hybrid 0.20 mm sync layers, 8 mm outer brim)
+  - torso_lower_truss.3mf     (upright, 4 walls, 15% gyroid, Tree Hybrid 0.20 mm sync layers, 8 mm outer brim)
+  - torso_pitch_cup_left.3mf  (flat flange down, 6 walls, 100% solid, Tree Hybrid 0.20 mm sync layers, no brim)
+  - torso_pitch_cup_right.3mf (flat flange down, 6 walls, 100% solid, Tree Hybrid 0.20 mm sync layers, no brim)
+  - torso_bench_pedestal.3mf  (upright, 3 walls, 15% gyroid, Tree Hybrid 0.20 mm sync layers, 8 mm outer brim)
 """
 import json
 import os
@@ -55,39 +55,71 @@ R_Y_UP = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)       # +Y up -> +Z
 R_X_POS_UP = np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]], float)    # +X up -> +Z plate up (left cup flange down)
 R_X_NEG_UP = np.array([[0, 1, 0], [0, 0, -1], [-1, 0, 0]], float)  # -X up -> +Z plate up (right cup flange down)
 
+# Minimal-diff PETG / PETG-HF support & Layer-1 fixes on top of Bambu's tuned P2S stock preset:
+#   1. independent_support_layer_height='0' -> forces 0.20 mm support layers (kills 0.279 mm Layer-2 jump/delamination)
+#   2. raft_first_layer_density='100%' + raft_first_layer_expansion='5' -> solid fused tree base pad (no loose 90% zigzag)
+#   3. Slow Layer 1 (25/30 mm/s, 1500 accel), 500 mm/s travel, 0.6 mm Normal Lift Z-hop -> zero base peel/snag
+#   4. Keep Bambu stock Tree Hybrid, Auto support wall loops, 0.20 mm Top Z & 0.50 mm interface spacing (zero roof droop),
+#      stock support speeds & branch sizes; 15 deg threshold on tall frames supports flat horizontal roofs only.
+PETG_FIRST_LAYER_SAFE = dict(
+    independent_support_layer_height='0',
+    raft_first_layer_density='100%',
+    raft_first_layer_expansion='5',
+    initial_layer_speed=['25', '25', '25'],
+    initial_layer_infill_speed=['30', '30', '30'],
+    initial_layer_travel_acceleration=['1500', '1500', '1500'],
+    travel_speed=['500', '500', '500'],
+    z_hop=['0.6', '0.6', '0.6'],
+    z_hop_types=['Normal Lift', 'Normal Lift', 'Normal Lift'],
+)
+
+PETG_TREE_TALL = dict(
+    **PETG_FIRST_LAYER_SAFE,
+    enable_support='1',
+    support_type='tree(auto)',
+    support_style='tree_hybrid',
+    support_threshold_angle='15',
+    support_on_build_plate_only='1',
+    support_top_z_distance='0.2',
+    support_object_xy_distance='0.5',
+)
+
+PETG_TREE_SUPPORTS = dict(
+    **PETG_FIRST_LAYER_SAFE,
+    enable_support='1',
+    support_type='tree(auto)',
+    support_style='tree_hybrid',
+    support_threshold_angle='45',
+    support_on_build_plate_only='1',
+    support_top_z_distance='0.2',
+    support_object_xy_distance='0.5',
+)
+
 PARTS = {
     'torso_upper_core': dict(
         stl='torso_upper_core.STL', rot=R_Y_UP,
         settings=dict(wall_loops='4', sparse_infill_density='15%', sparse_infill_pattern='gyroid',
-                      brim_type='outer_only', brim_width='5', enable_support='1',
-                      support_type='tree(auto)', support_style='tree_slim',
-                      support_threshold_angle='30', support_on_build_plate_only='1'),
+                      brim_type='outer_only', brim_width='8', **PETG_TREE_TALL),
     ),
     'torso_lower_truss': dict(
         stl='torso_lower_truss.STL', rot=R_Y_UP,
         settings=dict(wall_loops='4', sparse_infill_density='15%', sparse_infill_pattern='gyroid',
-                      brim_type='outer_only', brim_width='5', enable_support='1',
-                      support_type='tree(auto)', support_style='tree_slim',
-                      support_threshold_angle='30', support_on_build_plate_only='1'),
+                      brim_type='outer_only', brim_width='8', **PETG_TREE_TALL),
     ),
     'torso_pitch_cup_left': dict(
         stl='torso_pitch_cup_left.STL', rot=R_X_POS_UP,
         settings=dict(wall_loops='6', sparse_infill_density='100%', sparse_infill_pattern='zig-zag',
-                      brim_type='no_brim', enable_support='1',
-                      support_type='tree(auto)', support_style='tree_hybrid', support_threshold_angle='45'),
+                      brim_type='no_brim', **PETG_TREE_SUPPORTS),
     ),
     'torso_pitch_cup_right': dict(
         stl='torso_pitch_cup_right.STL', rot=R_X_NEG_UP,
         settings=dict(wall_loops='6', sparse_infill_density='100%', sparse_infill_pattern='zig-zag',
-                      brim_type='no_brim', enable_support='1',
-                      support_type='tree(auto)', support_style='tree_hybrid', support_threshold_angle='45'),
+                      brim_type='no_brim', **PETG_TREE_SUPPORTS),
     ),
     'torso_bench_pedestal': dict(
         stl='torso_bench_pedestal.STL', rot=R_Y_UP,
         settings=dict(wall_loops='3', sparse_infill_density='15%', sparse_infill_pattern='gyroid',
-                      brim_type='outer_only', brim_width='5', enable_support='1',
-                      support_type='tree(auto)', support_style='tree_slim',
-                      support_threshold_angle='30', support_on_build_plate_only='1'),
+                      brim_type='outer_only', brim_width='8', **PETG_TREE_TALL),
     ),
 }
 
@@ -147,10 +179,13 @@ def build_input_3mf(name, spec, work_dir):
 
         ps = json.loads(z.read('Metadata/project_settings.config').decode('utf-8'))
         ps.update(spec['settings'])
-        # Ensure every key we touched is listed in different_settings_to_system[0]
+        # Route every key we touched into the right different_settings_to_system slot (0=process, 1=filament, 2=printer)
         diff = list(ps.get('different_settings_to_system') or ['', '', ''])
-        keys0 = set(k for k in diff[0].split(';') if k) | set(spec['settings'].keys())
-        diff[0] = ';'.join(sorted(keys0))
+        printer_keys = {'z_hop', 'z_hop_types'}
+        proc_keys = set(spec['settings'].keys()) - printer_keys
+        prn_keys = set(spec['settings'].keys()) & printer_keys
+        diff[0] = ';'.join(sorted(set(k for k in diff[0].split(';') if k) | proc_keys))
+        diff[2] = ';'.join(sorted(set(k for k in diff[2].split(';') if k) | prn_keys))
         ps['different_settings_to_system'] = diff
 
         src = work_dir / f'{name}_input.3mf'

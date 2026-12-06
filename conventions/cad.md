@@ -242,3 +242,27 @@ Lessons from scripting the arm parts through the SolidWorks API. Each one cost a
 8. **Put FEA loads where the contact is.** Apply a contact load to a pad face over the area that really bears, pick it by a
    point on that face, and let a load connector tie only what the real part ties. List every region left out of a result and
    why, next to the result.
+
+## 12. Bambu Studio P2S slicing and supports (PETG / PETG-HF)
+
+Every `.3mf` sliced for the Bambu Lab P2S (`0.4 mm High Flow` nozzle, `Cool Plate SuperTack`) follows these rules, verified directly against `Metadata/plate_1.gcode` and on-printer failures.
+
+1. **Stay close to Bambu's stock `0.20mm Standard @BBL P2S` preset.** Override only verified root causes. Do not shotgun-override `tree_support_wall_count`, branch diameter/angle, support line width, or support speeds — extra overrides waste `100–150 g` and hours without fixing root causes.
+2. **Mandatory support & Layer-1 root-cause fixes:**
+   - `independent_support_layer_height = '0'`: Bambu's default (`1`) skips Layer 2 on supports and prints Layer 3 at `0.279 mm` (`70%` of a `0.4 mm` nozzle), causing PETG supports to under-squish and delaminate/fray. Keep supports synced at `0.20 mm`.
+   - `raft_first_layer_density = '100%'` and `raft_first_layer_expansion = '5'`: Bambu's default `90%` leaves loose zigzag islands under tree bases that snag and peel off `Cool Plate SuperTack` on Layer 1 travels.
+   - Slow Layer 1 + controlled travel + vertical Z-hop: `initial_layer_speed = ['25', '25', '25']`, `initial_layer_infill_speed = ['30', '30', '30']`, `initial_layer_travel_acceleration = ['1500', '1500', '1500']`, `travel_speed = ['500', '500', '500']` (stock `1000 mm/s` still emits `F60000` on Layer 1), and `z_hop = ['0.6', '0.6', '0.6']` with `z_hop_types = ['Normal Lift', 'Normal Lift', 'Normal Lift']`.
+   - `support_type = 'tree(auto)'`, `support_style = 'tree_hybrid'` (Bambu default), `support_on_build_plate_only = '1'`. Avoid `Tree Slim` (frays in PETG) and `Normal Snug` through open truss windows (locks into PETG). `Tree Strong` is unnecessary once layer height and base density are fixed.
+   - `support_threshold_angle`: use `15°` on tall truss/frame parts with `45°` diagonals so supports target flat `0°` overhangs only (saves `~130 g` vs `30°`); use `45°` only on organic/curved parts that genuinely need steeper overhang support.
+   - Keep stock `support_top_z_distance = '0.2'` and `support_interface_spacing = '0.5'` (`2` interface layers) so the first overhanging roof layer does not droop (`0.24 / 0.60` causes droop). Set `support_object_xy_distance = '0.5'` for clean side release in PETG.
+3. **Anti-warp for large flat PETG footprints (no full raft):**
+   - Never set `raft_layers > 0` for PETG (welds to PETG and ruins mating-face flatness).
+   - Use `brim_type = 'outer_only'`, `brim_width = '8'` on large footprints (`5` on medium parts; `no_brim` only where a brim flashes tight bed-face slots).
+   - Keep `additional_cooling_fan_speed = 0%` (aux fan off), `Cool Plate SuperTack` at `70 °C`, door closed, and `sparse_infill_pattern = 'gyroid'` (never `grid`, whose crossings snag PETG).
+4. **Fix Bambu's `Generic PETG HF` `220 °C` profile bug:**
+   - Bambu Studio's stock `Generic PETG HF @BBL P2S 0.4 nozzle` defaults to `220 °C`, which is too cold for PETG-HF on a `0.4 mm High Flow` nozzle (weak Z-layer adhesion and frayed supports).
+   - Set `nozzle_temperature = 245 °C` and `nozzle_temperature_initial_layer = 235 °C` (matching `Bambu PETG HF`), or select `Bambu PETG HF` for official Bambu spools. Standard `Generic PETG` is already `255 °C`.
+5. **Slicing-script `.3mf` rules and G-code check:**
+   - Speed and lift keys (`initial_layer_speed`, `initial_layer_infill_speed`, `initial_layer_travel_acceleration`, `travel_speed`, `support_speed`, `support_interface_speed`, `z_hop`, `z_hop_types`) are 3-element string lists in `Metadata/project_settings.config`, not scalars.
+   - Register every overridden key in the matching `different_settings_to_system` slot (`[0]` Process, `[1]` Filament, `[2]` Printer — `z_hop`/`z_hop_types` go in `[2]`, `nozzle_temperature*` in `[1]`), or Bambu Studio resets it on open.
+   - After slicing, verify in `Metadata/plate_1.gcode`: `Support` appears on Layer 2 as well as Layers 1, 3, and 4 (all `0.20 mm`), executable nozzle temp (`M104`/`M109`) is `235–255 °C` (never `220 °C`), and `M106 P2` (aux fan) never fires during the print body.
