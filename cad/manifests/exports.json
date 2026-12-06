@@ -347,74 +347,74 @@
     {
       "export": "exports/forearm/forearm_organic_cap_inboard_left.step",
       "source": "forearm/forearm_organic_cap_inboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
-      "sourceSha256": "85fdf3353da85e7bac1a9d85afc52ff91996da2a9554646dfacfd1b533e52596",
-      "exportSha256": "cb8428697ca17f7f03c8b891014e6874f6b3c4caac118c7ab12d12bfa7aa8ec9",
-      "recorded": "2026-12-04T18:42:26Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "c878ec1e032043334f514d106ebf94edbbb5a657172d51fc5223f796196e5026",
+      "exportSha256": "ce09238a8a8d2a5929f464e79791a2d38d2f81f4a09cd42f0770e375eb99abee",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cap_inboard_left.STL",
       "source": "forearm/forearm_organic_cap_inboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
-      "sourceSha256": "85fdf3353da85e7bac1a9d85afc52ff91996da2a9554646dfacfd1b533e52596",
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "c878ec1e032043334f514d106ebf94edbbb5a657172d51fc5223f796196e5026",
       "exportSha256": "ff986d8f925ec556e4f18b15f15742edaceba9567ef4beb048f7ec1e8bca0ae7",
-      "recorded": "2026-12-04T18:42:26Z"
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cap_outboard_left.step",
       "source": "forearm/forearm_organic_cap_outboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
-      "sourceSha256": "2d7150c9bf8eab272031e15a6ceca509ac2469f96c781e99db66f3af3893d1b1",
-      "exportSha256": "3001d45f97dd0213dd269ff41efd2af0da4cc43fe9d74120d7149383f2480952",
-      "recorded": "2026-12-04T18:42:27Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "a3281f6e9591a9ff66c7256297c23e8631a8a1ed5e4adbdbcdc38f4555230325",
+      "exportSha256": "3517bce2dd28c7486ea14c89c8bdfe4ae8dfcb9630e1bc669d6d828960926609",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cap_outboard_left.STL",
       "source": "forearm/forearm_organic_cap_outboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
-      "sourceSha256": "2d7150c9bf8eab272031e15a6ceca509ac2469f96c781e99db66f3af3893d1b1",
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "a3281f6e9591a9ff66c7256297c23e8631a8a1ed5e4adbdbcdc38f4555230325",
       "exportSha256": "177f93f2f6635296789cf36a1d8b649bc9718f5e3a3eaa7d19983d0a494b747a",
-      "recorded": "2026-12-04T18:42:27Z"
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cheek_inboard_left.step",
       "source": "forearm/forearm_organic_cheek_inboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL/STEP (Forearm Rev 2 + Concept B)",
-      "sourceSha256": "e02154d24f940756c1af447dc8f2fb13fe23680cdcb2e93e76700722f062a588",
-      "exportSha256": "70b89f0e8e5a2d3b83c390bacaa0edfdb30f8205bf820d685304b83df8882914",
-      "recorded": "2026-12-04T18:43:41Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "4d12b5f1881569b7bbe846e5fbfe908ad7306e24ac534c26108c2d18a2bf9c5f",
+      "exportSha256": "cbe729a1b9d0fe1dbedda58538a273dda1f30f46b64a005336d6da4634697705",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cheek_inboard_left.STL",
       "source": "forearm/forearm_organic_cheek_inboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL/STEP (Forearm Rev 2 + Concept B)",
-      "sourceSha256": "e02154d24f940756c1af447dc8f2fb13fe23680cdcb2e93e76700722f062a588",
-      "exportSha256": "a6142bccf69c6356d592f7399ff2c5c13ebb46f6eb937c326755391615639da9",
-      "recorded": "2026-12-04T18:43:40Z"
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "4d12b5f1881569b7bbe846e5fbfe908ad7306e24ac534c26108c2d18a2bf9c5f",
+      "exportSha256": "322927696097698d4e3d6477a07ca759574fe123aff75524863ac89e737419b4",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cheek_outboard_left.step",
       "source": "forearm/forearm_organic_cheek_outboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
-      "sourceSha256": "ef559bb6614a301d0eeb8c4953328a0268e5561fc8aaa7058185f3c9a146cf81",
-      "exportSha256": "d8a89ef242d15a342d13458f1efc329d0e2ab3f5431ac6c8bda443010335d618",
-      "recorded": "2026-12-04T18:42:26Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "f2f54a8b7847472d54e1bbf86e9b2506bed41246efd853fc68258b8205cafa22",
+      "exportSha256": "4135ee5ab7c681250fcc45228e1a69d443714223cf555fe0f2eba241a69d1fc1",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_cheek_outboard_left.STL",
       "source": "forearm/forearm_organic_cheek_outboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
-      "sourceSha256": "ef559bb6614a301d0eeb8c4953328a0268e5561fc8aaa7058185f3c9a146cf81",
-      "exportSha256": "9ec7198892c2de1b07ffe0baef6de6aa21e860410c9df33c52eecee0d5414724",
-      "recorded": "2026-12-04T18:42:26Z"
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "f2f54a8b7847472d54e1bbf86e9b2506bed41246efd853fc68258b8205cafa22",
+      "exportSha256": "60231af31c54eb5cb87daebeb77025d800685e032fd50c5f0f684fb8c8dcd916",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_drive_plate_left.step",
@@ -491,20 +491,20 @@
     {
       "export": "exports/forearm/forearm_organic_shell_inboard_left.step",
       "source": "forearm/forearm_organic_shell_inboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL/STEP (Forearm Rev 2 + Concept B)",
-      "sourceSha256": "790afe453588376935cfe027518a18949665ec8d1d9d49c127c05faf8f74141b",
-      "exportSha256": "1f7585c4397addd1fe3c071ea6467a2539fc9fecade07aca72a0e8f8dbb1dbec",
-      "recorded": "2026-12-04T18:43:41Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "a6f87661644a0b15748242b3487fc58e405874c5d84d1b293d99353f69571895",
+      "exportSha256": "44e23d6397566ecd11b8f149117e5eaf562cef3a57e188b917132159d029ded7",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_shell_inboard_left.STL",
       "source": "forearm/forearm_organic_shell_inboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL/STEP (Forearm Rev 2 + Concept B)",
-      "sourceSha256": "790afe453588376935cfe027518a18949665ec8d1d9d49c127c05faf8f74141b",
-      "exportSha256": "9596a835b784f380efbf74fe301f75f9b8209c5c6db9f9c6ec71af83a993d669",
-      "recorded": "2026-12-04T18:43:41Z"
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "a6f87661644a0b15748242b3487fc58e405874c5d84d1b293d99353f69571895",
+      "exportSha256": "e15314ba1f77b043fafcb9d1191cf3c2b78482d8c8debd5597189fa94e555d8c",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_shell_lower_back_left.step",
@@ -545,20 +545,20 @@
     {
       "export": "exports/forearm/forearm_organic_shell_outboard_left.step",
       "source": "forearm/forearm_organic_shell_outboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
-      "sourceSha256": "77cfa5c4ccbb868fc4fa73f5b3ed954a8f6f9bd56db139b698bdbc37edd62358",
-      "exportSha256": "30cd1afe0e80ddf55ab8db8bec9b080f1cf794fab3b78fce8e70c6ef2e000698",
-      "recorded": "2026-12-04T18:42:26Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "6f6bcb223711613d50800960f79ae0cf176f4f940620921d69bd65d7482df911",
+      "exportSha256": "f5168939493cb07cda305e9ba56835309d3b824cd24c94dee45bcdbcaeadbdb3",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_shell_outboard_left.STL",
       "source": "forearm/forearm_organic_shell_outboard_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Forearm Rev 2 + 18mm 6808 Yaw Stack + Concept B styling)",
-      "sourceSha256": "77cfa5c4ccbb868fc4fa73f5b3ed954a8f6f9bd56db139b698bdbc37edd62358",
-      "exportSha256": "b6b1b4253318e79e3f24e82f268f88720403d07b6405a20683f576eafb91c125",
-      "recorded": "2026-12-04T18:42:26Z"
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "6f6bcb223711613d50800960f79ae0cf176f4f940620921d69bd65d7482df911",
+      "exportSha256": "615bbd646efec56ce6974a56d2c03a66b1e0d6bf8c12fcfcd0b387276e3a6819",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/forearm/forearm_organic_stub_nut_left.step",
@@ -617,38 +617,38 @@
     {
       "export": "exports/shoulder/shoulder_fork_front_left.STEP",
       "source": "shoulder/left/shoulder_fork_front_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "70e262cff64a5efdb5805c2942899e90174733971bad6b4a2e66d06a4d2678ff",
-      "exportSha256": "1bdc3dbf29fe8fcd5166b5e66de099974bdbde94d4947f106001b18b019d37f3",
-      "recorded": "2026-12-04T18:42:23Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "28e2f86b5a0c49273443e7eb6277e4bd302b4edb1dc75c2368c7c3f749ebd7b2",
+      "exportSha256": "6f1add4f67dc34bfea5e584740ee60f217b8a8fa5c1ad696f973bd1da63fecfc",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_fork_front_left.STL",
       "source": "shoulder/left/shoulder_fork_front_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "70e262cff64a5efdb5805c2942899e90174733971bad6b4a2e66d06a4d2678ff",
-      "exportSha256": "a0e6988a0bcb1d92023b2dd00a5bac1e4f38bcb491da292494327551e59907db",
-      "recorded": "2026-12-04T18:42:23Z"
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "28e2f86b5a0c49273443e7eb6277e4bd302b4edb1dc75c2368c7c3f749ebd7b2",
+      "exportSha256": "a27b9ea08934ce85f269ac6c4d7ad95d6518587cf9be5045c29de5ce0eb796df",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_fork_rear_left.STEP",
       "source": "shoulder/left/shoulder_fork_rear_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "a1a15069f1b4847ad47d513915afb6aa8476e809ec89a584ad16e901fb7d80be",
-      "exportSha256": "133f5d407e8d12473d30d720d0329867c1975805b3649f72212e878e67b95398",
-      "recorded": "2026-12-04T18:42:23Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "252408428cd748974b069d0a2127f5b9ae7c29d3fc3be38cefb4edb2c00bd007",
+      "exportSha256": "e862787cbad51314585ea9a155d8935a8fd38b9821a35aab168f3a69fbc19c38",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_fork_rear_left.STL",
       "source": "shoulder/left/shoulder_fork_rear_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "a1a15069f1b4847ad47d513915afb6aa8476e809ec89a584ad16e901fb7d80be",
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "252408428cd748974b069d0a2127f5b9ae7c29d3fc3be38cefb4edb2c00bd007",
       "exportSha256": "8fc8dc01db832d8959ea509172f976203b940046f69fdf9018195c21192f8cce",
-      "recorded": "2026-12-04T18:42:23Z"
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_hub_left.STEP",
@@ -671,20 +671,20 @@
     {
       "export": "exports/shoulder/shoulder_pitch_flange_ring_left.STEP",
       "source": "shoulder/left/shoulder_pitch_flange_ring_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "f44cc2b474637315d7a7b60af6b13c334caee7c452473b5985bff46370605e69",
-      "exportSha256": "ec1cc9993d0fa9a57bde3312b977232a6e127e054fddac5600efa0848d8b34d4",
-      "recorded": "2026-12-04T18:42:20Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "34f82e831ad29f50f01c7b22ccbc4afa03d4d0e71c7ed9939a6c1294d224d21e",
+      "exportSha256": "a21b1586de906e8910cfe05f7a28641c913da6358d841bd4e1e98459311c0170",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_pitch_flange_ring_left.STL",
       "source": "shoulder/left/shoulder_pitch_flange_ring_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "f44cc2b474637315d7a7b60af6b13c334caee7c452473b5985bff46370605e69",
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "34f82e831ad29f50f01c7b22ccbc4afa03d4d0e71c7ed9939a6c1294d224d21e",
       "exportSha256": "09f547412d292aa97ad8f10bdcc1d1e464faa107be590c67efb6230c37f30528",
-      "recorded": "2026-12-04T18:42:20Z"
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_pitch_loop_cover_left.STEP",
@@ -707,20 +707,20 @@
     {
       "export": "exports/shoulder/shoulder_roll_cap_left.STEP",
       "source": "shoulder/left/shoulder_roll_cap_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "8c1ac677f477179bc1aa7e7844ba4fec3cd7919ef14e9810af0f2716fd6b6ae9",
-      "exportSha256": "ca34b998f8eb2ddce87612325ddf8d56f594a6d5881404bc70ac0bba53910d1f",
-      "recorded": "2026-12-04T18:42:21Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "39c999c0f070c2def58d129b89aa5650ac3209fda2e8cb77c992aad73ebad78b",
+      "exportSha256": "293e3dba3f68c01589f8f9df1a148b247f9dec7e38788c19f38ce7f46b1dd9f7",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_cap_left.STL",
       "source": "shoulder/left/shoulder_roll_cap_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "8c1ac677f477179bc1aa7e7844ba4fec3cd7919ef14e9810af0f2716fd6b6ae9",
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "39c999c0f070c2def58d129b89aa5650ac3209fda2e8cb77c992aad73ebad78b",
       "exportSha256": "dc36319271a76e5213d829487349dac8f1b2efb396cbeadb3addae10e39a2b4e",
-      "recorded": "2026-12-04T18:42:21Z"
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_cover_ring_left.STEP",
@@ -743,92 +743,110 @@
     {
       "export": "exports/shoulder/shoulder_roll_drum_left.STEP",
       "source": "shoulder/left/shoulder_roll_drum_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "dd0ffd9de12b9c1d1e36be20e7623edd503ee4851386e14b05944329bb7f46e0",
-      "exportSha256": "cd61c7ff1235a7168ff28dcbd837f68f342a27e0ee424aa085efa669a8495b7f",
-      "recorded": "2026-12-04T18:42:21Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "fbad608f2636a1d55ebd5d5ef864183bac53d3ff71dc42075c8a0cd86e34fac7",
+      "exportSha256": "18472f8663e3b3aa47732e3d5c2ad86c460756d87bc4468b26ca6d7a74a1e3f1",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_drum_left.STL",
       "source": "shoulder/left/shoulder_roll_drum_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "dd0ffd9de12b9c1d1e36be20e7623edd503ee4851386e14b05944329bb7f46e0",
-      "exportSha256": "02749e928c3295da38b379679fc54c2ea8937c5e7467f6eebd822f2a1020a0e5",
-      "recorded": "2026-12-04T18:42:21Z"
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "fbad608f2636a1d55ebd5d5ef864183bac53d3ff71dc42075c8a0cd86e34fac7",
+      "exportSha256": "35bfe6fb5a5a750b5be00eaf884a8d3990b6679f6878d1884741efbea5aae706",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_drum_port_cap_left.STEP",
       "source": "shoulder/left/shoulder_roll_drum_port_cap_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "f1420ed713f059aba57e1a22d4a0555a38b6eb574ffe04c0a7a8f0963b9dc7c7",
-      "exportSha256": "ec85492ce8577ac16778ef1b5f3fec0f3875e1bdee0cd8ce0ca00ab54626570e",
-      "recorded": "2026-12-04T18:42:22Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "2a3513b599210aa59dd133f6a75b1776ddc84f85d222af2490ec15a77c91cbfc",
+      "exportSha256": "6f12d094e2b9c42f4a5f2a5631d86791584f77e5eea722184758c49b25cafd5e",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_drum_port_cap_left.STL",
       "source": "shoulder/left/shoulder_roll_drum_port_cap_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "f1420ed713f059aba57e1a22d4a0555a38b6eb574ffe04c0a7a8f0963b9dc7c7",
-      "exportSha256": "2ed4b84ac11323b1957a564df7184211a8f8ab12ef61c2bb2306bf0737e2dad0",
-      "recorded": "2026-12-04T18:42:22Z"
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "2a3513b599210aa59dd133f6a75b1776ddc84f85d222af2490ec15a77c91cbfc",
+      "exportSha256": "04c0a6a9ca1b9bdc15f513e8e23cf3629e098ddde65fbb32a285cd8a84321c26",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_drum_top_port_cap_left.STEP",
       "source": "shoulder/left/shoulder_roll_drum_top_port_cap_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "7882deaa2eb3bd6ecae694525361042b0cbdf0db3efb1ff8a605b051afac627f",
-      "exportSha256": "f189e304f19e59bb4fb3bfd4b937b4be33c24bf67a49dc4eacf53e4473d903a2",
-      "recorded": "2026-12-04T18:42:22Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "68b0b2784f81483b9ef8048f29edb9326eb937cfe5eef0a10102833a1481c9e1",
+      "exportSha256": "0ae453f1297199fcda9445d5c1a1c86d61b95c35a305132e4e4133bf7d1056f1",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_drum_top_port_cap_left.STL",
       "source": "shoulder/left/shoulder_roll_drum_top_port_cap_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Rev 2 Happy Curves + optC)",
-      "sourceSha256": "7882deaa2eb3bd6ecae694525361042b0cbdf0db3efb1ff8a605b051afac627f",
-      "exportSha256": "77e842ec96a63b007edb91423d2ebae3a7b882b2ab1c116e6174e787cd4e6431",
-      "recorded": "2026-12-04T18:42:22Z"
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "68b0b2784f81483b9ef8048f29edb9326eb937cfe5eef0a10102833a1481c9e1",
+      "exportSha256": "edd77afc8635474623fec9b079c26ba5e1d42d88137857377f3c7129c7bc2f72",
+      "recorded": "2026-12-06T16:47:49Z"
+    },
+    {
+      "export": "exports/torso/torso_rotor_spacer.STEP",
+      "source": "torso/torso_rotor_spacer.SLDPRT",
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "93eef2a88dd2b69f11dfe47ef8f937b07f271a8e12f28a3a231183c346b3d9c0",
+      "exportSha256": "65861e67d6c791b4c49a7b27aa3970afe07814e48ecf3aca99cae475839c49e1",
+      "recorded": "2026-12-06T16:47:49Z"
+    },
+    {
+      "export": "exports/torso/torso_rotor_spacer.STL",
+      "source": "torso/torso_rotor_spacer.SLDPRT",
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "93eef2a88dd2b69f11dfe47ef8f937b07f271a8e12f28a3a231183c346b3d9c0",
+      "exportSha256": "842e143e9bbfa548f373f4a1c9de3ef863a6f6717ec4a38dc7888c67a40eb86e",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_elbow_stub_retainer_left.step",
       "source": "upper-arm/upper_arm_elbow_stub_retainer_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
-      "sourceSha256": "b64cec1820dbb5c5af409b8dcb00ed934bec7361b3e68e150769c88445b8f352",
-      "exportSha256": "959630f9ed89d0e8961658bddd0d3dd1600a1948d98ec57a6e87c43deccc38b1",
-      "recorded": "2026-12-04T18:42:25Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "7171887439ff7fdcd6caa3c8116326faf59ca796aecc87f8c6013d95f75470b0",
+      "exportSha256": "4f413c9a9cb7e48a8c47024ef967111d2201c3a6b34d9727b6acc4f06b803abc",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_elbow_stub_retainer_left.STL",
       "source": "upper-arm/upper_arm_elbow_stub_retainer_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
-      "sourceSha256": "b64cec1820dbb5c5af409b8dcb00ed934bec7361b3e68e150769c88445b8f352",
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "7171887439ff7fdcd6caa3c8116326faf59ca796aecc87f8c6013d95f75470b0",
       "exportSha256": "6565883c465dd1d8bfb153d9569ae03ac39baf865b3b65535b67b19948863608",
-      "recorded": "2026-12-04T18:42:25Z"
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_back_left.step",
       "source": "upper-arm/upper_arm_organic_back_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
-      "sourceSha256": "97a2087192e640f31724f3b78d491376f13385493cfec8e91f5c5c5f311bff83",
-      "exportSha256": "137b58abf50d5cc0955f8a2a9d1f2e46255f1270e830ab9a22a277ccdf0bb184",
-      "recorded": "2026-12-04T18:42:25Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "22efbfbf42ca8efb9402d72ccb28b7f79ff1f4e1466b17c0127a4906ae4a2c42",
+      "exportSha256": "0c42fc7dbe38052abd958396d526e6abba554a644e642a6b4cf50b451126266c",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_back_left.STL",
       "source": "upper-arm/upper_arm_organic_back_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
-      "sourceSha256": "97a2087192e640f31724f3b78d491376f13385493cfec8e91f5c5c5f311bff83",
-      "exportSha256": "9366b25697542afc41fa7928d53e573087d66b92f7d2c009882b5cce518bdbfa",
-      "recorded": "2026-12-04T18:42:25Z"
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "22efbfbf42ca8efb9402d72ccb28b7f79ff1f4e1466b17c0127a4906ae4a2c42",
+      "exportSha256": "8c2a42783e47cb2ba0eca824d6493592c6b4cc41049eb947e5062e4e9527b1ef",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_back_r1c_left.step",
@@ -851,20 +869,20 @@
     {
       "export": "exports/upper-arm/upper_arm_organic_front_left.step",
       "source": "upper-arm/upper_arm_organic_front_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
-      "sourceSha256": "fb1eefcd95cee022115ed68c5447b3013d8920c8e316ed10b04a921859d2fb31",
-      "exportSha256": "e722f4327614568521ff93b28f0ac8a2a0dd7977350d28a2fbeeba1fd773c397",
-      "recorded": "2026-12-04T18:42:24Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "fec8071b831e26b320d523f3eaf9ef19e89f9f878f3ed9453caf186403e92cff",
+      "exportSha256": "c644c30d93415ba57fe99b5fd748b9bfacff71de6812cc98d576ff9c2f1362d9",
+      "recorded": "2026-12-06T16:47:49Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_front_left.STL",
       "source": "upper-arm/upper_arm_organic_front_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
-      "sourceSha256": "fb1eefcd95cee022115ed68c5447b3013d8920c8e316ed10b04a921859d2fb31",
-      "exportSha256": "01ac09b7871b683859be6ff9a45d6c72f92d9c9795e1225edc3a3498d10a16e3",
-      "recorded": "2026-12-04T18:42:24Z"
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "fec8071b831e26b320d523f3eaf9ef19e89f9f878f3ed9453caf186403e92cff",
+      "exportSha256": "6221d87a211d1ded8520e88f626f05e0d957a97398f93e9cf350466aa2e9634a",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_front_r1c_left.step",
@@ -887,20 +905,20 @@
     {
       "export": "exports/upper-arm/upper_arm_organic_rs02_ring_left.step",
       "source": "upper-arm/upper_arm_organic_rs02_ring_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks STEP AP203 (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
-      "sourceSha256": "a4d70636ee8b9541ad19b7a5b9d162cb250723de03fa576076dba749adecd8e8",
-      "exportSha256": "25df3c15c01f8eeb2829dfc3b7f1b3728721573739d4608acb93bb64caf71d4c",
-      "recorded": "2026-12-04T18:42:25Z"
+      "config": "Default",
+      "settings": "STEP AP203",
+      "sourceSha256": "4ef7e804de6aa9cecedeb88103eaa81a4e8efb41bae9c7ae3476d96ce6a27166",
+      "exportSha256": "202a431c01a5411a4cc29fc375ab4f9333b3a3eb5e87b8ad0209680b7484c390",
+      "recorded": "2026-12-06T16:47:50Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_organic_rs02_ring_left.STL",
       "source": "upper-arm/upper_arm_organic_rs02_ring_left.SLDPRT",
-      "config": "",
-      "settings": "SolidWorks Fine STL (Upper Arm Rev 2 + Keystone 3568 + OTS 25mm grommet)",
-      "sourceSha256": "a4d70636ee8b9541ad19b7a5b9d162cb250723de03fa576076dba749adecd8e8",
+      "config": "Default",
+      "settings": "STL binary fine",
+      "sourceSha256": "4ef7e804de6aa9cecedeb88103eaa81a4e8efb41bae9c7ae3476d96ce6a27166",
       "exportSha256": "7a6c7641d18f347c713b8fb6d6b198f26132d265ffd18466bf08327eb59ded78",
-      "recorded": "2026-12-04T18:42:25Z"
+      "recorded": "2026-12-06T16:47:50Z"
     }
   ]
 }

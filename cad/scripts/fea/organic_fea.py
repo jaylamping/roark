@@ -16,10 +16,10 @@ from p3_fea import CASES, F, GOLD, PARTS, CY, CZ, I, cyl, pl, run, VARIANT, pyth
 PARTS['organic'] = F / os.environ.get('ORG_MODEL', 'UA_ORGANIC_BONDED_v28.SLDPRT')   # v4: ring chamfer as printed; v3: ring joined only through its dogs, lug root fillets
 FG, MG = 62.0, 17.2
 SEAT = cyl(35.9, [129, 295, -35, 212, 304, 47])
-RS02 = cyl(32.75, [153, 170, -30, 166.0, 250, 42])      # ring bore only: no rigid tie to the drum
+RS02 = cyl(32.75, [147.5, 170, -30, 166.0, 250, 42])      # ring bore only (Rev 1 X=153.8 / Rev 2 X=148.1): no rigid tie to the drum
 P = lambda r, a: (CY + r * math.cos(math.radians(a)), CZ - r * math.sin(math.radians(a)))
 REGIONS = {'ring_zone_excluded': [147.0, 165.8, -45, 165.8, 255, 52], 'neck_blend': [130, 215, -45, 211, 262, 52], 'drum_wall': [144, 165, -45, 196, 255, 52],
-           'rib': [151, 165, -45, 158, 255, 52], 'lug': [135, 165, -45, 145, 255, 52], 'neck': [130, 262, -45, 211, 296, 52]}
+           'rib': [144, 165, -45, 158, 255, 52], 'lug': [135, 165, -45, 145, 255, 52], 'neck': [130, 262, -45, 211, 296, 52]}
 LOADS = {}
 for th in (0, 45, 90, 135, 180):
     g = (0.0, -math.cos(math.radians(th)), -math.sin(math.radians(th)))
@@ -32,7 +32,7 @@ LOADS['G90Y'] = (LOADS['G90'][0], (LOADS['G90'][1][0], 17.0, 0.0))      # 2026-1
 LOADS['G90YM'] = (LOADS['G90'][0], (LOADS['G90'][1][0], -17.0, 0.0))      # 2026-11-13 (review): G90 with the yaw peak at -17, the sign that loads the insert-side plate-hole edge
 LOADS['E34'] = ((0.0, 0.0, -FG), (34.0, 0.0, 0.0))
 LOADS['E17'] = ((0.0, 0.0, -FG), (17.0, 0.0, 0.0))          # the RS02's own peak on its housing
-RING_ZONE = [152.8, 140.0, -50.0, 165.8, 280.0, 60.0]   # merged ring and its corners into rib and wall: bond artefact, keys by hand
+RING_ZONE = [147.0, 140.0, -50.0, 165.8, 280.0, 60.0]   # merged ring (Rev 2 X=148.1..165.7) and its corners into rib and wall: bond artefact, keys by hand
 for k, (f, m) in LOADS.items():
     base = dict(part='organic', fix=[('fixed', SEAT)], remote=(RS02, GOLD, f, m), regions=REGIONS, exclude=[RING_ZONE])
     CASES[k] = dict(base, el=3.0)

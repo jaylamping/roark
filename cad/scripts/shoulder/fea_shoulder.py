@@ -26,7 +26,12 @@ F = CAD / '_sim' / 'shoulder'
 F.mkdir(parents=True, exist_ok=True)
 RUNS = F / 'fea_runs.json'
 I = lambda v=0: VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, v)
-EX, NU, YIELD, LAYER, RHO = 1.9e9, 0.38, 45.0, 0.5, 1270.0
+FEA_MATERIAL = os.environ.get('FEA_MATERIAL', 'PET_GF15').upper()
+if FEA_MATERIAL == 'PETG':
+    EX, NU, YIELD, LAYER, RHO = 1.9e9, 0.38, 45.0, 0.5, 1270.0
+else:
+    # Conservative as-printed Polymaker Fiberon PET-GF15 (15% knockdown from annealed TDS; 50 MPa bulk / 38 MPa layer Z / ~22 MPa layer shear)
+    EX, NU, YIELD, LAYER, RHO = 3.5e9, 0.36, 50.0, 38.0 / 50.0, 1430.0
 PARTS = {'hub': F / os.environ.get('HUB_FEA_FILE', 'hub_fea.SLDPRT')}   # a second solve stream uses its own copy
 PARTS['fork'] = F / os.environ.get('FORK_FEA_FILE', 'fork_fea.SLDPRT')
 PARTS['fork1'] = F / 'fork1_fea.SLDPRT'

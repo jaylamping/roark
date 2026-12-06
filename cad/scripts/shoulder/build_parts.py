@@ -1256,14 +1256,16 @@ def build_fork_front():
     if FORK_REV == 'optC':
         # Option C (+40 deg re-clock -> 268 deg in-use socket): low Phillips-screw relief around both sockets (r 40.5, Y 350.9..355.8),
         # compact upper pocket for unused 88 deg socket (r 38.8, Y 355..362 -> >= 4.6 mm front cuff wall), solid 2.8 mm bridge above
-        # rear plug bay (Y 362.0..364.8, > 5.5 mm clear of rear cap), and straight-through 18 x 10 mm rear plug bay along -Z.
+        # rear plug bay (Y 362.0..364.8, extended to r 34.5 RS02 rear-cap clear so zero thin roof slivers remain), and straight-through
+        # 18 x 10 mm rear plug bay along -Z with flat top at Y 362.0 (clears SEAT_Y[1]=361.9 cleanly inside r < 34.5).
         extrude(d, zsk(d, JZ0, 'PLUG_BRIDGE', lambda s_: s_.rpoly(rect_pts((RX - 4.0, 363.2, JZ0), X, Y, 28.0, 3.2), [1.2] * 4)),
-                'PLUG_BRIDGE', 14.5, Z, lo=-1.0)
+                'PLUG_BRIDGE', 21.5, Z, lo=-1.0)
+        yaw_rev(d, 'PLUG_BRIDGE_RS02_CLEAR', [(0, 361.5), (34.5, 361.5), (34.5, 366.0), (0, 366.0)], cut=True)
         extrude(d, ysk(d, SEAT_Y[0] - 1, 'SOCKETS_LOW', lambda s: [sector(s, lambda r, a: ypt(r, a, SEAT_Y[0] - 1), 30.0, 40.5, a0, a1, 1.5) for a0, a1 in SOCKET_POCKETS]),
                 'SOCKETS_LOW', 6.8, Y, cut=True)
         extrude(d, ysk(d, SEAT_Y[0] + 3.0, 'SOCKETS_HI', lambda s: sector(s, lambda r, a: ypt(r, a, SEAT_Y[0] + 3.0), 30.0, 38.8, 66.0, 102.0, 1.5)),
                 'SOCKETS_HI', 7.2, Y, cut=True)
-        extrude(d, zsk(d, JZ0 - 0.6, 'PLUG_BAY', lambda s_: s_.rpoly(rect_pts((RX - 4.0, 357.0, JZ0 - 0.6), X, Y, 18.0, 10.0), [1.5] * 4)),
+        extrude(d, zsk(d, JZ0 - 0.6, 'PLUG_BAY', lambda s_: s_.rpoly(rect_pts((RX - 4.0, 357.0, JZ0 - 0.6), X, Y, 18.0, 10.0), [1.5, 1.5, 0.0, 0.0])),
                 'PLUG_BAY', 24.0, Z, cut=True)
     elif FORK_REV == 'optA':
         # Option A (228 deg clocking): open-top plug pocket (zero 0.8 mm enclosed roof) + over-deck lead channel clear of M4 inserts
@@ -1311,12 +1313,15 @@ def build_fork_front():
                 outer = [(RX + sg * (EV.sleeve_r(a_, y_) + 3.0), y_, YZ) for y_ in prof[::-1]]
                 s_.poly(inner + outer)
         extrude(d, s_.feat, 'SEAM_LINES', 1.0, (0, 0, 1), cut=True, mode=MID)
-    # insert bosses inside the sleeve's hollow, from the joint face 11.5 mm in (>= 2.3 mm floor behind 9.2 mm insert bores)
+    # insert bosses inside the sleeve's hollow, from the joint face 12.0 mm in (>= 2.8 mm floor behind 9.2 mm insert bores;
+    # optC starts flush at JZ0 with r=4.6 mm so the outer -30.8 mm boss keeps >= 1.80 mm radial wall right at Z=JZ0 while staying >= 2.8 mm inside the sleeve)
     _boss_pts = JOINT_PTS if FORK_REV in ('optA', 'optC') else JOINT_PTS[2:]
-    _boss_d = 11.5 if FORK_REV in ('optA', 'optC') else 11.0
+    _boss_z0 = JZ0 if FORK_REV == 'optC' else (JZ0 + 0.5)
+    _boss_r = 4.6 if FORK_REV == 'optC' else 4.5
+    _boss_d = 12.0 if FORK_REV == 'optC' else (11.5 if FORK_REV == 'optA' else 11.0)
     _ins_d = 10.2 if FORK_REV in ('optA', 'optC') else 12.0   # starts at JZ0 - 1 -> 9.2 mm deep (M4 x 8.1 + 1.1 mm melt pocket)
     for i_, (dx, jy) in enumerate(_boss_pts):
-        extrude(d, zsk(d, JZ0 + 0.5, f'INSERT_BOSS_{i_}', lambda s, dx=dx, jy=jy: s.circle((RX + dx, jy, JZ0 + 0.5), 4.5)),
+        extrude(d, zsk(d, _boss_z0, f'INSERT_BOSS_{i_}', lambda s, dx=dx, jy=jy: s.circle((RX + dx, jy, _boss_z0), _boss_r)),
                 f'INSERT_BOSS_{i_}', _boss_d, Z, lo=-1.0)
     extrude(d, zsk(d, JZ0 - 1, 'JOINT_INSERTS', lambda s: [s.circle((RX + dx, jy, JZ0 - 1), 2.8) for dx, jy in JOINT_PTS]),
             'JOINT_INSERTS', _ins_d, Z, cut=True)
