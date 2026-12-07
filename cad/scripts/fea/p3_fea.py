@@ -30,7 +30,12 @@ RUNS = F / 'fea_runs.json'
 PARTS = {'arm': F / 'UA2_ARM.SLDPRT', 'carrier': F / 'UA2_CARRIER.SLDPRT', 'fork': F / 'marengo_forearm_left.SLDPRT', 'fork_stop': F / 'fork_stop.SLDPRT', 'carrier_v1': F / 'carrier_v1.SLDPRT', 'carrier_v5': F / 'carrier_v5.SLDPRT', 'carrier_v6': F / 'carrier_v6.SLDPRT', 'carrier_v2': F / 'carrier_v2.SLDPRT', 'carrier_v3': F / 'carrier_v3.SLDPRT', 'fork_stop2': F / 'fork_stop2.SLDPRT', 'carrier_v4': F / 'carrier_v4.SLDPRT', 'distal': F / 'marengo_forearm_distal_left.SLDPRT'}
 I = lambda v=0: VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, v)
 CY, CZ = 209.860668, 5.985875
-EX, NU, YIELD, LAYER, RHO = 1.9e9, 0.38, 45.0, 0.5, 1190.0
+FEA_MATERIAL = os.environ.get('FEA_MATERIAL', 'PET_GF15').upper()
+if FEA_MATERIAL == 'PETG':
+    EX, NU, YIELD, LAYER, RHO = 1.9e9, 0.38, 45.0, 0.5, 1190.0
+else:
+    # Conservative as-printed Polymaker Fiberon PET-GF15 (15% knockdown from annealed TDS; 50 MPa bulk / 38 MPa layer Z / ~22 MPa layer shear)
+    EX, NU, YIELD, LAYER, RHO = 3.5e9, 0.36, 50.0, 38.0 / 50.0, 1430.0
 GOLD = (170.49, 209.861, 5.986)
 
 

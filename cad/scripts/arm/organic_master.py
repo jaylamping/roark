@@ -301,8 +301,8 @@ def upper_details(d):
             if R1D:      # collar foot: a 45 deg chamfer from the bore edge down into the arm's inside wall (r ~36.2) instead of the
                 # 0.3 ledge and its re-entrant corner (R1c STOP_0 layer 1.29 at 0.5 mm); the triangle's outer part lies in the skin
                 y_revolve(d, 'SEAT_COLLAR_FOOT', [(SEAT_R, FLOOR_Y), (37.0, FLOOR_Y), (37.0, FLOOR_Y - 1.1)])
-        if R1D:      # load flank 0.1 (ARM_FLANK_GAP) off the groove's, measured normal to the flank
-            gap = float(os.environ.get('ARM_FLANK_GAP', '0.1'))
+        if R1D:      # load flank off the groove's, measured normal to the flank (R1e/Rev 2: 0.0 with seam lead-in)
+            gap = float(os.environ.get('ARM_FLANK_GAP', '0.0' if ARM_REV == '2' else '0.1'))
             ly = lambda r_: y0 + (35.8 - r_) * t30 + gap / math.cos(math.radians(30.0))
         tc = float(os.environ.get('ARM_RIDGE_TIP_CHAMFER', '0.2'))      # load-flank tip corner, clear of the groove's 0.4 bottom round (its tangent point is at r 34.5)
         tip = [(34.5 + tc * math.cos(math.radians(30.0)), ly(34.5 + tc * math.cos(math.radians(30.0)))), (34.5, ly(34.5) + tc)] if tc > 0 else [(34.5, ly(34.5))]
@@ -320,7 +320,7 @@ def upper_details(d):
         prof = [(36.3, ly(36.3))] + tip + top + [(35.9, ny(35.9)), (36.3, ny(35.9))]      # stays inside Y 302 (the arm's end face)
         # two partial revolves, one per arc, centred on theta 90 / 270 (2026-11-11: a full revolve trimmed back to r 35.88 left a
         # 0.02 mm band proud of the bore all round, which broke the FEA mesh)
-        RING = R1D and os.environ.get('ARM_RIDGE_RING') == '1'      # 2026-11-12: full-ring ridge (each half a full semicircle through the seam)
+        RING = R1D and os.environ.get('ARM_RIDGE_RING', '1' if ARM_REV == '2' else '0') == '1'      # 2026-11-12 R1e/R1g: full-ring ridge (each half a full semicircle through the seam)
         if RING:
             y_revolve(d, 'SEAT_RIDGE_RING', prof)
         for sgn, tag in (() if RING else ((1, 'F'), (-1, 'B'))):
@@ -328,7 +328,7 @@ def upper_details(d):
                 sk_.poly([(HX, y_, CZ + sgn * r_) for r_, y_ in prof])
                 centerline(sk_, (HX, 150, CZ), (HX, 340, CZ))
             revolve(d, sk_.feat, f'SEAT_RIDGE{tag}', None, False, angle=RIDGE_ARC[1] - RIDGE_ARC[0], mid=True, lo=0.01)
-        if R1D and os.environ.get('ARM_RIDGE_TAPER', '1') == '1' and os.environ.get('ARM_RIDGE_RING') != '1':      # 2026-11-12 (R1d baseline): the ridge ends governed at the stop
+        if R1D and os.environ.get('ARM_RIDGE_TAPER', '1') == '1' and not RING:      # 2026-11-12 (R1d baseline): the ridge ends governed at the stop
             # (abrupt full-depth ends). The tip radius ramps smoothly (half cosine: no kink where the full-height tip starts) from r 34.8
             # at theta 45 / 135 / 225 / 315 to the bore (r 35.9) at 35 / 145 / 215 / 325: no flat end faces. Cut by a Y-extrude of the
             # region r 33 .. r_tip(theta), over Y 297.9-301.7 only (the ridge's span), running 0.5 deg past the end at the bore radius.
@@ -345,7 +345,7 @@ def upper_details(d):
                 with Sk(d, plane(d, 'Y', 299.8, f'RIDGE_TAPER{k_}_P'), f'RIDGE_TAPER{k_}') as sk_:
                     sk_.poly(pts)
                 feat(d, sk_.feat, f'RIDGE_TAPER{k_}', 3.8, True, mode=MID, lo=0.01)
-        rp = float(os.environ.get('ARM_RIB_PROUD', '0.25')) if R1D else 0.0
+        rp = float(os.environ.get('ARM_RIB_PROUD', '0.0' if ARM_REV == '2' else '0.25')) if R1D else 0.0
         if rp > 0:      # R1d crush ribs on the load flank: 6 per arc, 1 wide (tangential), over r 34.95-35.75, rp proud of the flank
             # (0.25 to print: 0.15 interference on the 0.1 gap; 0.1 in the FEA = touching). Each lies in a plane through the hub axis,
             # which carries the front rib at theta and the back one at theta + 180.
@@ -360,7 +360,7 @@ def upper_details(d):
                 q = [(A[0] + 0.25 * s30, A[1] + 0.25 * c30), (B[0] + 0.25 * s30, B[1] + 0.25 * c30), (B[0] - rp * s30, B[1] - rp * c30), (A[0] - rp * s30, A[1] - rp * c30)]
                 c_, s_ = math.cos(math.radians(th)), math.sin(math.radians(th))
                 return [(HX + r_ * c_, y_, CZ + r_ * s_) for r_, y_ in q]
-            rib_th = (15.0, 45.0, 75.0, 105.0, 135.0, 165.0) if os.environ.get('ARM_RIDGE_RING') == '1' else (49.0, 65.0, 81.0, 99.0, 115.0, 131.0) if os.environ.get('ARM_RIDGE_TAPER', '1') == '1' else (45.0, 63.0, 81.0, 99.0, 117.0, 135.0)      # ribs on the full-height part only
+            rib_th = (15.0, 45.0, 75.0, 105.0, 135.0, 165.0) if RING else (49.0, 65.0, 81.0, 99.0, 115.0, 131.0) if os.environ.get('ARM_RIDGE_TAPER', '1') == '1' else (45.0, 63.0, 81.0, 99.0, 117.0, 135.0)      # ribs on the full-height part only
             for k_, th in enumerate(rib_th):
                 a_ = th - 90.0
                 pts_ = rib_pts(th) + rib_pts(th + 180.0)
@@ -400,7 +400,7 @@ def upper_details(d):
         # R1e (2026-11-12): ARM_END_DROP lowers the end face so a printed PETG shim ring (r 36.2-38.4, picked by trial at assembly)
         # sits between it and the hub disc: the play-free joint. Everything from the bore (r 35.9) out past the skin above the new end
         # face comes off; the 0.5 chamfer and the ridge-top flat follow the end face down.
-        drop = float(os.environ.get('ARM_END_DROP', '0'))
+        drop = float(os.environ.get('ARM_END_DROP', '0.70' if ARM_REV == '2' else '0'))
         ye = HUB_JOINT - drop
         if drop > 0:
             y_revolve(d, 'END_DROP', [(SEAT_R, ye), (41.0, ye), (41.0, HUB_JOINT + 0.5), (SEAT_R, HUB_JOINT + 0.5)], cut=True)
@@ -413,12 +413,12 @@ def upper_details(d):
                 rf0 = 35.6 if drop <= 0 else min(35.6, (ye - ec) - 265.8)
                 yt_ = ye + 0.3 if drop <= 0 else HUB_JOINT + 0.5      # R1e: clear the old ridge top completely (ye + 0.3 left a free 0.1 sliver at Y 301.6-301.7)
                 y_revolve(d, 'RIDGE_TOP_FLAT', [(rf0, ye - ec), (SEAT_R, ye - ec), (SEAT_R + ec, ye), (SEAT_R + ec, yt_), (rf0, yt_)], cut=True)
-        li = os.environ.get('ARM_SEAM_LEADIN')      # "relief,length" (R1e: "0.1,2.0")
+        li = os.environ.get('ARM_SEAM_LEADIN', '0.1,2.0' if ARM_REV == '2' else '')      # "relief,length" (R1e: "0.1,2.0")
         if li and R1D:      # R1e lead-in: the load flank relieved 'relief' along its normal over the last 'length' mm of arc at each ridge end
             # (the seam faces, theta 0 and 180, both halves), so a zero-gap flank does not bind or scuff where the halves slide tangentially
             # on closing; prisms along Z through the seam plane, CZ +- length
             rl, ll = (float(t) for t in li.split(','))
-            gap_ = float(os.environ.get('ARM_FLANK_GAP', '0.1'))
+            gap_ = float(os.environ.get('ARM_FLANK_GAP', '0.0' if ARM_REV == '2' else '0.1'))
             lyr = lambda r_: y0 + (35.8 - r_) * t30 + gap_ / math.cos(math.radians(30.0))
             dn = rl / math.cos(math.radians(30.0))
             rs = list(np.linspace(34.4, SEAT_R, 9))      # to the bore radius exactly: not into the collar wall
@@ -645,6 +645,18 @@ def fore_details(d):
         d2 = math.degrees(2.2 / STOP['r0'])                   # the slot ends get the full 2.2 mm for the R2 fillets on the lug's end edges
         arc_band(d, 'SLOT_END_LO', STOP['r0'] - 1.6, STOP['r1'] + 0.5, lo - d2, lo + 2.0, ix[1] - 2.1, ix[1] + 0.5, cut=True)
         arc_band(d, 'SLOT_END_HI', STOP['r0'] - 1.6, STOP['r1'] + 0.5, hi - 2.0, hi + d2, ix[1] - 2.1, ix[1] + 0.5, cut=True)
+        # 5-DOF audit clearance fix: 1.4 x 45 deg chamfer on the stop slot mouth outer rim (X = 139.6..141.0, r = 37.0 -> 38.4)
+        # so the upper_arm_organic_back_left stop lug root fillet clears by >= 0.50 mm across 0-124 deg (replaces 0.05-0.09 mm).
+        # Mid-plane revolve of 250 deg about phi = 0 (+Y) spans [-125 deg, +125 deg], covering the full slot [-68.3, +124.3]
+        # while staying clear of the lap-joint sector [130, 215.5].
+        r_out = STOP['r1'] + 0.5
+        ch = 1.4
+        pl_ch = plane(d, 'Z', CZ, 'SLOT_MOUTH_CHAMFER_P')
+        with Sk(d, pl_ch, 'SLOT_MOUTH_CHAMFER') as s_ch:
+            s_ch.poly([(ix[1] - ch, CY + r_out - 0.5, CZ), (ix[1] - ch, CY + r_out, CZ),
+                       (ix[1] + 0.5, CY + r_out + ch + 0.5, CZ), (ix[1] + 0.5, CY + r_out - 0.5, CZ)])
+            centerline(s_ch, (90, CY, CZ), (260, CY, CZ))
+        revolve(d, s_ch.feat, 'SLOT_MOUTH_CHAMFER', None, True, angle=250.0, mid=True, lo=0.5)
     else:
         # slot for the dowel: its path over 0-124 deg, with R4.1 ends where it stops (forearm frame: drum phi sits at phi - flex)
         lo, hi = PIN['phi'] - STOP['travel'], PIN['phi']
@@ -781,7 +793,8 @@ def fore():
             cp = e.GetCurveParams3
             if abs(cp.StartPoint[0] * 1000 - cp.EndPoint[0] * 1000) < 0.01 and cp.StartPoint[1] * 1000 > y_plate_bottom + 0.2:
                 rim.append(e)
-        fillet_edges(d, rim, (6, 5, 4, 3), f'CHEEK{i}_ROUND')
+        # R01-D: flatter, crisper beveled elbow clevis cheeks (2.5 mm crisp bevel/round instead of puffy R6)
+        fillet_edges(d, rim, (2.5, 2.0, 3.0), f'CHEEK{i}_ROUND')
     # combine the plates with the belly
     bs = list(d.GetBodies2(0, True))
     main = max(bs, key=lambda b_: b_.GetMassProperties(1190)[3])

@@ -290,7 +290,7 @@ def main():
     report['dowel_and_bearing_check'] = dict(
         pin_spec='3x Ø4x16 mm ISO 2338 hardened steel (1000 MPa yield / 600 MPa shear)',
         engagement_mm=dict(rs03_blind_7mm=eng_rs03, spacer_6061=t_spacer, rev_c_pad_7_5mm=eng_pad),
-        m4_bolts='6x M4 Class 12.9, length = L_RevC + 2.5 mm (preserves 6.5-7.0 mm into 8.0 mm RS03 blind threads)',
+        m4_bolts='6x M4x20 Class 12.9 SHCS + Ø9x0.8 washer (5.0 mm engagement into 6.0 mm RS03 output blind threads through 11.7 mm PAD + 2.50 mm spacer; M4x22 bottoms)',
         zero_friction_60Nm=dict(
             F_pin_N=round(F_pin, 1),
             pin_shear_MPa=round(tau_pin, 1),

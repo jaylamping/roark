@@ -18,6 +18,7 @@ RS02_REAR, RS02_SEAT, RS02_UNDER, RS02_OUT = 365.26, 351.86, 323.86, 319.86   # 
 HUB_ARM_DROP = 3.0               # mm the arm's exports (still in their pre-E1 coordinates) are lowered by in the assembly checks
 HUB_FACE_TO_ARM_SEAT = 20.86
 PETG = 1.27e-3                   # g/mm3, solid
+PET_GF15 = 1.43e-3               # g/mm3, solid Polymaker Fiberon PET-GF15
 DISH_R0 = 23.5
 DISH_Y = float(__import__('os').environ.get('DISH_Y', 318.36))   # HUB REV B: floor top raised 315.8 -> 318.36 (yaw-loop gap 8.06 -> 5.5)
 DISH_FILLET = 1.5
@@ -46,11 +47,8 @@ LOOK = os.environ.get('LOOK', '')
 SHAPE_A = True       # look option a, chosen by Joey 2026-11-11 20:01Z (look-options/OPTIONS.md)
 FRONT_BLEND = '3'    # front blend variant 3, the true wrap: adopted by Joey 2026-11-12 02:54Z (look-options/front_blend)
 if SHAPE_A:
-    # option a (match the arm): the drum as a bobbin like the forearm cheeks (forearm_organic_cheek_*: rolled rims at both
-    # ends, a slightly smaller middle). Never above the round-1 r 57, so every clearance to the drum holds.
-    # middle r 56.1, not lower: the RS03 lug slots and the top connector window inside reach r 54.5 (1.6 mm skin)
-    DRUM_CROWN = [(DRUM_Z0, 54.0), (-26.0, 56.0), (-22.0, 57.0), (-17.5, 56.6), (-11.0, 56.1), (17.0, 56.1), (23.0, 56.6), (27.5, 57.0),
-                  (31.5, 56.0), (LIP_Z1, 54.0)]
+    # R01-D: smooth continuous rounded dome over the roll drum (no pinched bobbin waist), r 57 max so every clearance holds.
+    DRUM_CROWN = [(DRUM_Z0, 54.5), (-24.0, 56.2), (-14.0, 57.0), (14.0, 57.0), (27.0, 56.2), (33.0, 55.2), (LIP_Z1, 54.5)]
 # ORGANIC: the drum skin is a loft through these (Z, r) circles: crowned, r 57 at most (RS02 passes 2.6 mm below it)
 CAP_RIM_R = 54.5                 # ORGANIC: the cap rim continues the drum's rear end
 FRONT_CROWN = dict(z0=42.0, z1=49.0, inset=9.0)   # ORGANIC: the fork front face crowns forward to Z 49 (was flat at 47)
@@ -152,13 +150,14 @@ _db = lambda k_, d_: type(d_)(os.environ.get('DRUM_B_' + k_.upper(), d_ if DRUM_
 DRUM_B = dict(collar_r=_db('collar_r', 30.0), relief_y=_db('relief_y', 15.8), relief_trim=_db('relief_trim', 0.5), win_round=_db('win_round', 3.0 if DRUM_REV == 'C' else 2.0),
               bell_solid=_db('bell_solid', 0), relief_round=_db('relief_round', 0.0), ledge_round=_db('ledge_round', 0.0),
               lip_round=_db('lip_round', 0.0), driver_holes=_db('driver_holes', 0.0))
-DRUM_B['open_windows'] = [float(a_) for a_ in os.environ.get('DRUM_B_OPEN_WINDOWS', '45,270,315' if DRUM_REV in ('B', 'C') else '').split(',') if a_]
+# R01-D: smooth closed dome over the roll drum (no cutout oval windows at 45/270/315; keep only the single driver port at 0 deg)
+DRUM_B['open_windows'] = [float(a_) for a_ in os.environ.get('DRUM_B_OPEN_WINDOWS', '').split(',') if a_]
 RS03_BUMP = dict(RS03_BUMP, x0=RS03_BUMP['x0'] + DRUM_B['relief_trim'], z0=-12.6 if DRUM_B['driver_holes'] else RS03_BUMP['z0'],
                  y=DRUM_B['relief_y'] or RS03_BUMP['y'])
 PAD_PIN_ANGLES = [-104.0 + 120.0 * k for k in range(3)]   # 3 x Ø4 blind locating pins midway between PAD_HOLES on r 15.2 (official RS03 7.0 mm blind)
 if DRUM_REV == 'C':
-    DRUM_CROWN = [(DRUM_Z0, 55.6), (-25.5, 56.6), (-22.0, 57.0), (-17.5, 56.6), (-11.0, 56.1), (17.0, 56.1), (23.0, 56.6), (27.5, 57.0),
-                  (31.5, 56.6), (34.5, 56.2), (LIP_Z1, 55.6)]
+    # R01-D smooth continuous dome keeping Rev C raised end rims (r 55.6 at both ends -> >= 2.25 mm lip & cap rim walls, r 57.0 max)
+    DRUM_CROWN = [(DRUM_Z0, 55.6), (-24.0, 56.6), (-14.0, 57.0), (14.0, 57.0), (27.0, 56.6), (33.0, 56.2), (LIP_Z1, 55.6)]
     BELL['x'] = (106.8, 113.0, 120.0, 127.0, 134.0, 141.0)   # 0.1 mm outboard of Rev C RING x1=106.7 (zero clash)
     BELL['wall'] = 3.5
     TOPWIN = dict(x=12.5, z0=-28.5, z1=-8.0)   # x=12.5 clears 67.5/112.5 lug slots by >=1.0 mm; z1=-8.0 opens full BRANCH_S
