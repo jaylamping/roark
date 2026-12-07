@@ -12,7 +12,7 @@ The torso's removable outer cosmetic panels.
 | Panel | Envelope (`X × Y × Z`, mm) | Key features |
 | --- | --- | --- |
 | `shell_chest_front` | `242 × 245 × 108` | Seamless matte titan-gray chest (`Y = 250..495`, zero center sternum seam); inner face `Z ≥ 84.0 mm` over Power Board B5 Mini-Fit Jr brake plugs; curved lower overhang hides heatsink intake. |
-| `shell_chest_rear` | `242 × 245 × 102` | Seamless matte titan-gray upper back (`Y = 250..495`, zero center spine seam); clearance aperture for skeleton-mounted upper-back E-stop + paired shoulder-blade exhaust slots over the rear `2× HS50` plate. |
+| `shell_chest_rear` | `242 × 245 × 102` | Seamless matte titan-gray upper back (`Y = 250..495`, zero center spine seam); paired shoulder-blade exhaust slots over the rear `2× HS50` plate (skeleton E-stop + Reset console rises cleanly above `Y = 495` at `Y = 495..545`). |
 | `shell_pitch_collar` (L/R) | `166 × 166 × 30.5` | Modular flared socket collars (`X = ±121..±137.5`) seating on the circular armhole seam so chest shells print straight on the `256 mm` P2S bed. |
 | `shell_waist_front` | `172 × 175 × 96` | Matte charcoal lower front panel (`Y = 115..290` center arch); 3 flush angled cooling slits per flank; nests cleanly under the chest overhang. |
 | `shell_waist_rear` | `172 × 175 × 94` | Quick-remove matte charcoal rear service hatch (`Y = 115..290`); recessed clearance bezel for the skeleton-mounted `XT90S` 48 V bench-PSU inlet (`Y = 148–170 mm`). |

@@ -147,25 +147,22 @@ def build_hs50_pair(sw):
         with K.Sk(d, pl, f'HS50_{i}_SK') as s:
             s.rect((cx - 14.85, 432.0 - 24.55, -81.4), (cx + 14.85, 432.0 + 24.55, -81.4))
         K.extrude(d, s.feat, f'HS50_{i}', 14.8, mode=K.MID)
-    # 2x Airpax 67L120 TO-220 thermostats between the HS50s (Z = -79..-74)
+    # 2x Airpax 67L120 TO-220 thermostats, one directly at the foot of each HS50 (X=+-21, Y=400, Z=-79..-74)
     pl_t = K.plane(d, 'Z', -76.5, 'PL_THERM')
-    for i, ty in enumerate((417.0, 447.0)):
+    for i, tx in enumerate((-21.0, +21.0)):
         with K.Sk(d, pl_t, f'THERM_{i}_SK') as s:
-            s.rect((-5.0, ty - 7.5, -76.5), (5.0, ty + 7.5, -76.5))
+            s.rect((tx - 5.0, 392.5, -76.5), (tx + 5.0, 407.5, -76.5))
         K.extrude(d, s.feat, f'THERM_{i}', 5.0, mode=K.MID)
     return _save_part(sw, d, 'ref_hs50_pair')
 
 
 def build_usb_can_buck5v(sw):
-    """2x USB-CAN adapters (30x60x12 stacked) + 12->5 V 6 A Pi buck (45x30x18) on +X shelf beside Pi 5."""
+    """2x isolated USB-CAN adapters stacked at X=61..76, Z=-24..+24 (26 mm clear of Pi 5 USB-A/Ethernet face at X=35)."""
     import swkit as K
     d = K.new_part(sw, ELEC_DIR / 'ref_usb_can_buck5v.SLDPRT')
-    # 2x USB-CAN adapters stacked on +X floor (X=38..53? No: 30 wide x 60 long along Z -> X=38..68, Z=-36..+24? Stay Z=-38..+14 -> 52 mm, or orient 60 along Y/X)
-    # Orient 2x USB-CAN adapters upright/flat at X=38..54 (16 mm) or stacked along Y at X=37..53, Z=-36..+14:
-    # Actually compact USB-CAN (CANable/Waveshare USB-CAN-A) is ~18 x 52 x 12 mm; model conservative 26 x 52 x 12 mm stacked x2
-    pl_c = K.plane(d, 'Y', 373.0, 'PL_CAN')
+    pl_c = K.plane(d, 'Y', 380.6, 'PL_CAN')
     with K.Sk(d, pl_c, 'CAN_STACK_SK') as s:
-        s.rect((37.0, 373.0, -37.0), (54.0, 373.0, 14.0))
+        s.rect((61.0, 380.6, -24.0), (76.0, 380.6, 24.0))
     K.extrude(d, s.feat, 'USB_CAN_PAIR', 26.0, mode=K.MID)
     return _save_part(sw, d, 'ref_usb_can_buck5v')
 
@@ -223,6 +220,21 @@ def make_populated_sheet():
     S.sheet(upper_parts, FRAME_DIR / 'torso_upper_populated_sheet.png', px=480, together=True)
 
 
+def check_overlaps(summary):
+    """Verify zero 3D AABB overlaps across all generated electronics/sensor reference parts."""
+    overlaps = []
+    for i, a in enumerate(summary):
+        b1 = a['bbox']
+        for b in summary[i + 1:]:
+            b2 = b['bbox']
+            gap = max(max(b1[k] - b2[k + 3], b2[k] - b1[k + 3]) for k in range(3))
+            if gap < -0.1:
+                overlaps.append((a['part'], b['part'], round(gap, 2)))
+    if overlaps:
+        raise RuntimeError(f'Electronics reference AABB overlaps detected: {overlaps}')
+    print(f'ELECTRONICS CLASH CHECK PASSED: 0 overlaps across {len(summary)} parts')
+
+
 def main():
     ELEC_DIR.mkdir(parents=True, exist_ok=True)
     import swkit as K
@@ -239,6 +251,7 @@ def main():
             build_usb_can_buck5v(sw),
             build_b5_and_buck12(sw),
         ]
+    check_overlaps(summary)
     (ELEC_DIR / 'electronics_summary.json').write_text(json.dumps(summary, indent=2))
     make_populated_sheet()
     print('ELECTRONICS REF BUILD COMPLETE:', len(summary), 'parts')

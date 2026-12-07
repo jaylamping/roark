@@ -185,12 +185,12 @@ def build_upper_core(sw, out_dir, fea_clean=False):
             for dx in (-10.16, +10.16):
                 for dz in (-7.62, +7.62):
                     s.circle((ix + dx, 489.0, iz + dz), 1.35)
-            s.circle((D.ESTOP_CENTER_XY[0], 489.0, -62.0), 5.0)
-            s.circle((D.RESET_CENTER_XY[0], 489.0, -62.0), 5.0)
+            s.circle((D.ESTOP_CENTER_XY[0], 489.0, -52.0), 5.0)
+            s.circle((D.RESET_CENTER_XY[0], 489.0, -58.0), 5.0)
         K.extrude(d, s.feat, 'CUT_ROOF_ELEC_HOLES', 24.0, cut=True, mode=K.MID)
 
     # 8. Open-frame Jetson Orin Nano mid-shelf (Y = 412..417, 5 mm thick, 68x52 mm airflow cutout, front +Z I/O) +
-    #    4 outboard support posts at X=+-55..+-60, Z=-38..-28 & +28..+38 -> leaves Pi 5 USB/Ethernet/USB-C wide open!
+    #    4 outboard support posts at X=+-55..+-60, Z=-44..-36 & +28..+38 -> leaves Pi 5 USB-A/Ethernet (Z=-32..+8) 100% clear!
     pl_jet = K.plane(d, 'Y', 414.5, 'PL_JET')
     with K.Sk(d, pl_jet, 'JET_SHELF_SK') as s:
         s.rect((-60.0, 414.5, -44.0), (60.0, 414.5, 44.0))
@@ -200,33 +200,30 @@ def build_upper_core(sw, out_dir, fea_clean=False):
     with K.Sk(d, pl_jrib, 'JET_RIBS_SK') as s:
         for sx in (-1, +1):
             x0, x1 = sorted((sx * 55.0, sx * 60.0))
-            s.rect((x0, 387.5, -38.0), (x1, 387.5, -28.0))
+            s.rect((x0, 387.5, -44.0), (x1, 387.5, -36.0))
             s.rect((x0, 387.5, +28.0), (x1, 387.5, +38.0))
     K.extrude(d, s.feat, 'JETSON_RIBS', 57.0, mode=K.MID)
     if not fea_clean:
-        # Dual-pattern M3 holes on Jetson shelf: 86x58 (bare P3768 PCB) & 88x76 (dev kit carrier base) + tie slots
+        # Official NVIDIA P3768 Jetson Orin Nano Dev Kit carrier hole pattern: 92 x 58 mm (X=+-46.0, Z=-35.5 / +22.5, I/O +Z)
         with K.Sk(d, pl_jet, 'JET_HOLES_SK') as s:
-            for jx in (-43.0, +43.0):
-                for jz in (-29.0, +29.0):
-                    s.circle((jx, 414.5, jz), 1.65)
-            for jx in (-44.0, +44.0):
-                for jz in (-38.0, +38.0):
+            for jx in (-46.0, +46.0):
+                for jz in (-35.5, +22.5):
                     s.circle((jx, 414.5, jz), 1.65)
         K.extrude(d, s.feat, 'CUT_JET_HOLES', 16.0, cut=True, mode=K.MID)
 
-    # 9. Raised 5.0 mm rear upper E-stop (HB2-BS545 / B08ZKDLK9L) + 16 mm Reset console (Y = 493..541, Z = -80..-75)
-    #    5.0 mm panel fits HB2-BS545 6 mm max clamp, sits completely above ROOF_DECK & NECK_BOSS with infinite behind-panel
-    #    depth and zero HS50 thermal clash, and prints upright with zero supports!
+    # 9. Raised 5.0 mm rear upper E-stop (HB2-BS545 / B08ZKDLK9L) + 16 mm Reset console (Y = 493..545, Z = -80..-75)
+    #    5.0 mm panel fits HB2-BS545 6 mm max clamp, sits completely above ROOF_DECK & 4.5 mm above NECK_BOSS (Y=505)
+    #    with zero HS50 thermal clash, and prints upright with zero supports!
     pl_es = K.plane(d, 'Z', -77.5, 'PL_ESTOP')
     with K.Sk(d, pl_es, 'ESTOP_BRKT_SK') as s:
-        s.rect((-46.0, 493.0, -77.5), (46.0, 541.0, -77.5))
+        s.rect((-46.0, 493.0, -77.5), (46.0, 545.0, -77.5))
     K.extrude(d, s.feat, 'ESTOP_CONSOLE', 5.0, mode=K.MID)
     # Pair of 5 mm triangular side gussets bracing console into ROOF_DECK
     for sx, gtag in ((-1, 'ES_GUS_R'), (+1, 'ES_GUS_L')):
         gx = sx * 43.5
         pl_g = K.plane(d, 'X', gx, f'PL_{gtag}')
         with K.Sk(d, pl_g, f'{gtag}_SK') as s:
-            s.poly([(gx, 493.0, -76.0), (gx, 535.0, -76.0), (gx, 493.0, -56.0)], closed=True)
+            s.poly([(gx, 493.0, -76.0), (gx, 539.0, -76.0), (gx, 493.0, -56.0)], closed=True)
         K.extrude(d, s.feat, gtag, 5.0, mode=K.MID)
     with K.Sk(d, pl_es, 'ESTOP_HOLES_SK') as s:
         s.circle((D.ESTOP_CENTER_XY[0], D.ESTOP_CENTER_XY[1], -77.5), 11.25)  # Ø22.5 HB2-BS545 (B08ZKDLK9L)
@@ -247,14 +244,16 @@ def build_upper_core(sw, out_dir, fea_clean=False):
                     s.circle((sx, sy, -64.0), 2.15)
         K.extrude(d, s.feat, 'CUT_HS50_TAB_HOLES', 24.0, cut=True, mode=K.MID)
 
-        # 9c. Outer R01-D chest shell mounting insert holes on front (+Z) & rear (-Z) corner towers (X=+-86, Y=374/489;
-        #     lower hole shifted to Y=374 -> 10 mm clear of lower M6 tie-rod at Y=364!)
-        pl_z0 = K.plane(d, 'Z', 0.0, 'PL_Z0')
-        with K.Sk(d, pl_z0, 'SHELL_MOUNTS_SK') as s:
-            for sx in (-86.0, +86.0):
-                for sy in (374.0, 489.0):
-                    s.circle((sx, sy, 0.0), 2.15)
-        K.extrude(d, s.feat, 'CUT_SHELL_MOUNTS', 180.0, cut=True, mode=K.MID)
+        # 9c. Outer R01-D chest shell mounting insert pockets (14 mm blind on front Z=+66..+80 & rear Z=-80..-66;
+        #     X=+-86, Y=374/489 -> zero intersection with roof fan M3 bores at X=+-79 or lower M6 tie-rods at Y=364!)
+        for sz, stag in ((+1, 'FRONT'), (-1, 'REAR')):
+            zm = sz * 73.0
+            pl_sh = K.plane(d, 'Z', zm, f'PL_SH_{stag}')
+            with K.Sk(d, pl_sh, f'SHELL_MOUNTS_{stag}_SK') as s:
+                for sx in (-86.0, +86.0):
+                    for sy in (374.0, 489.0):
+                        s.circle((sx, sy, zm), 2.15)
+            K.extrude(d, s.feat, f'CUT_SHELL_MOUNTS_{stag}', 14.0, cut=True, mode=K.MID)
 
         # 10. Side wall mounting holes:
         #     - 8x M5 pitch-cup flange bolts on PCD 126 at D.PITCH_CUP_BOLT_ANGLES (>=5.65 mm clear of roof/step/gussets!)
@@ -521,6 +520,26 @@ def build_pitch_cup(sw, side, out_dir):
             s.circle((x_bar, py, pz), 2.65)
     K.extrude(d, s.feat, 'CUT_CUP_HOLES', 60.0, cut=True, mode=K.MID)
 
+    # 5b. Flush counterbores on outboard faces so zero fastener heads protrude into the fixed pitch cover (|X|=108)
+    #     or the 2.0 mm Rev C roll-drum gap (|X|=131.5..133.5):
+    #     - 8x M4 RS03 stator + 7x M4 compression bolts: Ø8.4 x 2.2 mm flush counterbore at |X|=129.3..131.5
+    #     - 8x M5 base-flange bolts: Ø10.2 x 3.2 mm flush counterbore at |X|=104.8..108.0
+    x_cb_f = side * (D.PITCH_RING_X1 - 1.1)
+    pl_cbf = K.plane(d, 'X', x_cb_f, 'PL_CB_FRONT')
+    with K.Sk(d, pl_cbf, 'CB_FRONT_SK') as s:
+        for (py, pz) in _pts_circle(D.PITCH_Y, D.PITCH_Z, 49.0, n=8, deg0=22.5):
+            s.circle((x_cb_f, py, pz), 4.2)
+        for (py, pz) in _pts_angles(D.PITCH_Y, D.PITCH_Z, D.PITCH_STANDOFF_PCD / 2.0, VALLEY_ANGLES_7):
+            s.circle((x_cb_f, py, pz), 4.2)
+    K.extrude(d, s.feat, 'CUT_CB_FRONT', 2.2, cut=True, mode=K.MID)
+
+    x_cb_b = side * (D.X_SIDE - 1.6)
+    pl_cbb = K.plane(d, 'X', x_cb_b, 'PL_CB_BASE')
+    with K.Sk(d, pl_cbb, 'CB_BASE_SK') as s:
+        for (py, pz) in _pts_angles(D.PITCH_Y, D.PITCH_Z, 63.0, D.PITCH_CUP_BOLT_ANGLES):
+            s.circle((x_cb_b, py, pz), 5.1)
+    K.extrude(d, s.feat, 'CUT_CB_BASE', 3.2, cut=True, mode=K.MID)
+
     K.single_body(d)
     K.save(d)
     K.export(sw, d, out_dir / f'torso_pitch_cup_{tag}.STEP')
@@ -594,9 +613,9 @@ def build_hs50_plate(sw, out_dir):
         for sx in (-41.0, +41.0):
             for sy in (399.0, 465.0):
                 s.circle((sx, sy, z_mid), 2.15)
-        # 2x M3 holes for Airpax 67L120 TO-220 brake-resistor thermostats between the two HS50 bodies
-        for ty in (417.0, 447.0):
-            s.circle((0.0, ty, z_mid), 1.65)
+        # 2x M3 holes for Airpax 67L120 TO-220 brake-resistor thermostats, one directly at the foot of each HS50
+        for tx in (-21.0, +21.0):
+            s.circle((tx, 400.0, z_mid), 1.65)
     K.extrude(d, s.feat, 'CUT_HS50_HOLES', 16.0, cut=True, mode=K.MID)
 
     K.single_body(d)
