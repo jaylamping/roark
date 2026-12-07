@@ -110,7 +110,7 @@ PARTS = {
     'torso_upper_core': dict(
         stl='torso_upper_core.STL', rot=R_Y_UP,
         settings=dict(wall_loops='4', sparse_infill_density='15%', sparse_infill_pattern='gyroid',
-                      brim_type='outer_only', brim_width='8', **PETG_TREE_TALL),
+                      brim_type='outer_only', brim_width='8', **{**PETG_TREE_TALL, 'support_threshold_angle': '25'}),
     ),
     'torso_lower_truss': dict(
         stl='torso_lower_truss.STL', rot=R_Y_UP,

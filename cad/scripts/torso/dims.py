@@ -148,7 +148,13 @@ PI5_ENV = (85.0, 56.0, 25.0)       # Raspberry Pi 5 + Waveshare 2-CH CAN FD HAT 
 HS50_ENV = (30.0, 72.5, 15.0)      # 2x Arcol HS50 brake resistors mounted upright side-by-side (Y = 395..467.5)
 HS50_PLATE = (96.0, 80.0, 4.0)     # Rear 6061-T6 brake resistor mounting plate (Y = 392..472, Z = -76..-72)
 XT90S_INLET_Y = (148.0, 170.0)     # Skeleton-mounted rear 48 V bench PSU XT90S inlet bracket (panel has clearance bezel)
-ESTOP_SKELETON_Y = (460.0, 490.0)  # Skeleton-mounted rear upper E-stop bracket (rear chest panel has clearance aperture)
+ESTOP_SKELETON_Y = (495.0, 545.0)  # Raised 5 mm rear upper E-stop (HB2-BS545) + 16 mm Reset console (clears roof, neck & HS50)
+ESTOP_CENTER_XY = (-16.0, 524.0)   # HB2-BS545 (B08ZKDLK9L): Ø22.5 bore, Ø40 mushroom, 5 mm panel (max 6 mm), 4.5 mm clear above neck boss
+RESET_CENTER_XY = (+24.0, 524.0)   # 16 mm momentary Reset pushbutton (Ø16.3 bore, 40 mm C-C from E-stop)
+PI5_STACK_ENV = (85.0, 56.0, 34.0) # Pi 5 + Active Cooler + official M.2 HAT+ NVMe (X=-52.5..+32.5, Z=-40.5..+15.5, Y=362.6..396.6)
+BNO085_CENTER_XZ = (0.0, 62.0)     # GY-BNO085 IMU pad on ROOF_DECK top (20.32 x 15.24 mm M2.5, away from RS03 magnets & 60 A bus)
+ROOF_FAN_CENTERS_XZ = ((-63.0, 20.0), (+63.0, 20.0))  # 2x 40x40x10 mm exhaust fans (32x32 mm M3, Ø38 bore; 7 mm clear of X=+-86 shell mounts)
+PITCH_CUP_BOLT_ANGLES = (35.0, 65.0, 115.0, 145.0, 215.0, 245.0, 295.0, 325.0)  # 8x M5 on PCD 126 (>=5.65 mm clear of roof/step/gussets)
 PEDESTAL_H = 180.0                 # Stage 1 bench pedestal height (keeps wrist faces ~77 mm above bench for future hands)
 FUSE_20A_ENV = (15.0, 20.0, 40.0)  # Inline 58 V MINI 20 A fuse holder (under-step)
 XT30_2P2_ENV = (15.0, 8.0, 32.0)   # Mated XT30(2+2) quick-disconnect (under-step)
@@ -168,7 +174,7 @@ WAIST_OUTER_D = 186.0              # Z = -92 .. +94 mm
 
 # P2S single-piece print envelopes (W_x, H_y, D_z)
 P2S_PARTS = {
-    'torso_upper_core':     (2.0 * X_SIDE, (Y_TOP + 10.0) - Y_STEP, 166.0),           # 216.0 x 151.4 x 166.0
+    'torso_upper_core':     (2.0 * X_SIDE, (Y_TOP + 50.0) - Y_STEP, 160.0),           # 216.0 x 191.4 x 160.0 (w/ raised E-stop/Reset console)
     'torso_lower_truss':    (2.0 * X_LOWER, (Y_STEP + 4.0) - Y_BASE, 2.0 * Z_CORE_HALF),  # 150.0 x 242.6 x 160.0
     'torso_pitch_cup':      (140.0, 140.0, 31.5),                                     # 140.0 x 140.0 x 31.5 (L/R)
     'torso_bench_pedestal': (190.0, PEDESTAL_H, 190.0),                               # 190.0 x 180.0 x 190.0
