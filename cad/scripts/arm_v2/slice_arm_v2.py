@@ -42,7 +42,6 @@ def get_plates() -> dict:
             parts=[
                 (s("arm_v2_shoulder_rear_cap_left"), SLA.R_Z_DOWN, 1),
                 (s("arm_v2_yaw_collar_ring_left"), SLA.R_Y_UP, 1),
-                (s("arm_v2_shoulder_bezel_ring_left"), SLA.R_Z_UP, 1),
                 (s("arm_v2_shoulder_front_cap_left"), SLA.R_Z_DOWN, 1),
                 (s("arm_v2_shoulder_drum_port_cap_left"), SLA.R_X_UP, 1),
             ],

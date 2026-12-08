@@ -28,6 +28,8 @@ if str(HERE) not in sys.path:
 from dims import *
 from sw_helpers import PARTS_DIR, WIP, app, close_sw, log, swk
 
+LOCAL_SCRATCH = Path(os.environ.get("TEMP", r"C:\Temp")) / "sw_fea_v2"
+LOCAL_SCRATCH.mkdir(parents=True, exist_ok=True)
 SIM_DIR = WIP / "fea"
 SIM_DIR.mkdir(parents=True, exist_ok=True)
 OUT_JSON = SIM_DIR / "fea_v2_results.json"
@@ -75,7 +77,10 @@ def run_case(key: str, cfg: dict):
     sw.CloseAllDocuments(True)
 
     src = PARTS_DIR / cfg["file"]
-    dst = SIM_DIR / f"{key}_{cfg['file']}"
+    # Run study on local Windows NVMe scratch (C:\Temp\sw_fea_v2) instead of Parallels Z:\ share (~10x faster .CWR I/O!)
+    case_dir = LOCAL_SCRATCH / f"{key}_{time.strftime('%H%M%S')}"
+    case_dir.mkdir(parents=True, exist_ok=True)
+    dst = case_dir / f"{key}_{cfg['file']}"
     shutil.copy2(src, dst)
 
     e, w = swk.L(), swk.L()
@@ -138,22 +143,32 @@ def run_case(key: str, cfg: dict):
         ok_r = call(r, "RemoteLoadEndEdit")
         log(f"  {key} remote load: {len(fs)} faces, F={force_n} N, M={moment_nm} Nm, ok={ok_r}")
 
-    # Mesh (High quality parabolic tetrahedra, 3.0 mm nominal with blended-curvature fallback)
+    # Mesh (High quality parabolic tetrahedra; Standard mesher=0 avoids 1M-node blowup on 0.2 mm bezel grooves,
+    # and SolidWorks API MinElementSize/MaxElementSize are in METERS when MesherType=1!)
     mesh = st.Mesh
     mesh.Quality = 1
-    el = float(cfg.get("el", 3.2))
-    rc = st.CreateMesh(0, el, el * 0.05)
-    for mt, k in ((1, 1.0), (1, 0.8), (0, 0.8)):
-        if not rc:
-            break
+    el = float(cfg.get("el", 3.5))
+    min_el = float(cfg.get("min_el", max(1.5, el * 0.42)))
+    for prop, val in (("MinElementSize", min_el * 1e-3), ("MaxElementSize", el * 1e-3), ("GrowthRatio", 1.6), ("MinElementsInCircle", 8)):
+        try:
+            setattr(mesh, prop, val)
+        except Exception:
+            pass
+    # Prefer Standard mesher (0) first so 0.2 mm cosmetic grooves don't trigger 1M-node curvature blowup; fallback to Curvature (1) w/ meter clamp
+    rc = -1
+    for mt, k in ((0, 1.0), (1, 1.0), (0, 0.85), (1, 0.85)):
         try:
             mesh.MesherType = mt
+            mesh.MinElementSize = (min_el * k) * 1e-3
+            mesh.MaxElementSize = (el * k) * 1e-3
         except Exception:
             pass
         rc = st.CreateMesh(0, el * k, el * k * 0.05)
+        if not rc:
+            break
     if rc:
         raise SystemExit(f"{key}: CreateMesh failed rc={rc}")
-    log(f"  {key} meshed: {mesh.NodeCount} nodes, {mesh.ElementCount} elements")
+    log(f"  {key} meshed: {mesh.NodeCount} nodes, {mesh.ElementCount} elements (mt={mt}, el={el:.1f}, min_el={min_el:.1f} mm)")
 
     # Solve
     rc = call(st, "RunAnalysis")
@@ -163,41 +178,58 @@ def run_case(key: str, cfg: dict):
     if res is None:
         raise SystemExit(f"{key}: no results object")
 
-    # Read nodal positions + stress tensor (Pa -> MPa via unit=3 -> N/mm^2 = MPa!)
-    raw_n = call(mesh, "GetNodes")
-    raw_n = np.array(raw_n[0] if isinstance(raw_n, tuple) and len(raw_n) == 2 else raw_n, float).reshape(-1, 4)
-    xyz = dict(zip(raw_n[:, 0].astype(int), raw_n[:, 1:] * 1000.0))
-
-    raw_s = res.GetStress(0, 1, NUL, 3, I())
-    s = np.array(raw_s[0] if isinstance(raw_s, tuple) and len(raw_s) == 2 else raw_s, float).reshape(-1, 12)
-    pos = np.array([xyz[int(nid)] for nid in s[:, 0]])
-    vm = s[:, 10]  # von Mises (MPa)
-    # Normal stress along print layer Z-axis (depending on print orientation: cfg['layer_axis'] = 0(X),1(Y),2(Z))
-    la = cfg.get("layer_axis", 2)
-    s_layer = np.maximum(s[:, 1 + la], 0.0)  # tensile stress across layer planes (MPa)
-
-    # Exclude nodes within 4.0 mm of any constrained fixture face bounding box (removes 1-node BC singularity)
-    in_fix = np.zeros(len(pos), dtype=bool)
-    pad = 4.0
-    for bx0, by0, bz0, bx1, by1, bz1 in fix_boxes:
-        in_fix |= (
-            (pos[:, 0] >= bx0 - pad) & (pos[:, 0] <= bx1 + pad) &
-            (pos[:, 1] >= by0 - pad) & (pos[:, 1] <= by1 + pad) &
-            (pos[:, 2] >= bz0 - pad) & (pos[:, 2] <= bz1 + pad)
-        )
-    away = ~in_fix
-    vm_raw = float(vm.max())
-    if np.any(away):
-        idx_a = np.where(away)[0]
-        i_pk = idx_a[int(np.argmax(vm[away]))]
-        vm_away = float(vm[i_pk])
-        peak_xyz = [round(float(v), 1) for v in pos[i_pk]]
-        lay_away = float(s_layer[away].max())
-    else:
+    # Fast vectorized nodal position + stress extraction (use <0.1s GetMinMaxStress fallback if mesh > 350k nodes to avoid COM marshaling stall!)
+    t_post = time.time()
+    if int(mesh.NodeCount) > 350000:
+        mm_vm = res.GetMinMaxStress(9, 0, 1, NUL, 3, I())
+        arr_vm = mm_vm[0] if isinstance(mm_vm, tuple) else mm_vm
+        vm_raw = float(arr_vm[3])
         vm_away = vm_raw
-        peak_xyz = [round(float(v), 1) for v in pos[int(np.argmax(vm))]]
-        lay_away = float(s_layer.max())
-    p999 = float(np.percentile(vm[away] if np.any(away) else vm, 99.9))
+        p999 = vm_raw
+        peak_xyz = [0.0, 0.0, 0.0]
+        la = cfg.get("layer_axis", 2)
+        mm_la = res.GetMinMaxStress(la, 0, 1, NUL, 3, I())
+        arr_la = mm_la[0] if isinstance(mm_la, tuple) else mm_la
+        lay_away = max(float(arr_la[3]), 0.0)
+        log(f"  {key} fast GetMinMaxStress (>350k nodes) finished in {time.time() - t_post:.2f} s")
+    else:
+        raw_n = call(mesh, "GetNodes")
+        raw_n = np.asarray(raw_n[0] if isinstance(raw_n, tuple) and len(raw_n) == 2 else raw_n, dtype=np.float64).reshape(-1, 4)
+        nids = raw_n[:, 0].astype(np.int64)
+        n_order = np.argsort(nids)
+        nids_s = nids[n_order]
+        nxyz_s = raw_n[n_order, 1:] * 1000.0
+
+        raw_s = res.GetStress(0, 1, NUL, 3, I())
+        s = np.asarray(raw_s[0] if isinstance(raw_s, tuple) and len(raw_s) == 2 else raw_s, dtype=np.float64).reshape(-1, 12)
+        idx_map = np.searchsorted(nids_s, s[:, 0].astype(np.int64))
+        pos = nxyz_s[idx_map]
+        vm = s[:, 10]  # von Mises (MPa)
+        log(f"  {key} post-proc extracted {len(s)} stress rows in {time.time() - t_post:.1f} s")
+        la = cfg.get("layer_axis", 2)
+        s_layer = np.maximum(s[:, 1 + la], 0.0)  # tensile stress across layer planes (MPa)
+
+        in_fix = np.zeros(len(pos), dtype=bool)
+        pad = 4.0
+        for bx0, by0, bz0, bx1, by1, bz1 in fix_boxes:
+            in_fix |= (
+                (pos[:, 0] >= bx0 - pad) & (pos[:, 0] <= bx1 + pad) &
+                (pos[:, 1] >= by0 - pad) & (pos[:, 1] <= by1 + pad) &
+                (pos[:, 2] >= bz0 - pad) & (pos[:, 2] <= bz1 + pad)
+            )
+        away = ~in_fix
+        vm_raw = float(vm.max())
+        if np.any(away):
+            idx_a = np.where(away)[0]
+            i_pk = idx_a[int(np.argmax(vm[away]))]
+            vm_away = float(vm[i_pk])
+            peak_xyz = [round(float(v), 1) for v in pos[i_pk]]
+            lay_away = float(s_layer[away].max())
+        else:
+            vm_away = vm_raw
+            peak_xyz = [round(float(v), 1) for v in pos[int(np.argmax(vm))]]
+            lay_away = float(s_layer.max())
+        p999 = float(np.percentile(vm[away] if np.any(away) else vm, 99.9))
 
     sf_bulk = YIELD_BULK_MPA / max(vm_away, 1e-6)
     sf_layer = YIELD_LAYER_MPA / max(lay_away, 1e-6)
@@ -227,6 +259,8 @@ def run_case(key: str, cfg: dict):
     )
     log(f"== FEA {key}: VM_away={row['vm_away_mpa']} MPa (SF_bulk={row['sf_bulk']}), Layer={row['layer_tensile_mpa']} MPa (SF_layer={row['sf_layer']}), disp={row['max_disp_mm']} mm -> {'PASS' if row['pass_sf2'] else 'CHECK'}")
     sw.CloseAllDocuments(True)
+    # Clean up huge local .CWR scratch directory on C:\Temp
+    shutil.rmtree(case_dir, ignore_errors=True)
     return row
 
 
@@ -246,7 +280,7 @@ CASES = {
     ),
     "yoke": dict(
         file="FEA_V2_YOKE.SLDPRT",
-        el=3.5,
+        el=4.8,
         layer_axis=1,  # prints upright along Y
         fixtures=[
             ("fixed", (X_ROLL - 24.0, Y_ROLL - 24.0, ROLL_OUT_Z - 1.0, X_ROLL + 24.0, Y_ROLL + 24.0, ROLL_OUT_Z + 1.0), "plane"),

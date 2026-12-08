@@ -1,4 +1,4 @@
-"""One-shot rebuild of the polished North Star R01-D v2.3 parts in a single warm SolidWorks session."""
+"""One-shot clean rebuild of all North Star R01-D Left Arm parts after 3D clash & hard-stop pass."""
 import sys
 from pathlib import Path
 
@@ -14,12 +14,12 @@ from sw_helpers import close_sw, log
 def main():
     try:
         for mod, jobs in [
-            (BS, ["yoke_fea"]),
-            (BU, ["halves", "upper_fea"]),
-            (BF, ["disc_in", "disc_out", "forearm", "drive_shaft", "fore_fea", "wrist_fea"]),
+            (BS, ["drum", "yoke_front", "yoke_rear", "yoke_fea"]),
+            (BU, ["halves"]),
+            (BF, ["disc_in", "forearm"]),
         ]:
             for k in jobs:
-                log(f"\n#### REBUILD {mod.__name__}: {k}")
+                log(f"\n#### CLEAN REBUILD {mod.__name__}: {k}")
                 mod.JOBS[k]()
     finally:
         close_sw()

@@ -12,10 +12,9 @@ WIP_PRINTS = CAD / "_wip" / "prints" / "left-arm-v2"
 
 # Mapping: (wip_stem, region_native_dir, region_export_dir, canonical_stem)
 PROMOTE_MAP = [
-    # Shoulder (8 Matte-Black parts)
+    # Shoulder (7 Matte-Black parts — zero stationary bezel ring!)
     ("arm_v2_shoulder_drum_left",          "shoulder/left", "shoulder",  "shoulder_roll_drum_left"),
     ("arm_v2_shoulder_drum_port_cap_left", "shoulder/left", "shoulder",  "shoulder_roll_drum_port_cap_left"),
-    ("arm_v2_shoulder_bezel_ring_left",    "shoulder/left", "shoulder",  "shoulder_roll_bezel_ring_left"),
     ("arm_v2_shoulder_rear_cap_left",      "shoulder/left", "shoulder",  "shoulder_roll_cap_left"),
     ("arm_v2_shoulder_yoke_front_left",    "shoulder/left", "shoulder",  "shoulder_yoke_front_left"),
     ("arm_v2_shoulder_front_cap_left",     "shoulder/left", "shoulder",  "shoulder_yoke_front_cap_left"),

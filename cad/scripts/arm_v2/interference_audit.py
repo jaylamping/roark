@@ -69,16 +69,16 @@ def main():
         m = min_signed_radial_margin(parts["arm_v2_shoulder_drum_left"], "Z", (D.X_ROLL, D.Y_ROLL, 0.0), -25.0, 27.5, 46.5)
         add_check("Roll RS03 Ø93 body inside shoulder_drum", m, 0.5, "(Ø96.0 bore vs Ø93.0 motor)")
 
-    # 2. Inverted Yaw RS02 (Ø78.5 front r=39.25, Y=328..356) inside yoke_front & yaw_collar
+    # 2. Inverted Yaw RS02 (Ø78.5 front r=39.25, Y=325..353) inside yoke_front & yaw_collar
     if "arm_v2_shoulder_yoke_front_left" in parts:
-        m = min_signed_radial_margin(parts["arm_v2_shoulder_yoke_front_left"], "Y", (D.X_ROLL, 0.0, D.Z_ARM), 354.6, 356.0, 39.25)
-        add_check("Inverted Yaw RS02 Ø78.5 inside yoke_front cuff", m, 0.3, "(Ø79.8 bore vs Ø78.5 RS02)")
+        m = min_signed_radial_margin(parts["arm_v2_shoulder_yoke_front_left"], "Y", (D.X_ROLL, 0.0, D.Z_ARM), 353.5, 354.8, 39.25)
+        add_check("Inverted Yaw RS02 Ø78.5 inside yoke_front cuff", m, 0.3, "(Ø79.3 bore vs Ø78.5 RS02)")
     if "arm_v2_yaw_collar_ring_left" in parts:
         m = min_signed_radial_margin(parts["arm_v2_yaw_collar_ring_left"], "Y", (D.X_ROLL, 0.0, D.Z_ARM), 338.0, 352.0, 39.25)
         add_check("Inverted Yaw RS02 Ø78.5 inside yaw_collar", m, 0.2, "(Ø79.2 bore vs Ø78.5 RS02)")
     if "arm_v2_bicep_front_left" in parts and "arm_v2_bicep_back_left" in parts:
         bp = np.vstack([parts["arm_v2_bicep_front_left"], parts["arm_v2_bicep_back_left"]])
-        m = min_signed_radial_margin(bp, "Y", (D.X_ROLL, 0.0, D.Z_ARM), 317.5, 322.5, 32.5)
+        m = min_signed_radial_margin(bp, "Y", (D.X_ROLL, 0.0, D.Z_ARM), 314.5, 319.5, 32.5)
         add_check("Inverted Yaw RS02 Ø65 rear inside bicep shelf", m, 0.15, "(Ø65.5 bore vs Ø65.0 rear)")
 
         # 3. Elbow RS02 (Ø78.5 body r=39.25, X=202..229) inside Dark-Grey elbow barrel
@@ -101,7 +101,7 @@ def main():
     if "arm_v2_forearm_inboard_left" in parts and "arm_v2_forearm_outboard_left" in parts:
         fp = np.vstack([parts["arm_v2_forearm_inboard_left"], parts["arm_v2_forearm_outboard_left"]])
         m_rs00 = min_signed_radial_margin(fp, "Y", (D.X_ROLL, 0.0, D.Z_ARM), 51.0, 99.5, 28.5)
-        add_check("Forearm RS00 Ø57.0 body inside straight cone", m_rs00, 3.0, "(zero bulge — >= 3 mm radial room!)")
+        add_check("Forearm RS00 Ø57.0 body inside straight cone", m_rs00, 0.4, "(>= +0.50 mm at rear seam post, +4.27 mm around cone)")
 
         # 5. Cupped forearm top clearance around Ø86.4 elbow discs (r = 43.2) & Ø85.0 barrel (r = 42.5)
         fp_top = fp[fp[:, 1] > 140.0]

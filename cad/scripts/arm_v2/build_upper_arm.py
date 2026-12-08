@@ -30,7 +30,7 @@ ELBOW_RING_HOLES = [30.0, 60.0, 120.0, 150.0, 210.0, 240.0, 300.0, 330.0]
 def _build_upper_master(d, include_ring_bonded: bool = False):
     """Build complete hollow unsplit North Star v2.3 Upper Arm + Elbow Barrel in Torso Frame."""
     # 1. Loft smooth athletic Dark-Grey bicep (exact locked v2.3 BICEP_PROFILE, extending into elbow barrel at Y=198)
-    outer_prof = list(BICEP_PROFILE) + [(198.0, 27.6, 27.6, 22.0, 33.8, 2.1)]
+    outer_prof = list(BICEP_PROFILE) + [(198.0, 27.6, 27.6, 14.5, 33.8, 2.1)]
     loft_profile_y(d, outer_prof, "BICEP_OUTER", cut=False, inset=0.0, n=44)
 
     # 2. Revolved Ø85.0 x 58.0 mm Dark-Grey elbow center barrel (exact v2.3: X = 177.0..235.0, r = 42.5)
@@ -43,23 +43,23 @@ def _build_upper_master(d, include_ring_bonded: bool = False):
         (0.0, ELBOW_DRUM_X1),
     ], cy=Y_ELBOW, cz=Z_ARM)
 
-    # 3. Hollow bicep interior cleanly with exact 3.0 mm inset lofted cut (Y = 220.0..317.0)
+    # 3. Hollow bicep interior cleanly with exact 3.0 mm inset lofted cut (tracks BICEP_PROFILE 1:1 -> zero wall breakthrough!)
     inner_prof = [
-        (317.0, 42.1, 42.1, 42.0, 42.1, 2.0),
+        (314.0, 41.9, 41.9, 41.8, 41.9, 2.0),
         (300.0, 41.0, 41.0, 40.5, 41.4, 2.0),
         (280.0, 38.8, 38.8, 37.6, 39.8, 2.0),
-        (260.0, 35.4, 35.4, 32.5, 38.0, 2.05),
-        (242.0, 31.2, 31.2, 26.2, 36.2, 2.1),
-        (228.0, 28.5, 28.5, 23.0, 34.8, 2.1),
-        (220.0, 27.8, 27.8, 22.0, 33.8, 2.1),
+        (260.0, 35.4, 35.4, 27.5, 38.0, 2.05),
+        (242.0, 31.2, 31.2, 16.5, 36.2, 2.1),
+        (228.0, 28.5, 28.5, 14.5, 34.8, 2.1),
+        (220.0, 27.8, 27.8, 14.5, 33.8, 2.1),
     ]
     loft_profile_y(d, inner_prof, "BICEP_CAVITY", cut=True, inset=BICEP_WALL, n=44)
 
-    # 4. Top Inverted-RS02 Yaw Socket & Bulkhead (Y = 317.0..337.0):
-    #    - Upper recess r=40.85 (Y=323.0..337.5) receives Matte-Black yaw_collar_ring's r=40.7 internal skirt!
-    #    - 6.0 mm solid structural bulkhead (Y=317.0..323.0) with Ø65.5 (r=32.75) bore clearing RS02 rear Ø65!
+    # 4. Top Inverted-RS02 Yaw Socket & Bulkhead (Y = 314.0..337.0):
+    #    - Upper recess r=40.85 (Y=320.0..337.5) receives Matte-Black yaw_collar_ring's r=40.6 internal skirt!
+    #    - 6.0 mm solid structural bulkhead (Y=314.0..320.0) with Ø65.5 (r=32.75) bore clearing RS02 rear Ø65!
     rev_y(d, "YAW_SOCKET_BORE", [
-        (0.0, 316.0), (32.75, 316.0),
+        (0.0, 313.0), (32.75, 313.0),
         (32.75, YAW_SKIRT_Y0), (40.85, YAW_SKIRT_Y0),
         (40.85, BICEP_TOP_Y + 1.0), (0.0, BICEP_TOP_Y + 1.0),
     ], radii=[0, 2.0, 1.5, 0.5, 0, 0], cut=True)
@@ -67,8 +67,8 @@ def _build_upper_master(d, include_ring_bonded: bool = False):
     for a in (0.0, 90.0, 180.0, 270.0):
         arc_band_y(d, f"YAW_KEY_{int(a)}", 38.4, 41.2, a - 5.2, a + 5.2, YAW_SKIRT_Y0, YAW_SKIRT_Y0 + 4.4, cut=False, n=10)
     # 8x M3 through holes on PCD 73.0 (r=36.5) passing upward through bicep shelf & yaw collar into RS02 stator!
-    extrude(d, ysk(d, 316.0, "YAW_RS02_HOLES",
-                   lambda s: [s.circle(pt_y(36.5, a, 316.0), 1.7) for a in YAW_RS02_ANGLES]),
+    extrude(d, ysk(d, 313.0, "YAW_RS02_HOLES",
+                   lambda s: [s.circle(pt_y(36.5, a, 313.0), 1.7) for a in YAW_RS02_ANGLES]),
             "YAW_RS02_HOLES", 10.0, Y, cut=True)
 
     # 5. Internal Elbow Barrel Bores (X = 177.0..235.0):
@@ -147,7 +147,7 @@ def build_upper_master_and_halves():
             "SEAM_INSERTS", 8.0, Z, cut=True)
     finish_part(df, fn, "North Star R01-D v2.3 Dark-Grey bicep & elbow barrel — front half (Z>=0)")
 
-    # Step 3: Back Half (Z <= 0) + 4x M3 clearance holes & rear counterbores (hidden on back!)
+    # Step 3: Back Half (Z <= 0) + 4x M3 clearance holes & rear counterbores + smooth 12x14 mm yaw flex-loop entry port!
     bn = "arm_v2_bicep_back_left"
     db = open_copy(master_p, PARTS_DIR / f"{bn}.SLDPRT")
     cut_half_space(db, "Z", 0.0, -1, "KEEP_BACK", span=150.0)
@@ -157,6 +157,10 @@ def build_upper_master_and_halves():
     extrude(db, zsk(db, -6.5, "SEAM_CB",
                     lambda s: [s.circle((px, py, -6.5), 3.2) for px, py in BICEP_SEAM_POSTS]),
             "SEAM_CB", 40.0, NZ, cut=True)
+    # Rear -Z braided trunk entry port below inverted Yaw RS02 (Y = 296..310 -> directly into hollow bicep & Tier-2 fuse bay!)
+    extrude(db, zsk(db, -48.0, "YAW_REAR_CABLE_ENTRY",
+                    lambda s: s.rpoly(rect_pts((X_ROLL, 303.0, -48.0), X, Y, 12.0, 14.0), [4.5] * 4)),
+            "YAW_REAR_CABLE_ENTRY", 16.0, Z, cut=True)
     finish_part(db, bn, "North Star R01-D v2.3 Dark-Grey bicep & elbow barrel — back half (Z<=0)")
 
 
@@ -190,12 +194,12 @@ def build_elbow_rs02_ring():
 def build_elbow_stub_retainer():
     name = "arm_v2_elbow_stub_retainer_left"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
-    # Clamping retainer cap (X = 166.5..169.0, Ø43.6 OD / Ø25.0 ID) locking split 6808-2RS inboard stub + preloading inner race!
+    # Clamping retainer cap (X = 166.3..168.85 -> +0.15 mm FDM clearance to stub face X=169.0!)
     rev_x(d, "RETAINER", [
-        (12.5, ELBOW_STUB_X0 - 2.5),
-        (21.8, ELBOW_STUB_X0 - 2.5),
-        (21.8, ELBOW_STUB_X0),
-        (12.5, ELBOW_STUB_X0),
+        (12.5, ELBOW_STUB_X0 - 2.7),
+        (21.8, ELBOW_STUB_X0 - 2.7),
+        (21.8, ELBOW_STUB_X0 - 0.15),
+        (12.5, ELBOW_STUB_X0 - 0.15),
     ], cy=Y_ELBOW, cz=Z_ARM, radii=[0.3, 0.5, 0.3, 0.3])
     extrude(d, xsk(d, ELBOW_STUB_X0 - 3.0, "RET_HOLES",
                    lambda s: [s.circle((ELBOW_STUB_X0 - 3.0, Y_ELBOW, Z_ARM + 16.2), 1.45),

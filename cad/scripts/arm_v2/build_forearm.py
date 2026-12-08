@@ -34,7 +34,7 @@ CLEVIS_BOLT_YZ = [
 # top & bottom are already clamped 360 deg by 6x M4 elbow clevis bolts + 6x M3 wrist_stub_ring bolts!)
 FORE_SEAM_YZ = [
     (114.0, -30.4),
-    (45.0,  -30.0),
+    (76.0,  -32.2),
 ]
 RS00_STATOR_ANGLES = [60.0 * k for k in range(6)]
 STUB_RIM_ANGLES = [30.0 + 60.0 * k for k in range(6)]
@@ -59,10 +59,10 @@ def _add_elbow_disc(d, side: str, fea_bonded: bool = False):
     rev_x(d, f"ELBOW_DISC_{side.upper()}", p_disc, cy=Y_ELBOW, cz=Z_ARM)
 
     # 2. Strengthened hidden internal structural clevis tongue tucked 100% INSIDE the cupped Dark-Grey forearm shell!
-    #    Inboard tongue: X = 170.8..176.4 (5.6 mm thick, +0.6 mm clear of barrel X=177.0 everywhere!)
-    #    Outboard tongue: X = 235.6..241.2 (5.6 mm thick, +0.6 mm clear of barrel X=235.0 everywhere!)
-    tx0 = 170.8 if side == "in" else 235.6
-    tx1 = 176.4 if side == "in" else 241.2
+    #    Inboard tongue: X = 171.0..176.4 (+0.2 mm FDM clearance to forearm pad X=170.8 & +0.6 mm clear of barrel X=177.0!)
+    #    Outboard tongue: X = 235.6..241.0 (+0.2 mm FDM clearance to forearm pad X=241.2 & +0.6 mm clear of barrel X=235.0!)
+    tx0 = 171.0 if side == "in" else 235.6
+    tx1 = 176.4 if side == "in" else 241.0
     extrude(d, xsk(d, tx0, f"TONGUE_{side.upper()}",
                    lambda s: s.rpoly(rect_pts((tx0, 141.0, Z_ARM), Y, Z, 32.0, 28.0), [4.0] * 4)),
             f"TONGUE_{side.upper()}", tx1 - tx0, X)
@@ -75,12 +75,11 @@ def _add_elbow_disc(d, side: str, fea_bonded: bool = False):
             (31.5, 165.8), (ELBOW_CAP_R + 0.1, 165.8),
             (ELBOW_CAP_R + 0.1, x_out - 0.5), (0.0, x_out - 0.5),
         ], cy=Y_ELBOW, cz=Z_ARM, cut=True)
-        # 120 deg hard-stop arc slot (r = 27.4..35.4, X = 171.2..176.6, receives upper-arm bottom lug at 180 +- 11 deg!)
-        # As forearm flexes +0..120 deg toward +Z (90 deg), upper-arm lug sweeps [168..312 deg] in forearm frame!
-        arc_band_x(d, "ELBOW_STOP_SLOT", 27.4, 35.4, 168.0, 312.0, x_in + 0.4, 171.2, cut=True, n=48)
-        # Internal wire slot dropping cleanly from 6808 coil pocket straight down into forearm hollow interior!
+        # Exact 0..108 deg elbow flexion hard-stop arc slot (r=27.4..35.4, receives upper-arm lug at 180 +- 11 deg -> [168.5..299.5 deg]!)
+        arc_band_x(d, "ELBOW_STOP_SLOT", 27.4, 35.4, 168.5, 299.5, x_in + 0.4, 171.2, cut=True, n=48)
+        # Internal wire slot dropping cleanly from 6808 coil pocket behind top of TONGUE_IN into hollow forearm (Y=152..176, Z=-18..+6!)
         extrude(d, xsk(d, 170.0, "IN_LOOM_EXIT",
-                       lambda s: s.rpoly(rect_pts((170.0, 162.0, Z_ARM), Y, Z, 26.0, 14.0), [3.0] * 4)),
+                       lambda s: s.rpoly(rect_pts((170.0, 164.0, Z_ARM - 6.0), Y, Z, 24.0, 24.0), [4.0] * 4)),
                 "IN_LOOM_EXIT", 7.0, X, cut=True)
     else:
         # Outboard central boss reaching RS02 output face (X = 232.5..236.0, Ø36 + R3 root)
@@ -139,8 +138,8 @@ def _build_elbow_cap(side: str):
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
     x_out = ELBOW_IN_X0 if side == "in" else ELBOW_OUT_X1       # 163.9 or 248.1
     x_cap = x_out + sgn * 1.1                                   # 162.8 or 249.2 (exact v2.3 proud crown!)
-    x_seat = 166.0 if side == "in" else 242.8
-    x_hollow = 165.4 if side == "in" else 245.2                 # clears M4 heads at X=244.0 (+1.2 mm) & loom coil!
+    x_seat = 165.6 if side == "in" else 242.8
+    x_hollow = 165.0 if side == "in" else 245.2                 # clears 165.8 pocket floor (+0.2 mm) & M4 heads (+1.2 mm)!
     r_out = ELBOW_CAP_R - 0.06                                  # 33.14 mm crisp press-fit in Ø66.6 recess
     rev_x(d, "ELBOW_MEDALLION", [
         (0.0, x_hollow),
@@ -180,27 +179,33 @@ def _build_forearm_master(d, fea_bonded: bool = False):
         (FORE_CUP_R, X_ROLL + 60.0), (0.0, X_ROLL + 60.0),
     ], cy=Y_ELBOW, cz=Z_ARM, cut=True)
 
-    # 3. Hollow forearm interior cleanly (exact 3.0 mm wall via inset lofted cut from Y = 152 down to Y = 48)
+    # 3. Hollow forearm interior cleanly (exact 3.0 mm wall via inset lofted cut from Y = 158 down to Y = 43.5 -> wide open for elbow cable!)
     inner_prof = [
-        (154.0, 41.8, 41.8, 34.8, 34.8, 3.0),
+        (158.0, 41.8, 41.8, 34.8, 34.8, 3.0),
         (132.0, 41.0, 41.0, 35.8, 35.8, 2.35),
         (110.0, 39.6, 39.6, 36.2, 36.2, 2.15),
         (76.0,  37.8, 37.8, 36.0, 36.0, 2.05),
-        (48.0,  36.4, 36.4, 35.6, 35.6, 2.0),
+        (43.5,  36.4, 36.4, 35.6, 35.6, 2.0),
     ]
     loft_profile_y(d, inner_prof, "FORE_CAVITY", cut=True, inset=FORE_WALL, n=44)
 
-    # 4. Lower rotating-wrist-sleeve bore (Y = 9.2..42.0, r = 32.0 clears rotating wrist collar sleeve r = 30.6!)
-    #    Leaves a solid internal annular rim shelf at Y = 42.0..48.0 (ID r = 27.5, OD r = 33.4) clamping wrist_stub_ring!
+    # Option 5A: Smooth 10x12 mm rear exit port (Y = 50..62, -Z rear) for future dexterous hand cable (+-90 deg wrist flex loop!)
+    if not fea_bonded:
+        extrude(d, zsk(d, -42.0, "HAND_REAR_CABLE_EXIT",
+                       lambda s: s.rpoly(rect_pts((X_ROLL, 56.0, -42.0), X, Y, 10.0, 12.0), [4.0] * 4)),
+                "HAND_REAR_CABLE_EXIT", 16.0, Z, cut=True)
+
+    # 4. Lower rotating-wrist-sleeve bore (Y = 9.2..39.5, r = 32.0 clears wrist collar dark neck r = 31.6 & sleeve r = 30.6!)
+    #    Leaves solid internal annular rim shelf at Y = 39.5..43.5 (ID r = 27.5); wrist_stub_ring seats cleanly ON TOP at Y = 43.7..48.0!
     rev_y(d, "WRIST_CAVITY", [
         (0.0, FORE_Y_BOT - 1.0), (32.0, FORE_Y_BOT - 1.0),
-        (32.0, 42.0), (27.5, 42.0),
-        (27.5, WRIST_STUB_TOP_Y + 0.5), (0.0, WRIST_STUB_TOP_Y + 0.5),
+        (32.0, 39.5), (27.5, 39.5),
+        (27.5, 44.0), (0.0, 44.0),
     ], cut=True)
-    # 6x M3 clearance holes in the Y = 42..48 internal rim shelf on PCD 60.0 (r = 30.0) bolting wrist_stub_ring!
-    extrude(d, ysk(d, 41.5, "STUB_RIM_HOLES",
-                   lambda s: [s.circle(pt_y(30.0, a, 41.5), 1.7) for a in STUB_RIM_ANGLES]),
-            "STUB_RIM_HOLES", 8.0, Y, cut=True)
+    # 6x M3 clearance holes in the Y = 39.5..43.5 internal rim shelf on PCD 60.0 (r = 30.0) bolting wrist_stub_ring from below!
+    extrude(d, ysk(d, 39.0, "STUB_RIM_HOLES",
+                   lambda s: [s.circle(pt_y(30.0, a, 39.0), 1.7) for a in STUB_RIM_ANGLES]),
+            "STUB_RIM_HOLES", 6.0, Y, cut=True)
 
     # 5. Internal clevis backing pads tucked strictly >= 1.1 mm INSIDE curved forearm cone (zero outer square, zero dot!)
     #    Inboard pad: X = 168.6..170.8 (tongue seats at 170.8..176.4); Outboard pad: X = 241.2..243.4 (tongue at 235.6..241.2)
@@ -230,9 +235,9 @@ def _build_forearm_master(d, fea_bonded: bool = False):
         (34.2, FORE_Y_BOT),
     ], cut=True)
 
-    # 6. Internal M3 seam bosses on X = X_ROLL split plane (r = 3.8 mm, strictly inside outer skin -> zero dimples!)
+    # 6. Internal M3 seam bosses on X = X_ROLL split plane (r = 3.2 mm -> +0.5 mm clear of RS00 r=28.5 & zero dimples!)
     extrude(d, xsk(d, X_ROLL - 4.5, "FORE_SEAM_BOSSES",
-                   lambda s: [s.circle((X_ROLL - 4.5, py, pz), 3.8) for py, pz in FORE_SEAM_YZ]),
+                   lambda s: [s.circle((X_ROLL - 4.5, py, pz), 3.2) for py, pz in FORE_SEAM_YZ]),
             "FORE_SEAM_BOSSES", 9.0, X)
 
     # 7. For bonded FEA model, merge both elbow discs directly into the cupped forearm
@@ -273,47 +278,54 @@ def build_wrist_stub_ring():
     name = "arm_v2_wrist_stub_ring_left"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
     # Static unsplit structural RS00 bulkhead + continuous Ø40.0 / Ø25.0 twin-6808-2RS bearing stub!
-    # Bolts to RS00 stator flange (6x M3 on PCD 50.0) AND clamps into forearm internal rim shelf (6x M3 on PCD 60.0)!
+    # Outer flange (r=27.2..32.8, Y=43.7..48.0) seats cleanly ON TOP of forearm rim (Y=43.5, +0.2 mm FDM gap!).
+    # Inner stepped bulkhead (r=18.6..27.2, Y=42.8..48.0) supports 6x M3 RS00 stator bolts (r=25.0) & clears Ø35 drive-shaft
+    # top flange (r=17.5, Y=45.0..48.0) by +1.1 mm radial & +0.7 mm axial (recess floor Y=44.3)!
     rev_y(d, "STUB_RING", [
         (12.5, WRIST_STUB_BOT_Y),
         (19.95, WRIST_STUB_BOT_Y),
-        (19.95, 39.2),
-        (33.2, 39.2),
-        (33.2, WRIST_STUB_TOP_Y),
-        (28.7, WRIST_STUB_TOP_Y),
-        (28.7, 43.0),
-        (12.5, 43.0),
-    ], radii=[0.4, 0.5, 1.5, 0.4, 0.4, 0.4, 0.8, 0.4])
+        (19.95, 39.0),
+        (21.5, 42.8),
+        (27.2, 42.8),
+        (27.2, 43.7),
+        (32.8, 43.7),
+        (32.8, WRIST_STUB_TOP_Y),
+        (18.6, WRIST_STUB_TOP_Y),
+        (18.6, 44.3),
+        (12.5, 44.3),
+    ], radii=[0.4, 0.5, 0.6, 0.6, 0.3, 0.3, 0.3, 0.3, 0.3, 0.4, 0.3])
 
+    # Twin static ±90 deg wrist yaw hard-stop blocks above upper 6808 (98.5..110.0 & 250.0..261.5 deg, r = 21.8..25.8, Y = 39.0..43.2)
+    # Placed cleanly between 60/120 & 240/300 deg RS00 mounting bolts so every screw has full underside wrench access!
+    arc_band_y(d, "WRIST_STOP_STATIC_A", 21.8, 25.8, 98.5, 110.0, 43.2, 39.0, cut=False, n=12)
+    arc_band_y(d, "WRIST_STOP_STATIC_B", 21.8, 25.8, 250.0, 261.5, 43.2, 39.0, cut=False, n=12)
     # 6x M3 holes on PCD 50.0 (r = 25.0) bolting RS00 stator from underneath
-    extrude(d, ysk(d, 38.5, "RS00_HOLES",
-                   lambda s: [s.circle(pt_y(25.0, a, 38.5), 1.7) for a in RS00_STATOR_ANGLES]),
-            "RS00_HOLES", 12.0, Y, cut=True)
-    # 6x M3x5.7 Ruthex insert bores on PCD 60.0 (r = 30.0) locking cleanly into forearm rim shelf
-    extrude(d, ysk(d, 48.5, "RIM_INSERTS",
-                   lambda s: [s.circle(pt_y(30.0, a, 48.5), 2.1) for a in STUB_RIM_ANGLES]),
-            "RIM_INSERTS", 7.0, NY, cut=True)
+    extrude(d, ysk(d, 42.0, "RS00_HOLES",
+                   lambda s: [s.circle(pt_y(25.0, a, 42.0), 1.7) for a in RS00_STATOR_ANGLES]),
+            "RS00_HOLES", 7.0, Y, cut=True)
+    # 6x M3x4.0 Ruthex insert bores on PCD 60.0 (r = 30.0) in bottom of flange (Y = 43.7..48.0) locking cleanly to forearm rim!
+    extrude(d, ysk(d, 43.2, "RIM_INSERTS",
+                   lambda s: [s.circle(pt_y(30.0, a, 43.2), 2.1) for a in STUB_RIM_ANGLES]),
+            "RIM_INSERTS", 5.5, Y, cut=True)
     # 3x Ø2.1 M2.5 pilots on bottom end face (Y = 12.0, r = 16.2) for wrist_stub_retainer!
     extrude(d, ysk(d, WRIST_STUB_BOT_Y - 0.5, "RET_PILOTS",
                    lambda s: [s.circle(pt_y(16.2, a, WRIST_STUB_BOT_Y - 0.5), 1.05) for a in WRIST_RET_ANGLES]),
             "RET_PILOTS", 11.0, Y, cut=True)
-    # ±170 deg wrist yaw hard-stop lug projecting down from flange at 180 deg (rear -Z, r = 22.0..25.5, Y = 36.5..39.5)
-    arc_band_y(d, "WRIST_STOP_LUG", 21.5, 25.5, 172.0, 188.0, 39.5, 36.5, cut=False, n=12)
     return finish_part(d, name, "Unsplit static RS00 bulkhead & Ø40/Ø25 twin-6808 wrist bearing stub")
 
 
 def _build_wrist_collar_geom(d, with_shaft_bonded: bool = False):
     # Bold 22.9 mm rotating Matte-Black wrist collar (locked v2.3: Y = -15.14..+7.8, Ø70.0 -> Ø68.0 mm)
-    # + dark recessed shadow neck (r = 32.8, Y = 7.8..10.5)
-    # + internal twin-6808 outer-race housing sleeve (r = 26.025..30.6, Y = 10.5..38.6)!
+    # + dark recessed shadow neck (r = 31.6 -> +0.4 mm clear inside r = 32.0 forearm lower bore!)
+    # + internal twin-6808 outer-race housing sleeve (r = 26.025..30.6, Y = 10.4..38.6)!
     rev_y(d, "WRIST_COLLAR", [
         (12.0, WRIST_CUFF_Y0),
         (WRIST_R_BOT - 1.4, WRIST_CUFF_Y0),
         (WRIST_R_BOT, WRIST_CUFF_Y0 + 1.8),
         (WRIST_R_TOP, WRIST_CUFF_Y1 - 1.2),
         (WRIST_R_TOP - 0.8, WRIST_CUFF_Y1),
-        (32.8, WRIST_CUFF_Y1),
-        (32.8, 10.4),
+        (31.6, WRIST_CUFF_Y1),
+        (31.6, 10.4),
         (30.6, 10.4),
         (30.6, 38.6),
         (26.025, 38.6),
@@ -348,27 +360,31 @@ def _build_wrist_collar_geom(d, with_shaft_bonded: bool = False):
         # 6-tooth splined female pockets (Y = 1.5..8.2, r = 13.8..18.5, 6x 22 deg slots) engaging wrist_drive_shaft!
         for a in WRIST_SPLINE_DOGS:
             arc_band_y(d, f"SPLINE_SLOT_{int(a)}", 13.5, 18.6, a - 11.0, a + 11.0, 1.4, 8.4, cut=True, n=10)
+        # Rotating ±90 deg wrist yaw hard-stop lug at 0 deg (-8..+8 deg): base flange Y=38.0..39.1 (clears forearm rim Y=39.5 by +0.4 mm)
+        # + beefy 16 deg vertical stop block strictly inside r=22.0..26.8, Y=39.0..42.4 (+0.7 mm clear of rim r=27.5 & +0.5 mm clear of stub root!)
+        arc_band_y(d, "WRIST_STOP_BASE", 22.0, 30.2, -8.0, 8.0, 38.0, 39.1, cut=False, n=14)
+        arc_band_y(d, "WRIST_STOP_LUG", 22.0, 26.8, -8.0, 8.0, 39.0, 42.4, cut=False, n=14)
 
 
 def _add_drive_shaft_geom(d, bonded: bool = False):
-    # Beefed-up rotating RS00 drive shaft: Ø23.6 OD / Ø13.0 ID (+74% torsional modulus for 14 N.m RS00 stall,
-    # still +0.70 mm radial clearance inside Ø25.0 static stub bore!) + R2.2 root fillets at both ends!
+    # Beefed-up rotating RS00 drive shaft: Ø23.4 OD / Ø13.0 ID (+0.80 mm clear in Ø25 stub & +0.70 mm clear in Ø24.8 retainer!)
+    # Top flange at Y = 45.0..48.0 (+0.7 mm axially clear above wrist_stub_ring inner step at Y = 44.3!)
     rev_y(d, "DRIVE_SHAFT", [
         (6.5, 1.8),
         (14.0, 1.8),
         (14.0, 8.0),
-        (11.8, 8.0),
-        (11.8, 43.2),
-        (17.5, 43.2),
+        (11.7, 8.0),
+        (11.7, 45.0),
+        (17.5, 45.0),
         (17.5, RS00_OUT_Y),
         (6.5, RS00_OUT_Y),
-    ], radii=[0, 0.4, 0.4, 1.8, 2.2, 0.4, 0.4, 0])
+    ], radii=[0, 0.4, 0.4, 1.5, 1.0, 0.4, 0.4, 0])
     for a in WRIST_SPLINE_DOGS:
         arc_band_y(d, f"SPLINE_TOOTH_{int(a)}", 13.4, 18.4, a - 10.2, a + 10.2, 1.8, 7.9, cut=False, n=10)
     # 6x M3 holes on PCD 27.0 (r = 13.5) bolting to RS00 output rotor
-    extrude(d, ysk(d, 43.0, "RS00_OUT_M3",
-                   lambda s: [s.circle(pt_y(13.5, a, 43.0), 1.7) for a in RS00_STATOR_ANGLES]),
-            "RS00_OUT_M3", 6.0, Y, cut=True)
+    extrude(d, ysk(d, 44.0, "RS00_OUT_M3",
+                   lambda s: [s.circle(pt_y(13.5, a, 44.0), 1.7) for a in RS00_STATOR_ANGLES]),
+            "RS00_OUT_M3", 5.0, Y, cut=True)
 
 
 def build_wrist_collar():
@@ -382,18 +398,18 @@ def build_wrist_drive_shaft():
     name = "arm_v2_wrist_drive_shaft_left"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
     _add_drive_shaft_geom(d, bonded=False)
-    return finish_part(d, name, "Rotating 6-tooth splined RS00 wrist drive shaft (Ø21/Ø15 hollow)")
+    return finish_part(d, name, "Rotating 6-tooth splined RS00 wrist drive shaft (Ø23.4/Ø13.0 hollow)")
 
 
 def build_wrist_stub_retainer():
     name = "arm_v2_wrist_stub_retainer_left"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
-    # 3x M2.5 end cap at Y = 9.0..12.0 preloading twin 6808-2RS inner races on wrist_stub_ring!
+    # 3x M2.5 end cap at Y = 9.0..11.85 (+0.15 mm clear of stub end, Ø24.8 ID -> +0.70 mm clear around Ø23.4 drive shaft!)
     rev_y(d, "WRIST_RET", [
-        (11.5, WRIST_STUB_BOT_Y - 3.0),
+        (12.4, WRIST_STUB_BOT_Y - 3.0),
         (21.8, WRIST_STUB_BOT_Y - 3.0),
-        (21.8, WRIST_STUB_BOT_Y),
-        (11.5, WRIST_STUB_BOT_Y),
+        (21.8, WRIST_STUB_BOT_Y - 0.15),
+        (12.4, WRIST_STUB_BOT_Y - 0.15),
     ], radii=[0.3, 0.5, 0.3, 0.3])
     extrude(d, ysk(d, WRIST_STUB_BOT_Y - 3.5, "WRIST_RET_HOLES",
                    lambda s: [s.circle(pt_y(16.2, a, WRIST_STUB_BOT_Y - 3.5), 1.45) for a in WRIST_RET_ANGLES]),
