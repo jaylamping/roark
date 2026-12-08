@@ -60,16 +60,16 @@
     "sliced": true,
     "size_mm": [
       222.6,
-      198.1,
+      193.1,
       53.7
     ],
-    "faces": 32238,
+    "faces": 32462,
     "file": "\\\\Mac\\Home\\.t3\\worktrees\\roark\\left-arm-stage1-prep-3136c0d733433a20\\cad\\_wip\\prints\\left-arm-v2\\04_elbow_discs_wrist_black.3mf",
-    "prediction_s": 23812,
-    "weight_g": 233.9,
+    "prediction_s": 23134,
+    "weight_g": 225.9,
     "warnings": [],
-    "total filament weight": "233.88",
-    "model printing time": "6h 29m 50s; total estimated time: 6h 36m 52s"
+    "total filament weight": "225.95",
+    "model printing time": "6h 18m 32s; total estimated time: 6h 25m 34s"
   },
   "05_upper_arm_bicep_darkgrey": {
     "name": "05_upper_arm_bicep_darkgrey",
@@ -99,13 +99,13 @@
       241.0,
       41.8
     ],
-    "faces": 43160,
+    "faces": 48564,
     "file": "\\\\Mac\\Home\\.t3\\worktrees\\roark\\left-arm-stage1-prep-3136c0d733433a20\\cad\\_wip\\prints\\left-arm-v2\\06_forearm_shells_darkgrey.3mf",
-    "prediction_s": 35525,
-    "weight_g": 284.6,
+    "prediction_s": 35921,
+    "weight_g": 283.6,
     "warnings": [],
-    "total filament weight": "284.63",
-    "model printing time": "9h 45m 3s; total estimated time: 9h 52m 5s"
+    "total filament weight": "283.60",
+    "model printing time": "9h 51m 39s; total estimated time: 9h 58m 41s"
   },
   "07_arm_internals_darkgrey": {
     "name": "07_arm_internals_darkgrey",

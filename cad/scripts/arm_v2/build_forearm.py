@@ -24,11 +24,11 @@ if str(HERE) not in sys.path:
 from dims import *
 from sw_helpers import *
 
-# 3x M4 bolts per internal elbow clevis tongue (hidden inside cupped forearm walls!)
+# 3x M4 bolts per internal elbow clevis tongue (strictly inside Y=126..154, Z=+-14 -> >= 1.6 mm solid outer skin!)
 CLEVIS_BOLT_YZ = [
-    (144.0, -9.5),
-    (144.0,  9.5),
-    (128.0,  0.0),
+    (145.0, -8.5),
+    (145.0,  8.5),
+    (132.0,  0.0),
 ]
 # 2x M3 rear-inboard seam posts on X = X_ROLL split plane (facing torso -Z -> 100% spotless front & sides;
 # top & bottom are already clamped 360 deg by 6x M4 elbow clevis bolts + 6x M3 wrist_stub_ring bolts!)
@@ -59,12 +59,12 @@ def _add_elbow_disc(d, side: str, fea_bonded: bool = False):
     rev_x(d, f"ELBOW_DISC_{side.upper()}", p_disc, cy=Y_ELBOW, cz=Z_ARM)
 
     # 2. Strengthened hidden internal structural clevis tongue tucked 100% INSIDE the cupped Dark-Grey forearm shell!
-    #    Inboard tongue: X = 169.4..176.4 (7.0 mm thick, +0.6 mm clear of barrel X=177.0 everywhere!)
-    #    Outboard tongue: X = 235.6..242.6 (7.0 mm thick, +0.6 mm clear of barrel X=235.0 everywhere!)
-    tx0 = 169.4 if side == "in" else 235.6
-    tx1 = 176.4 if side == "in" else 242.6
+    #    Inboard tongue: X = 170.8..176.4 (5.6 mm thick, +0.6 mm clear of barrel X=177.0 everywhere!)
+    #    Outboard tongue: X = 235.6..241.2 (5.6 mm thick, +0.6 mm clear of barrel X=235.0 everywhere!)
+    tx0 = 170.8 if side == "in" else 235.6
+    tx1 = 176.4 if side == "in" else 241.2
     extrude(d, xsk(d, tx0, f"TONGUE_{side.upper()}",
-                   lambda s: s.rpoly(rect_pts((tx0, 141.0, Z_ARM), Y, Z, 42.0, 38.0), [5.0] * 4)),
+                   lambda s: s.rpoly(rect_pts((tx0, 141.0, Z_ARM), Y, Z, 32.0, 28.0), [4.0] * 4)),
             f"TONGUE_{side.upper()}", tx1 - tx0, X)
 
     if side == "in":
@@ -202,20 +202,20 @@ def _build_forearm_master(d, fea_bonded: bool = False):
                    lambda s: [s.circle(pt_y(30.0, a, 41.5), 1.7) for a in STUB_RIM_ANGLES]),
             "STUB_RIM_HOLES", 8.0, Y, cut=True)
 
-    # 5. Internal clevis backing pads for twin 7.0 mm Matte-Black elbow disc tongues (zero insert breakout!)
-    #    Inboard pad: X = 166.6..169.4 (tongue seats at 169.4..176.4); Outboard pad: X = 242.6..245.4 (tongue at 235.6..242.6)
+    # 5. Internal clevis backing pads tucked strictly >= 1.1 mm INSIDE curved forearm cone (zero outer square, zero dot!)
+    #    Inboard pad: X = 168.6..170.8 (tongue seats at 170.8..176.4); Outboard pad: X = 241.2..243.4 (tongue at 235.6..241.2)
     for side, px0, px1, ins_x, ins_dir in (
-        ("IN",  166.6, 169.4, 169.8, NX),
-        ("OUT", 242.6, 245.4, 242.2, X),
+        ("IN",  168.6, 170.8, 171.0, NX),
+        ("OUT", 241.2, 243.4, 241.0, X),
     ):
         extrude(d, xsk(d, px0, f"CLEVIS_PAD_{side}",
-                       lambda s: s.rpoly(rect_pts((px0, 138.0, Z_ARM), Y, Z, 38.0, 36.0), [3.0] * 4)),
+                       lambda s: s.rpoly(rect_pts((px0, 140.0, Z_ARM), Y, Z, 28.0, 26.0), [3.0] * 4)),
                 f"CLEVIS_PAD_{side}", px1 - px0, X)
         if not fea_bonded:
-            # 3x M4x4.0 Ruthex inserts (Ø5.6 bore, 4.4 mm deep -> >= 1.2 mm clear of outer forearm skin!)
+            # 3x M4x4.0 short Ruthex inserts (3.8 mm deep from 241.2 -> stops at 245.0, >= 1.6 mm clear of outer cone!)
             extrude(d, xsk(d, ins_x, f"CLEVIS_INS_{side}",
                            lambda s: [s.circle((ins_x, py, pz), 2.8) for py, pz in CLEVIS_BOLT_YZ]),
-                    f"CLEVIS_INS_{side}", 4.6, ins_dir, cut=True)
+                    f"CLEVIS_INS_{side}", 4.0, ins_dir, cut=True)
 
     # Re-trim any clevis pad corner outside the pure r = FORE_CUP_R (43.7 mm) circular elbow cradle!
     rev_x(d, "RECUT_CRADLE", [
