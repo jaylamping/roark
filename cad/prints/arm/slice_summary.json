@@ -1,0 +1,128 @@
+{
+  "01_shoulder_drum_black": {
+    "name": "01_shoulder_drum_black",
+    "color": "black",
+    "exit": 0,
+    "sliced": true,
+    "size_mm": [
+      130.0,
+      113.8,
+      101.7
+    ],
+    "faces": 75438,
+    "file": "\\\\Mac\\Home\\.t3\\worktrees\\roark\\left-arm-stage1-prep-3136c0d733433a20\\cad\\_wip\\prints\\left-arm-v2\\01_shoulder_drum_black.3mf",
+    "prediction_s": 44514,
+    "weight_g": 379.5,
+    "warnings": [],
+    "total filament weight": "379.54",
+    "model printing time": "12h 14m 51s; total estimated time: 12h 21m 54s"
+  },
+  "02_shoulder_yoke_black": {
+    "name": "02_shoulder_yoke_black",
+    "color": "black",
+    "exit": 0,
+    "sliced": true,
+    "size_mm": [
+      198.0,
+      119.4,
+      80.2
+    ],
+    "faces": 117764,
+    "file": "\\\\Mac\\Home\\.t3\\worktrees\\roark\\left-arm-stage1-prep-3136c0d733433a20\\cad\\_wip\\prints\\left-arm-v2\\02_shoulder_yoke_black.3mf",
+    "prediction_s": 28046,
+    "weight_g": 219.7,
+    "warnings": [],
+    "total filament weight": "219.68",
+    "model printing time": "7h 40m 24s; total estimated time: 7h 47m 26s"
+  },
+  "03_shoulder_caps_yaw_black": {
+    "name": "03_shoulder_caps_yaw_black",
+    "color": "black",
+    "exit": 0,
+    "sliced": true,
+    "size_mm": [
+      218.1,
+      200.7,
+      30.0
+    ],
+    "faces": 130920,
+    "file": "\\\\Mac\\Home\\.t3\\worktrees\\roark\\left-arm-stage1-prep-3136c0d733433a20\\cad\\_wip\\prints\\left-arm-v2\\03_shoulder_caps_yaw_black.3mf",
+    "prediction_s": 14466,
+    "weight_g": 134.4,
+    "warnings": [],
+    "total filament weight": "134.43",
+    "model printing time": "3h 54m 4s; total estimated time: 4h 1m 6s"
+  },
+  "04_elbow_discs_wrist_black": {
+    "name": "04_elbow_discs_wrist_black",
+    "color": "black",
+    "exit": 0,
+    "sliced": true,
+    "size_mm": [
+      222.6,
+      198.1,
+      53.7
+    ],
+    "faces": 32238,
+    "file": "\\\\Mac\\Home\\.t3\\worktrees\\roark\\left-arm-stage1-prep-3136c0d733433a20\\cad\\_wip\\prints\\left-arm-v2\\04_elbow_discs_wrist_black.3mf",
+    "prediction_s": 23812,
+    "weight_g": 233.9,
+    "warnings": [],
+    "total filament weight": "233.88",
+    "model printing time": "6h 29m 50s; total estimated time: 6h 36m 52s"
+  },
+  "05_upper_arm_bicep_darkgrey": {
+    "name": "05_upper_arm_bicep_darkgrey",
+    "color": "darkgrey",
+    "exit": 0,
+    "sliced": true,
+    "size_mm": [
+      184.0,
+      184.6,
+      43.5
+    ],
+    "faces": 113376,
+    "file": "\\\\Mac\\Home\\.t3\\worktrees\\roark\\left-arm-stage1-prep-3136c0d733433a20\\cad\\_wip\\prints\\left-arm-v2\\05_upper_arm_bicep_darkgrey.3mf",
+    "prediction_s": 45587,
+    "weight_g": 339.9,
+    "warnings": [],
+    "total filament weight": "339.94",
+    "model printing time": "12h 32m 45s; total estimated time: 12h 39m 47s"
+  },
+  "06_forearm_shells_darkgrey": {
+    "name": "06_forearm_shells_darkgrey",
+    "color": "darkgrey",
+    "exit": 0,
+    "sliced": true,
+    "size_mm": [
+      158.5,
+      241.0,
+      41.8
+    ],
+    "faces": 43160,
+    "file": "\\\\Mac\\Home\\.t3\\worktrees\\roark\\left-arm-stage1-prep-3136c0d733433a20\\cad\\_wip\\prints\\left-arm-v2\\06_forearm_shells_darkgrey.3mf",
+    "prediction_s": 35525,
+    "weight_g": 284.6,
+    "warnings": [],
+    "total filament weight": "284.63",
+    "model printing time": "9h 45m 3s; total estimated time: 9h 52m 5s"
+  },
+  "07_arm_internals_darkgrey": {
+    "name": "07_arm_internals_darkgrey",
+    "color": "darkgrey",
+    "exit": 0,
+    "sliced": true,
+    "size_mm": [
+      199.7,
+      122.3,
+      46.2
+    ],
+    "faces": 207372,
+    "file": "\\\\Mac\\Home\\.t3\\worktrees\\roark\\left-arm-stage1-prep-3136c0d733433a20\\cad\\_wip\\prints\\left-arm-v2\\07_arm_internals_darkgrey.3mf",
+    "prediction_s": 12113,
+    "weight_g": 104.7,
+    "warnings": [],
+    "total filament weight": "104.72",
+    "model printing time": "3h 14m 51s; total estimated time: 3h 21m 53s"
+  }
+}
