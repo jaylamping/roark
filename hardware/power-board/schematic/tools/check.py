@@ -26,7 +26,7 @@ def diode(k,a):
 ok(n('RS1',1)=='BAT' and n('RS1',4)==n('Q8',4)==n('Q9',4),'shunt from BAT to bank A drains')
 ok(n('Q1',4)==n('Q2',4)=='MID' and all(n(q,p)=='MID' for q in ('Q8','Q9') for p in (2,3,5,6,7)),'bank A sources feed bank B drains at MID')
 ok(all(n(q,p)=='VBUS' for q in ('Q1','Q2') for p in (2,3,5,6,7)),'sources on VBUS: body diodes carry regen to the pack')
-ok(n('U1',2)==n('RS1',2) and n('U1',1)==n('RS1',3),'U1 VIN and SENSE Kelvin on RS1')
+ok(n('U1',2)==n('RS1',2) and two(n('U1',1),n('RS1',3),('R',)) and diode(n('U1',1),n('U1',2)) and diode(n('U1',2),n('U1',1)) and two(n('U1',2),n('U1',1),('C',)),'U1 VIN Kelvin on RS1, SENSE via 10R + antiparallel MBR0520LT1G +/-0.3 V clamp + diff cap')
 ok(n('U1',9)=='VBUS' and n('U1',5)=='GND','U1 OUT VBUS')
 ok(n('U1',4)=='GND','OVLO low')
 ok(two('GATE',n('Q1',1)) and two('GATE',n('Q2',1)),'each gate own R to GATE')
@@ -40,7 +40,7 @@ ok(not ({n('Q8',1),n('Q9',1),'GATE_A'} & {n('Q1',1),n('Q2',1),'GATE'}),'no gate 
 ok(len(two('RUN_A','EN_A'))==1 and two('EN_A','GND') and diode('RUN_A','RUN'),'bank A enable from RUN through its own diode, pulled down')
 ok(len(two('SW_D','MID',('R',)))==1 and len(two('MID','GND',('R',)))==1,'MID bias')
 ok(n('U17',8)=='MID_S' and two('MID','MID_S',('R',)) and n('U17',9)=='GND' and n('U17',10)=='CL_TM' and two('CL_OUT','CL_TM',('R',)) and two('CL_TM','GND',('C',)),'U17 reads MID through a series resistor, clamp duty on IN+')
-ok(n('U12',8)=='D_L2' and n('U11',8)=='V_L1','U12 reads VBUS on the R arm port input, U11 its port output')
+ok(n('U12',8)=='D_L2' and n('U11',8)=='VS_L1' and two('V_L1','VS_L1',('R',)) and diode('VS_L1','GND'),'U12 reads VBUS on R arm input; U11 reads V_L1 via 10k + BAT46W negative-flyback clamp')
 ok(n('U1',3)=='UVLO' and len(two('RUN_B','UVLO'))==1 and len(two('UVLO','GND'))==1 and diode('RUN_B','RUN'),'UVLO only from RUN, through its own diode: no RUN, no bank')
 ok(not any(r[0]=='R' and 'RUN' in (n(r,1),n(r,2)) and {n(r,1),n(r,2)}&{'UVLO','EN_A'} for r in comp),'no resistor from RUN straight to UVLO or EN_A: a pin fault cannot back-drive RUN')
 ok(not any(n(r,q) in ('BAT','VBUS') for r,p in nets['UVLO'] if r[0] in 'RCD' for r2,q in pin if r2==r),'UVLO has no resistor, capacitor or diode to the bus')
@@ -78,10 +78,12 @@ ok([n(jb,p) for p in range(1,13)]==['BRK_F','BRK_F','GND','GND','BRK_ON','+3V3_P
 NB=lambda p:[q for q in (p-6,p+6) if 1<=q<=12]+[q for q in (p-1,p+1) if (q-1)//6==(p-1)//6 and 1<=q<=12]
 ok(all(n(jb,q) in ('GND','BRK_F') for p in (1,2) for q in NB(p)) and all(n(jb,q)=='GND' for p in range(1,13) if n(jb,p)=='SP_EN' for q in NB(p)),
    'buck pigtail: the 54 V input and SP_EN face and sit next to GND only')
-# latch
-f1=[r for r in comp if r[0]=='F' and n(r,1)=='BAT']; fo=n(f1[0],2) if f1 else None
-rs=[r for r in comp if r[0]=='R' and fo in (n(r,1),n(r,2))]; ro=({n(rs[0],1),n(rs[0],2)}-{fo}).pop() if len(rs)==1 else None
-ok(n('U2',8)==n('U2',5)=='BAT_CTL' and len(f1)==1 and ro and diode('BAT_CTL',ro),'LDO fed from BAT through a fuse, a series R and a series diode, EN tied')
+# latch: R59 (22R pulse) sits upstream of F1 (250 mA, 50 A AIC) so F1 never sees >2.5 A even on a dead short
+r59=[r for r in comp if r[0]=='R' and val(r).startswith('22R') and 'BAT' in (n(r,1),n(r,2))]
+ro=({n(r59[0],1),n(r59[0],2)}-{'BAT'}).pop() if len(r59)==1 else None
+f1=[r for r in comp if r[0]=='F' and ro in (n(r,1),n(r,2))] if ro else []
+fo=({n(f1[0],1),n(f1[0],2)}-{ro}).pop() if len(f1)==1 else None
+ok(n('U2',8)==n('U2',5)=='BAT_CTL' and len(r59)==1 and len(f1)==1 and fo and diode('BAT_CTL',fo),'LDO fed from BAT through 22R upstream of F1 (protects 50 A AIC), then ES1D series diode, EN tied')
 ok(not diode('BAT_CTL','VCTL') and any(r[0]=='D' and n(r,1)=='VCTL' and n(r,2)=='GND' for r in comp),'no OUT-to-IN diode (series diode instead), VCTL clamped')
 ok(any(val(c).startswith('10uF') for c in [r for r,p in nets['VCTL'] if r[0]=='C']),'VCTL output cap 10 uF')
 ok(n('Q4',2)=='LOOP_RET' and n('Q4',3)=='RUN' and n('Q5',2)=='L_E','latch pair, seal-in NPN emitter through the watchdog switch')
@@ -89,10 +91,11 @@ wd=[q for q in comp if q[0]=='Q' and n(q,3)=='L_E' and n(q,2)=='GND']
 uw=[u for u in comp if val(u).startswith('TPS3431')]
 ok(len(wd)==1 and len(uw)==1 and n(wd[0],1)==n(uw[0],7) and two('VWD',n(uw[0],7),('R',)) and n(uw[0],1)=='VWD' and not any(x=='J21' for x,p in nets['VWD']),'watchdog: WDO pulls the series NPN base low; base fed from the watchdog rail, not the Pi')
 ok(two('VCTL','VWD',('R',)) and any(r[0]=='D' and n(r,1)=='VWD' and n(r,2)=='GND' for r in comp),'watchdog rail from VCTL through a resistor and zener')
-ok(n('J21',6)=='WD_FEED' and two('WD_FEED',n(uw[0],6),('R',)) and two(n(uw[0],6),'GND',('R',)),'heartbeat from the Pi through a series R, pulled down at the watchdog')
+ok(n('J21',7)=='WD_FEED' and two('WD_FEED',n(uw[0],6),('R',)) and two(n(uw[0],6),'GND',('R',)),'heartbeat from the Pi through a series R, pulled down at the watchdog')
 ok(n('J20',1)=='LOOP_OUT' and n('J20',2)=='GND' and n('J20',3)=='LOOP_RET','loop pins split by GND')
-ok(not any(n('J20',p) in('VCTL',) for p in range(1,9)),'no bare 12 V on the loop connector')
-ok(n('J20',4)=='GND' and n('J20',5)=='RST_SRC','GND between loop return and reset source')
+ok(not any(n('J20',p) in('VCTL',) for p in range(1,11)),'no bare 12 V on the loop connector')
+ok(n('J20',4)=='GND' and n('J20',5)=='RST_SRC' and n('J20',8)=='GND','GND surrounds LOOP_RET (pins 2, 4, 8) on 2x5 Micro-Fit J20')
+ok(n('J20',9)=='RST_IN' and n('J20',10)=='RUN_LED' and two('RUN','RUN_LED_G',('R',)) and two('RUN_LED_P','RUN_LED',('R',)),'J20 reset return and buffered current-limited RUN_LED')
 ok(two('VCTL','LOOP_OUT') and two('VCTL','RST_SRC'),'loop and reset fed through resistors')
 ok(not two('LOOP_RET','RST_IN'),'reset is not fed from the loop return (a held button must not re-arm)')
 ok(two('RST_SRC','GND',('C',)),'reset source slowed by a cap: reset held at power-up does not arm the latch')
@@ -103,9 +106,9 @@ ok(any(q[0]=='Q' and n(q,3)=='RST_SRC' and n(q,2)=='GND' and n(q,1)=='VB_B' for 
 ok(n('U3',3)==n('U4',1) and n('U3',6)=='VCTL','reference on IN-, comparator on VCTL')
 ok('Q6' in comp and 'CL_D' in [pin.get(('Q6',str(p))) for p in range(1,10)] and 'CL_G' in [pin.get(('Q6',str(p))) for p in range(1,10)] and 'GND' in [pin.get(('Q6',str(p))) for p in range(1,10)],'clamp FET D, G, S')
 hs=[r for r in comp if r[0]=='J' and val(r).startswith('HS50')]
-ok(len(hs)==2 and all(n(j,1)=='VBUS' and n(j,2)=='CL_D' for j in hs),'two brake resistors (2 x HS50 20R), each on its own header between VBUS and the FET drain')
-d=[r for r in comp if r[0]=='D' and val(r).startswith('MBRS')]
-ok(len([r for r in d if n(r,1)=='VBUS' and n(r,2)=='CL_D'])==1,'one freewheel diode')
+ok(len(hs)==2 and all(n(j,1)=='VBUS' and n(j,2)=='CL_D' for j in hs),'two brake resistors (2 x HS50 10R), each on its own header between VBUS and the FET drain')
+d=[r for r in comp if r[0]=='D' and val(r).startswith('SK810L')]
+ok(len([r for r in d if n(r,1)=='VBUS' and n(r,2)=='CL_D'])==1,'one SK810L freewheel diode (8 A for 5 Ohm parallel clamp)')
 ok(len(diode('ABS','BAT'))==2 and len([c for c in [r for r,p in nets['ABS'] if r[0]=='C'] if val(c).startswith('47uF') and not dnp(c)])==8 and any(val(c).startswith('47uF') for c in [r for r,p in nets['ABS'] if r[0]=='C']) and two('ABS','GND',('R',)),'battery-side absorber: diode, cap, bleed')
 absn=[r for r in comp if r[0]=='R' and {n(r,1),n(r,2)}=={'ABS_N','GND'}]
 ok(any(val(c).startswith('47uF') for c in [r for r,p in nets['ABS_N'] if r[0]=='C']) and [r for r in absn if not dnp(r) and val(r)=='copper link'] and all(dnp(r) for r in absn if val(r)!='copper link'),'absorber ground leg: copper link fitted, close-surge option DNP')
@@ -116,15 +119,17 @@ SYM={'GND':0,'+3V3_PI':1,'I2C_SDA':2,'I2C_SCL':3}
 for u in [c for c in comp if val(c).startswith('INA2')]:
     a=0x40|(SYM[n(u,1)]<<2)|SYM[n(u,2)]; ok(a not in addr,f'{u} address {a:#x}'); addr[a]=u
     ok(n(u,4)=='I2C_SDA' and n(u,5)=='I2C_SCL' and n(u,6)=='+3V3_PI' and n(u,7)=='GND',u+' bus and supply')
-ok(len(addr)==7 and not {0x47,0x4D}&set(addr),'seven meters here; 0x47 and 0x4D are the buck board meters (split S1)')
+ok(len(addr)==5 and not {0x44,0x45,0x47,0x4D}&set(addr),'five meters here (4 upper-body ports + MID); legs on lower-body board, 0x47/0x4D on buck12')
 ports=[u for u in comp if val(u).startswith('TPS48111')]
-ok(len(ports)==6,'six limb port breakers')
-for k in range(2,8):
+ok(len(ports)==4,'four upper-body limb port breakers')
+for k in range(2,6):
     r=f'RS{k}'; u=f'U{k+9}'; t=f'L{k-1}'
-    ok(n(r,1)=='VBUS' and n(u,10)==n(r,2) and n(u,9)==n(r,3) and n(u,8) in (f'V_{t}',n(r,4)),r+' Kelvin to '+u)
+    ok(n(r,1)=='VBUS' and n(u,10)==n(r,2) and n(u,9)==n(r,3) and n(u,8) in (f'VS_{t}',n(r,4)),r+' Kelvin to '+u)
+    if t!='L2': ok(two(f'V_{t}',f'VS_{t}',('R',)) and diode(f'VS_{t}','GND'),t+' INA237 VBUS flyback clamp (10k + BAT46W)')
     p=[x for x in ports if n(x,20)==n(r,2)]
     q=[x for x in comp if x[0]=='Q' and n(x,4)==n(r,4)]
     ok(len(p)==1 and n(p[0],17)==n(r,3) and two(n(r,2),n(p[0],18),('R',)) and two(n(p[0],19),n(r,3),('R',)) and len(q)==1 and n(q[0],2)==n(p[0],13)==f'V_{t}',t+' port: shunt, breaker sense (RSET on CS+, RISCP to CS-), FET drain on the shunt, source on the output')
+    ok(len(two(f'BST_{t}',f'V_{t}',('C',)))==1 and val(two(f'BST_{t}',f'V_{t}',('C',))[0]).startswith('0.47uF'),t+' port BST cap 0.47 uF (TI Eq. 4 + ~25 ms startup during Bank B ramp)')
     ok(n(p[0],1)!=n(p[0],3) and two('RUN_P',n(p[0],1),('R',)) and two('RUN_P',n(p[0],3),('R',)) and n(p[0],5)=='PORT_FLT_N' and two(n(p[0],9),'GND',('R',)),t+' port enabled from RUN_P, fault flag shared, latch-off resistor on TMR')
     ok(any(d[0]=='D' and n(d,1)==f'V_{t}' and n(d,2)=='GND' for d in comp),t+' output clamp to GND for the wiring current')
     j=[x for x in comp if x[0]=='J' and n(x,1)==f'V_{t}']
@@ -137,11 +142,13 @@ legs=[r for r in comp if dnp(r) and r not in OPT]
 spr=two('RUN','SP_ENR',('R',))
 ok(len(spr)==1 and val(spr[0])=='100k' and diode('SP_EN','SP_ENR') and sorted(r for r,p in nets['SP_EN'])==sorted([diode('SP_EN','SP_ENR')[0],jb]) and n(jb,9)=='SP_EN','SPARE_SW enable: RUN through 100k and a series diode to J24 pin 9 only')
 ok(not [r for r in comp if r[0] in 'FU' and '+12V' in {n(r,p) for p in range(1,10)}] and '+12V' not in nets and '+12V_RAW' not in nets,'no 12 V on this board (split S1)')
-ok(len(legs)==3*(4+20),'aux and legs DNP (4 limb parts + 20 breaker parts each): '+str(len(legs)))
+ok(len(legs)==(4+20+2),'aux port DNP (4 limb parts + 20 breaker parts + 2 VBUS clamp parts): '+str(len(legs)))
 ok(not [r for r,p in nets['GND'] if r[0]=='J' and val(r).startswith('GND stud')],'no GND studs: each limb return sits beside its +')
-ok(n('J21',1)=='+3V3_PI' and n('J21',2)=='I2C_SDA' and n('J21',3)=='GND' and n('J21',4)=='I2C_SCL' and n('J21',7)=='PORT_FLT_N','Pi header: GND between SDA and SCL, port fault line')
-ok(n('J20',8)=='ESTOP_NO' and n('J20',7)=='GND','button NO on the loop connector, GND between it and reset')
-ok(two('NO_PU','ESTOP_NO') and diode('NO_PU','+3V3_PI') and two('ESTOP_NO','ESTOP_PI_N') and n('J21',5)=='ESTOP_PI_N','NO pull-up from the Pi rail through a blocking diode, series R to the Pi')
+ok(n('J21',1)=='+3V3_PI' and n('J21',2)=='I2C_SDA' and n('J21',3)=='GND' and n('J21',4)=='I2C_SCL' and n('J21',5)=='GND' and n('J21',8)=='PORT_FLT_J' and n('J21',10)=='GND' and two('PORT_FLT_N','PORT_FLT_J',('R',)),'Pi 2x5 Micro-Fit header: 3x GND interleaved with SDA/SCL, guarded port fault line')
+ok(two('+3V3_PI','I2C_SDA',('R',)) and two('+3V3_PI','I2C_SCL',('R',)) and all(any(val(d)=='BAT54S' and n(d,3)==sig for d in comp) for sig in ('I2C_SDA','I2C_SCL','PORT_FLT_J','WD_FEED')) and any(val(d).startswith('SMAJ3.3A') and n(d,1)=='+3V3_PI' for d in comp),'J21 I2C pull-ups, BAT54S clamps on all Pi lines, and SMAJ3.3A on +3V3_PI')
+ok(any(val(d)=='SMCJ58A' and n(d,1)=='VBUS' and n(d,2)=='GND' for d in comp),'VBUS local SMCJ58A transient clamp')
+ok(n('J20',6)=='ESTOP_NO' and n('J20',7)=='GND','button NO on J20 pin 6 beside GND')
+ok(two('NO_PU','ESTOP_NO') and diode('NO_PU','+3V3_PI') and two('ESTOP_NO','ESTOP_PI_N') and n('J21',6)=='ESTOP_PI_N','NO pull-up from the Pi rail through a blocking diode, series R to the Pi')
 ok(n('D6',3)=='ESTOP_PI_N','clamp on the Pi pin')
 ok(not any(r=='J21' for r,p in nets['RUN']+nets['VCTL']+nets['VBUS']),'nothing above 3.3 V on the Pi header')
 ok(any(r[0]=='D' and n(r,1)=='MID_S' and n(r,2)=='GND' for r in comp),'U17 VBUS pin clamped')
@@ -153,7 +160,7 @@ ok(len(pf)==1 and n(pf[0],6)=='VCTL' and n(pf[0],3)=='PF_SENSE' and n(pf[0],4)==
 ok(two('BRK_IN','PF_SENSE',('R',)) and two('PF_SENSE','GND',('R',)) and two('PF_SENSE','GND',('C',)),'power-fail sense divided from the converter input (BRK_IN), RC filtered')
 ok(two('PF_VR','PF_REF',('R',)) and two('PF_OUT','PF_REF',('R',)),'power-fail hysteresis: reference through a resistor, feedback from OUT')
 qf=[q for q in comp if q[0]=='Q' and n(q,1)=='PF_OUT' and n(q,2)=='GND']
-ok(len(qf)==1 and two(n(qf[0],3),'PWR_FAIL_N',('R',)) and n('J21',8)=='PWR_FAIL_N' and not two('PWR_FAIL_N','+3V3_PI',('R',)),'PWR_FAIL_N open drain on J21 pin 8, pull-up on the Pi side')
+ok(len(qf)==1 and two(n(qf[0],3),'PWR_FAIL_N',('R',)) and n('J21',9)=='PWR_FAIL_N' and not two('PWR_FAIL_N','+3V3_PI',('R',)),'PWR_FAIL_N open drain on J21 pin 9, pull-up on the Pi side')
 # layout rule classes: the project file's ESTOP and HV54 net classes are exactly tools/domains.py's lists for this netlist
 # (the .kicad_dru's 1.5 mm rule works on the classes; a net missing from ESTOP is not protected by the DRC)
 if len(sys.argv)>3:

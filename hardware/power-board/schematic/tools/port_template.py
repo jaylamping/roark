@@ -11,7 +11,7 @@ import pcbnew, domains, stack, blocks
 IU,MM=pcbnew.FromMM,pcbnew.ToMM
 CU=stack.kicad_layers(pcbnew); F,I2,I3,B=CU[0],CU[2],CU[3],CU[5]
 PORT={1:('RS2','U11','C21','U19','Q15',68,50,23),2:('RS3','U12','C22','U20','Q16',78,55,26),3:('RS4','U13','C23','U21','Q17',88,60,29),
-      4:('RS5','U14','C24','U22','Q18',98,65,32),5:('RS6','U15','C25','U23','Q19',108,70,35),6:('RS7','U16','C26','U24','Q20',118,75,38)}
+      4:('RS5','U14','C24','U22','Q18',98,65,32)}
 def T(k,p):
     """template (port 1 page mm) -> port k page mm"""
     row=(k-1)//2
@@ -24,9 +24,9 @@ PLACE={'R0':((160.275,195.295),(160.275,196.12)),   # SHL_P - CSP, P pad down be
        'R3':((190.445,196.615),(189.62,196.615)),   # TMR - GND
        'R4':((169.0,193.975),(169.0,193.15)),       # GPU (100k, the slow pull-up) - G: GPU pad up, at the pin channel
        'R5':((169.0,197.025),(169.0,196.2)),        # GPD (22 R) - G: G pad down, 3.2 mm from the gate pin
-       'R6':((184.1,187.9),(183.275,187.9)),       # GC - GND, above C4
+       'R6':((184.1,187.9),(183.1875,187.9)),      # GC - GND (0805), above C4
        'C0':((187.285,188.025),(187.285,188.8)),    # TMR
-       'C1':((190.445,191.965),(189.67,191.965)),   # BST - V_L
+       'C1':((190.50,192.65),(189.55,192.65)),      # BST - V_L (rev B6: 2.2 uF 0805)
        'C2':((160.2,198.6),(160.2,197.65)),         # SHL_P - GND, at the Kelvin pair's corner
        'C3':((190.565,188.845),(190.565,190.32)),   # drain cap
        'C4':((184.1,189.9),(183.15,189.9)),         # GC - GND, beside D0
@@ -72,7 +72,7 @@ def rip(b,k):
         kill.append(t)
     return kill
 if __name__=='__main__':
-    b=pcbnew.LoadBoard(sys.argv[1]); load(b); ports=[int(x) for x in os.environ.get('PORTS','1,2,3,4,5,6').split(',')]
+    b=pcbnew.LoadBoard(sys.argv[1]); load(b); ports=[int(x) for x in os.environ.get('PORTS','1,2,3,4').split(',')]
     mode=os.environ.get('MODE','stamp')
     if mode in ('check','sync'):
         # MODE=check: exit 1 if the board's template copper differs from port_copper.ITEMS (no output file needed);

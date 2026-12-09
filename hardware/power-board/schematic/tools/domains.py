@@ -20,10 +20,10 @@ HV_EXTRA={'/'+x for x in os.environ.get('PB_HV_EXTRA','').split(',') if x}
 # keeps 1.7 mm (buck12/tools/hv_buck.py SP_MIN)
 ESTOP_GAP=float(os.environ.get('PB_ESTOP_GAP','1.5'))
 def is_hv(n):
-    return (bool(re.match(r'/(BAT|SW_D|MID|VBUS|ABS|ABS_N|CL_D|VS_A|CSP_A|CSN_A)$|/(BRK_|SH|V_L|D_L)',n)) or n in HV_EXTRA) and not is_estop(n) and not n.startswith('/SH12')
-DOMRE=[('BAT',r'/(BAT|SW_D|SH_[PN]|SH9_[PN]|BRK_D|CSP_A|CSN_A|VS_A)$'),('MID',r'/(MID|GA1|GA2|GATE_A|BST_A|G1PD_A)$'),
+    return (bool(re.match(r'/(BAT|SW_D|MID|VBUS|ABS|ABS_N|CL_D|VS_A|CSP_A|CSN_A|U1_SNS)$|/(BRK_|SH|V_L|D_L)',n)) or n in HV_EXTRA) and not is_estop(n) and not n.startswith('/SH12')
+DOMRE=[('BAT',r'/(BAT|SW_D|SH_[PN]|U1_SNS|SH9_[PN]|BRK_D|CSP_A|CSN_A|VS_A)$'),('MID',r'/(MID|GA1|GA2|GATE_A|BST_A|G1PD_A)$'),
        ('VBUS',r'/(VBUS|D_L\d|CSP_L\d|INP_L\d|SHL\d_[PN]|G1|G2|GATE|SHSP_[PN])$'),('ABS',r'/ABS$'),('CLD',r'/CL_D$'),
-       ('BRK',r'/BRK_(F|P|T|PG|IN|GATE|G1)$')]+[(f'VL{k}',rf'/(V|G|GPD|GPU|BST|GC)_L{k}$') for k in range(1,7)]
+       ('BRK',r'/BRK_(F|P|T|PG|IN|GATE|G1)$')]+[(f'VL{k}',rf'/(V|VS|G|GPD|GPU|BST|GC)_L{k}$') for k in range(1,5)]
 def dom(n):
     """domain name of a net, or None for ground-referenced copper"""
     for name,rx in DOMRE:
@@ -99,5 +99,5 @@ def via_listed(p,table,net):
 # the routed board's values of 2026-11-10 rounded down: a re-route may not make a pair worse.
 # A Kelvin leg ends at IC pins; these parts count as ends too: R61 and R62 are the 0R links from the SH pair into U8's
 # CS pins (CSP_A, CSN_A), so the pair's run to them is part of the pair.
-KELVIN_ENDS={'/SH_P':('R61',),'/SH_N':('R62',)}
-KELVIN_FLOOR={'/SH':86,'/SH9':66,'/SHL1':57,'/SHL2':57,'/SHL3':57,'/SHL4':57,'/SHL5':57,'/SHL6':57}
+KELVIN_ENDS={'/SH_P':('R61','D44'),'/SH_N':('R62','R140')}
+KELVIN_FLOOR={'/SH':86,'/SH9':66,'/SHL1':57,'/SHL2':57,'/SHL3':57,'/SHL4':57}

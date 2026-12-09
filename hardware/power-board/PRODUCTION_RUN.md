@@ -1,23 +1,28 @@
-# Power system: production run (rev B5)
+# Power system: production run (Upper-Body rev B6.1 + buck12 rev B6.1)
 
-2026-11-07. One production run of every board, **hand-assembled by Joey**: the fab supplies bare boards and stencils only,
-and we buy every part ourselves. Joey wants **2 complete sets** (one in the robot, one spare). The fab minimum is 5 boards,
-so 5 + 5 bare boards are ordered and 2 + 2 are built. **All prices are estimates until the carts and fab quotes are run**
-(pricing research 2026-11-07, sources in section 5).
+2026-12-09 (rev B6.1 pre-order audit update). Dedicated **Upper-Body Power Board (45 A continuous, 4 ports: L arm, R arm, waist, aux)**
+plus **`buck12` 12 V / 12 A converter & distribution board**, **hand-assembled by Joey** on his **200 × 200 mm, 850 W**
+reflow hot plate using **ENIG** bare boards and **`0.12 mm` frameless stencils** (0 DNP paste flashes, ~64% D²PAK tab paste) from JLCPCB. Lower-body / leg power
+(100–150 A, AS150) is split onto a separate Lower-Body Power Board at Milestone 5.
 
 ## 1. Cost
 
-**First build: one main board and one buck board (decided 2026-11-11).** Every port and feature fitted, spares only
-where they are nearly free. Priced line by line from live distributor prices on 2026-11-11
-([kit-first-build.csv](kit-first-build.csv), method in [SOURCING.md](SOURCING.md)):
+**First build: one upper-body main board + one buck12 board, with critical spares, 4× cooling fans, 2× 67L085 thermostats, Type 4 paste, and brake resistors**
+([kit-first-build.csv](kit-first-build.csv), 151 lines, checked by `bom_check.py`):
 
-| Item | First build |
+| Item | First build (rev B6.1) |
 | --- | --- |
-| DigiKey, 110 lines (includes solder paste $12.98 and flux $15.95) | $138 |
-| Mouser, 25 lines | $111 |
-| LCSC, 7 lines, with about 37.5 % US duty | $43 |
-| **Parts** | **$292** |
-| Shipping, three sellers (estimate) | about $35 |
+| DigiKey (parts + critical spares + Type 4 `TS391AX50` paste + `SMD291` flux + 4× Sunon 40 mm MagLev fans + 2× `67L085` thermostats + 2× `HS50 10R J` + `0440007.WR` 7 A 1206 fuses + soft-term `C1210X105K1RACTU` + Micro-Fit plugs/crimps + `BZG03C11-M3-08` + `CRCW1206100RFKEAHP` + `MBR0520LT1G` + `SMAJ3.3A-TP` + `SMCJ58A`) | ~$281 |
+| Mouser (FETs, INA237, Coilcraft inductors, shunts + spares) | ~$136 |
+| LCSC (TPS48111, LM5069-2, LM5146-Q1, TPS7A4001, 22 µF caps + spares, incl. duty) | ~$67 |
+| **Parts + spares + 4× fans + 2× 67L085 + HS50 10R + paste/flux (`kit-first-build.csv`, 156 rows)** | **~$484** |
+| JLCPCB bare boards (5× main `100×170` + 5× buck `60×85`, **6L 2 oz/0.5 oz, ENIG, epoxy-filled & capped vias**, + **2× `0.12 mm` frameless stencils**, shipping & duty) | ~$180–230 |
+| Thermal kit (104 × 69 × 36.5 mm Option D heatsink + Bergquist GAP PAD TGP 3000 0.020" + **40 × 57 × 3 mm** central 6061 Al spreader for `buck12`, cut from same 0.5 mm pad sheet) | ~$85–95 |
+| Bench power supplies + Stage 1 tether protection (Bosytro 48 V 1200 W PSU + **inline 50 A fuse & 50 A/100 V blocking diode** + Wanptek WPS605H 0–60 V 5 A CC/CV bring-up lab supply) | ~$140–165 |
+| Off-board wire/hardware (XT90 pair, 8/16 AWG silicone, **UL1061 thin-wall 18 AWG PVC `OD ≤ 1.85 mm`** + 22 AWG wire, 3× inline MINI 20 A holders, HB2-BS545 E-stop, 16 mm Reset, M3×3.5 standoffs, M3 nylon insulating washers, Micro-Fit/Mini-Fit crimper, MG 419D coat) | ~$125–165 |
+
+**Why ENIG instead of OSP (rev B6):** OSP degrades after ~6 months and multiple heat cycles (reflow + THT + rework + future `LM5069-1` swap). ENIG stays flat and solderable for years on all 5 boards.
+**Why `0.12 mm` stencil + Type 4 paste (`TS391AX50`):** Gives area ratio `~0.71–0.74` on the `0.24–0.30 mm` WSON/VQFN/MSOP apertures with zero bridging and requires no refrigeration.
 
 A second set later is about $200 in parts. The 22 AWG heatsink lead comes from wire on hand (the Alpha 3051 spool is $84),
 and the conformal coat is bought when the board is ready for it.
@@ -59,19 +64,16 @@ the 4-layer 2 oz board (JLC quotes, qty 5: 4 layers 2 oz outer $96.47, 4 layers 
 **Recommendation: route B or C.** The split saves more than the $25 threshold, and DigiKey can't supply six of the ICs
 right now anyway. Where both have stock, buy the ICs from DigiKey (no duty, genuine TI) and everything passive from LCSC.
 
-**Levers still open:**
-- The main board is 6 layers, 2 oz outer / 0.5 oz inner, OSP (2026-11-09); that is
-  already assumed above. OSP is flat like ENIG (fine for the QFN and 0.5 mm pitch parts) but has a shelf life of about
-  6 months and tolerates few heat cycles: assemble within a few months of delivery, in one reflow pass plus the
-  through-hole step. HASL isn't offered at 6 layers. ENIG is an option at extra cost if the boards will wait.
-- PCBWay is about 1.5–2.5 × JLC for 4-layer 2 oz boards (estimate, section 5). JLC is the pick.
+**Levers settled in rev B6.1:**
+- Both boards are **6 layers, 2 oz outer / 0.5 oz inner, ENIG** (switched from OSP in rev B6 for multi-year solderability and rework durability; epoxy-filled and capped vias are JLC's 6L default).
+- PCBWay is about 1.5–2.5 × JLC for 4–6 layer 2 oz boards (estimate, section 5). JLC is the pick.
 
 ## 2. Boards in the run
 
 | Board | Status | Size | Stackup | Parts per board |
 | --- | --- | --- | --- | --- |
-| **Main power board** ([power_board_revb](schematic)) | schematic done, ERC clean; routed, 0 open, verify_board.sh passes; open items before fab in [LAYOUT_RULES.md](LAYOUT_RULES.md), "Exceptions and hand-laid copper" | 100 × 170 mm | 6 layers, 1.6 mm, 2 oz outer / 0.5 oz inner, OSP, **every via epoxy-filled and capped** (section 8, step 3) | [bom-rev-B.csv](bom-rev-B.csv) |
-| **12 V buck and 12 V distribution** ([buck12](buck12), LM5146, 12 A; split S1 2026-11-09) | schematic done, ERC clean, check_buck.py clean; laid out, verify_buck.sh clean, order package in [buck12/fab](buck12/fab) | 60 × 85 mm | 6 layers, 1.6 mm, 2 oz outer / 0.5 oz inner, filled vias (to quote) | 53 lines, 73 parts |
+| **Main power board** ([power_board_revb](schematic)) | rev B6.1 upper-body (45 A, 4 ports): schematic ERC clean, 0 open, `verify_board.sh` PASS, order package (0 DNP paste flashes) + `iBOM` in [fab/](fab/README.md) | 100 × 170 mm | 6 layers, 1.6 mm, 2 oz outer / 0.5 oz inner, **ENIG**, **every via epoxy-filled and capped** (section 8, step 3) | [bom-rev-B.csv](bom-rev-B.csv) |
+| **12 V buck and 12 V distribution** ([buck12](buck12), LM5146, 12 A; rev B6.1) | rev B6.1: FPWM (`SYNCIN=VCC`, Bode PM ≥ 55.3°), schematic ERC clean, `check_buck.py` PASS, `verify_buck.sh` PASS, order package (0 DNP paste flashes) + `iBOM` in [buck12/fab](buck12/fab/README.md) | 60 × 85 mm | 6 layers, 1.6 mm, 2 oz outer / 0.5 oz inner, **ENIG**, **every via epoxy-filled and capped** | [buck12/bom-buck12.csv](buck12/bom-buck12.csv) |
 
 Not in the run:
 - **DVE adapter:** dropped. Since split S1 the buck board carries the 12 V distribution and J24 carries I2C and SP_EN, so the DVE no longer drops in.
@@ -103,23 +105,23 @@ Both boards are ordered as **two separate designs in one JLC order**, not one pa
   GATE_A, UVLO, FLT_A, VCTL, RUN, VBUS, BRK_IN and MID pads and the three GND loops.
 - **Thermal relief:** solid connections only where current needs them (the power pads, the FET tabs, the pigtail and pack
   pads); every small-signal pad on a pour gets thermal relief, so it reflows and reworks normally.
-- **Every part survives a full hot-plate reflow.** The EEH-ZC/ZA hybrids, the Chemi-Con MVH can, the XAL inductors, the shunts
-  and the JST GH connectors are all reflow-rated. The through-hole parts (Micro-Fit and Mini-Fit headers, the Keystone
-  3568 fuse holder, the pigtails and the 8 AWG pack pair) go on afterwards with the iron.
+- **Every SMD part survives a full hot-plate reflow.** The EEH-ZC/ZA hybrids, the Chemi-Con MVH can, the XAL inductors, and the shunts
+  are all reflow-rated. All connectors (`J20`/`J21`/`J24`/`J1–J6` Micro-Fit 3.0 `43045-*12` and `J3`/`J25` Mini-Fit Jr vertical PTH headers), the Keystone
+  3568 fuse holder, the pigtails, and the 8 AWG pack pair go on afterwards with the iron.
 
 ## 4. Kit list
 
-The first build is bought from [kit-first-build.csv](kit-first-build.csv): one main + one buck board, 142 lines, with the
+The first build is bought from [kit-first-build.csv](kit-first-build.csv): one main + one buck board, **156 lines (~$484)**, with the
 seller, the quantity to buy and the line cost (section 1). The two-set kit below stays as the reference for a second set.
 
 [kit-2sets.csv](kit-2sets.csv) lists every fitted line for 2 main + 2 buck boards, plus the assembly parts (plugs, crimps,
-the heatsink lug and its lead): 188 rows and 1,353 parts, counting spares. Spares, for a first hand build:
+the heatsink lug and its lead): **199 rows**, counting spares. Spares, for a first hand build:
 - at least 4 on every 0603, 0805 and 1206 resistor and capacitor, small diode, SOT-23 part and 1206 fuse (the 0.1 %
   resistors keep 2);
 - 2 on the 1210 capacitors, the 47 µF cans, the SK810L diodes, the F2 blade fuse, the GND test loops and the WSON eFuses
   (TPS259541, the hardest part to place);
 - 1 on the other parts that are easy to damage or misplace and cost under $5 for the spare: D1, D4, the 2010 and 2512
-  resistors, the 2 mΩ and 5 mΩ shunts, the buck cans C2 and C24, the SuperSO8 FETs, a JST GH header, TLV1805, TPS3431S
+  resistors, the 2 mΩ and 5 mΩ shunts, the buck cans C2 and C24, the SuperSO8 FETs, a Micro-Fit header, TLV1805, TPS3431S
   and TPS7A4001.
 
 Six lines whose spare costs about $5 each carry spares too (2026-11-11): 2 IPB017 FETs, 2 INA237, and 1 each of
@@ -170,8 +172,12 @@ Joey has a good iron with many tips and a low-power hot-air gun. To buy:
 
 | Tool | Pick | About |
 | --- | --- | --- |
-| **Hot plate**, at least 100 × 170 mm of usable area, enough power for a 6-layer board with 2 oz outer copper | UYUE 946C, 200 × 200 mm, 800 W, set point to about 350 °C ([listing](https://www.fruugo.us/electric-hot-plate-soldering-preheating-station-946c-lcd-digital-display-for-pcb-smd/p-405311245); often cheaper on Amazon or AliExpress, check the 110 V version) | $80–170 |
-| **Solder paste** | **Sn63/Pb37, no-clean, Type 4** (e.g. Chip Quik SMD291AX in a jar, or an equivalent from LCSC). Melts at 183 °C, peaks at 210–225 °C | $15–30 |
+| **Hot plate** (owned by Joey) | **200 × 200 mm, 850 W** reflow hot plate (easily fits both 100 × 170 mm main and 60 × 85 mm buck12) | owned |
+| **Bench bring-up supply** (mandatory before pack/Bosytro) | **Wanptek WPS605H (0–60 V, 5 A CC/CV)** — current-limited to 0.1–0.5 A for safe first power-on | ~$55–65 |
+| **Stage 1 main 48 V PSU + tether protection** | **Bosytro 48 V 1200 W (25 A)** + **inline 50 A ANL/MIDI fuse + 50 A / 100 V blocking diode** (e.g. MBR60100PT or 50 A ideal-diode module) in the XT90 lead — protects unfused BAT MLCCs and isolates the PSU from 56.6 V regen clamp pulses | ~$80–95 |
+| **Day-1 `WD_FEED` heartbeat source** | **Raspberry Pi 5** (or temporary 3.3 V MCU / Pico / 555 dongle toggling **`J21 pin 7`** at `10–20 Hz`, falling edge `< 270 ms`) — required on Day 1 to close Bank B (`U25` `TPS3431` watchdog is live!) | owned / ~$5 |
+| **Micro-Fit 3.0 & Mini-Fit Jr crimper** | **Engineer PA-09** or **IWISS IWS-2820M** (open-barrel crimper for Molex `0430300007`/`0430300038` + `39-00-0038`; pair with **UL1061 thin-wall 18 AWG PVC `OD ≤ 1.85 mm`** for `0430300038`) | ~$25–45 |
+| **Solder paste** | **Chip Quik `TS391AX50` (Sn63/Pb37, no-clean, Type 4, thermally stable)** — melts 183 °C, peaks 210–225 °C | ~$19 |
 | Gel flux | no-clean tacky gel flux (e.g. Amtech NC-559 class) | $10 |
 | Tweezers | fine, straight and curved, ESD-safe | $10 |
 | Kapton tape | 10–20 mm | $5 |
@@ -201,14 +207,15 @@ Work on the buck board first; it's the practice run. Inspect and test between ev
    - Don't nudge anything while it's molten.
 4. Inspect under magnification: bridges on the LM5146 and the INA237s, the WSON eFuses' side fillets, tombstoned 0603s. Fix with gel flux and the iron, or the
    hot-air gun for the QFN.
-5. Hand-solder J1 to J6 (Micro-Fit), on the plate at about 150 °C preheat to help the iron.
-6. Test before it touches the main board:
+5. Hand-solder **J1–J6** (`43045-*12` vertical PTH Micro-Fit 3.0 headers — `1.02 mm` drill pins!) after the board has cooled, clamped in a PCB vise or elevated on M3 standoffs (**never flat on the hot plate once THT tails stick through the bottom**). Use a chisel tip at ~350 °C with flux.
+6. Test `buck12` standalone on the **Wanptek 0–60 V CC/CV supply** before plugging into the main board:
    - meter for shorts VIN–GND and VOUT–GND;
-   - bench supply at 30 V and 0.2 A limit, then 48 V: check UVLO on at about 30 V and 12 V out with no load;
-   - then a 1–5 A resistive load: check the output ripple and that nothing gets hot.
+   - **jumper J1 pin 5 (`ON/OFF`) to GND** (with pin 5 open the converter is held off by design);
+   - set Wanptek to **32.0 V and 0.5 A current limit** (above the 30.2 V UVLO-on threshold and above the ~0.4–0.5 A soft-start peak), then ramp to **48.0 V** and **54.6 V**: verify `+12.0 V` out with no load and `VCC ≈ 9.8–10.8 V` on `TPV8` (`7.5 V` = `D2`/`R19` open; `100 Ω 0.75 W` `CRCW1206100RFKEAHP` + `BZG03C11-M3-08` 11 V SMA Zener);
+   - step load 1 A → 5 A (check ripple `< 100 mV` and thermals with the **`40 × 57 × 3 mm` central Al spreader + `0.5 mm` TGP 3000 pad** attached — mounted **J1 UP**, clears all 24 `J1–J6` PTH tails by ≥ 4.1 mm).
 
 **B. Main board**
-1. Clean, print paste with the main stencil, inspect.
+1. Clean, print paste with the main stencil (rev B6.1 stencil has **0 DNP paste flashes** and ~64% reduced D²PAK tab paste), inspect.
 2. Place in groups and check each group against the placement print before moving on:
    - the fine-pitch ICs (TPS3431, TPS48100/TPS48111, INA237, LM5069, TPS7A4001);
    - the 0603 passives, block by block;
@@ -226,23 +233,13 @@ Work on the buck board first; it's the practice run. Inspect and test between ev
    check can't see it in-circuit (UVLO has 33k to GND and SH_P about 50 kΩ to GND through the MID bias and the absorber
    bleed), so the leakage check is powered: bring-up step 15. The whole-board conformal coat comes after bring-up
    (step 10).
-6. Through-hole parts, with the board on the plate at about 150 °C (below the paste's 183 °C melt) so the iron doesn't
-   fight the 2 oz copper:
-   - Micro-Fit and Mini-Fit headers and the F2 fuse holder;
-   - 16 AWG limb pigtails (14 AWG on the legs later), tinned first, large chisel tip at about 370 °C;
-   - the 8 AWG pack pair last, the largest chisel tip at about 400 °C. Heat the pad and the wire together until the solder
-     wicks fully into the hole.
-7. Cable ties through the tie holes; clean the flux again.
-8. Heatsink (option D): drill 2.5 mm and tap M3 at 7.5 and 89.5 mm from one end of the 120 mm heatsink, on the centre
-   line, deburr the face and both holes (a burr is what punctures the pad). Cut the gap pad (GAP PAD TGP 3000, 0.020 in) to
-   120 × 69 mm in one piece, lay it on the clean bottom copper, heatsink on with 2 × M3 × 12 stainless + washers through
-   HS1/HS2, snug and even (about 0.5 N·m), with an M3 ring terminal (Molex 19070-0009) under one screw head and about 60 mm of 22 AWG
-   wire crimped to it and soldered into J27 (the heatsink's 100 kΩ tie to GND). The board is not powered in this step:
-   the insulation check (TP17) is bring-up step 16, from the current-limited bench supply, never from the pack
-   ([THERMAL_OPTION.md](THERMAL_OPTION.md), "Insulation under the heatsink").
-9. Bring-up per [REV_B_PARTS.md](REV_B_PARTS.md) steps 1–16, starting at the current-limited bench supply with steps 15
-   (UVLO leakage) and 16 (heatsink insulation, TP17 at 54 V). The pack connects only after both pass. Never go straight
-   to the pack.
+6. Through-hole parts — **DO NOT lay the board flat on the hot plate once any THT leads protrude!** Mount the board in a PCB vise or on four M3 standoffs suspended ~10 mm above the preheater (air preheat to ~100–120 °C) and use a high-mass iron (≥ 100–150 W chisel tip):
+   - Vertical PTH headers (`J20`, `J21`, `J24` Micro-Fit `43045-*12`, `J3`/`J25` Mini-Fit Jr) and the `F2` Keystone 3568 blade fuse holder;
+   - 16 AWG limb pigtails (`J8`, `J9`, `J10`), tinned first, large chisel tip at ~370 °C;
+   - the 8 AWG pack pair (`J1`) last, largest chisel tip at ~400 °C (pre-tin the 4.5 mm hole and 8 AWG strands separately, heat pad + wire together until solder wicks through both sides).
+7. Cable ties through the tie holes; clean flux again.
+8. Heatsink (rev B6.1 compact Option D: **104 × 69 × 36.5 mm**, `Y_fp = 207..311`, clearing `F2` live pins by `8.0 mm` and `J20`/`J21` PTH pins by `11–25 mm` — **zero THT pins under the heatsink**): drill 2.5 mm and tap M3 at **`7.0` and `79.0 mm` from the bottom end** on the center line (matching `HS2` at `Y_fp = 214` and `HS1` at `Y_fp = 286` — `72.0 mm` pitch), deburr both faces and holes. Cut Bergquist GAP PAD TGP 3000 (0.020 in / 0.5 mm) to `104 × 69 mm` in one piece (cut the `40 × 57 mm` `buck12` pad from the same sheet), mount with **2 × M3 × 12 stainless screws + M3 nylon insulating washers** (never bare metal washers over the `HS1 R = 3.6 mm / HS2 R = 5.0 mm` keep-outs!), snug (~0.5 N·m), with Molex `0190700009` ring terminal under `HS2` tied to `J27` (wire `W24`).
+9. Bring-up strictly in the **rev B6.1 safe order** ([REV_B_PARTS.md](REV_B_PARTS.md)): **Step 15 (UVLO leakage, `J24` unplugged, Wanptek 54.6 V / 100 mA) → Step 16 (heatsink insulation TP17, `J24` unplugged, 54 V / 100 mA) → Step 3 (XT90 polarity check) → Step 3a (40 mm heatsink fan running on torso fan ledge!) → Step 1 (with `WD_FEED` 10–20 Hz heartbeat on `J21 pin 7`!) → Step 2 → …**. Never connect the Bosytro 48 V PSU (which MUST have its inline 50 A fuse + 50 A/100 V blocking diode installed and OVP bench-checked) or battery pack until steps 15, 16, 3, and 3a pass!
 
    **U1 is fitted with LM5069MM-2/NOPB (auto-retry), a temporary fit decided 2026-11-10:** the latch-off LM5069-1 has no authorised stock ([SOURCING.md](SOURCING.md)); the design part stays LM5069MMX-1 and goes in when it is back. With the -2 fitted, after a U1 fault (a bus short upstream of the ports, or an overload past the timer) the bus comes back by itself about every 63 ms (44-117 ms) once the fault clears, with no reset press. **The heatsink fan must be running whenever the pack is connected:** through continuous retries into a hard short the bank B FETs keep a 19 % SOA margin with fan air and only 5 % without ([LM5069_RETRY.md](LM5069_RETRY.md)). E-stop, loop-open and watchdog behaviour is unchanged: RUN pulls U1's UVLO low and the -2 does not retry while UVLO is low. Before the first short-circuit test (REV_B_PARTS step 4) the fan is checked running (REV_B_PARTS step 3a).
 
@@ -250,7 +247,7 @@ Hot air is for rework only (removing or reseating a part). Joey's low-power gun 
 10. **Conformal coat, after bring-up passes** (Joey's decision, 2026-11-09; the board is laid out for it: IPC-2221B
     51–100 V coated assembly spacing (A5/A7) is 0.13 mm, used as 0.2 mm between 54 V domains, against 0.6 mm bare; [LAYOUT_RULES.md](LAYOUT_RULES.md) "Clearance"). Bring-up runs uncoated so
     every pad stays probeable and reworkable. Then: wash and dry again (IPA, warm air), mask the Micro-Fit and Mini-Fit
-    headers, the JST GH connectors, the F2 fuse holder, the pigtail and pack solder joints' contact faces, every test
+    headers, the F2 fuse holder, the pigtail and pack solder joints' contact faces, every test
     point, the M3 and heatsink holes and the bottom copper under the heatsink pad. Brush or spray an acrylic conformal
     coat (MG Chemicals 419D class), two thin coats, cure per the datasheet, inspect under UV. After coating, rework means
     stripping the coat locally and recoating.
@@ -264,17 +261,10 @@ Hot air is for rework only (removing or reseating a part). Joey's low-power gun 
    (INA237, LM5069-1/-2, TPS7A4001, TPS3431S, LM5146). U1 is ordered as LM5069MM-2/NOPB for now (Mouser, or LCSC
    C2653582), 4 for two sets with U7 plus 1 spare; order 2 LM5069MM-1/NOPB and swap U1 when it is back in stock. If they're back, order everything from DigiKey (route A) and
    accept the about $80–95 premium; otherwise DigiKey for everything it stocks plus one LCSC order for the rest.
-3. JLC quote for both designs, frameless stencils: main 6 layers, 2 oz outer / 0.5 oz inner, OSP; buck 6 layers, 2 oz outer / 0.5 oz inner, OSP, epoxy-filled and capped vias (via in pad).
-   Confirm the main board's L1–In1 prepreg (tools/stack.py) and update section 1.
-   **Main board, on the order form, every time (the Gerbers don't carry it):**
-   - **Via covering: "Epoxy Filled & Capped" (IPC-4761 type VII), for all vias.** The board has 971 of its 1,865 vias in
-     pads: under the ten FET tabs (about 50 each, the heat path to the heatsink), in the power GND pads and in the
-     bare heatsink pads on the bottom. Unfilled, they wick the solder out of the tab joints on the hot plate and leave
-     open holes in the bare pads under the gap pad. The board file says the same (board setup: capping yes, filling
-     yes), but JLC builds from the order form. If the form offers the option per drill size only, it must cover the
-     0.3 mm vias (970 in pads) and the 0.5 mm ones (one in a pad).
-   - Outer copper 2 oz, inner 0.5 oz; surface finish OSP; solder mask on both sides with the ten openings on the
-     bottom (B.Mask) left as drawn: they are the heatsink pads, not an error. Answer "keep as designed" if JLC asks.
+3. JLC quote for both designs + **`0.12 mm` frameless stencils**: main (`100×170 mm`) and buck (`60×85 mm`), both **6 layers, 1.6 mm, 2 oz outer / 0.5 oz inner, ENIG, epoxy-filled and capped vias (via-in-pad)**.
+   **Main board & buck board, on the order form, every time (the Gerbers don't carry it):**
+   - **Via covering: "Epoxy Filled & Capped" (IPC-4761 type VII), for all vias.** Both boards have hundreds of vias in pads (under the 8 main FET tabs, in `buck12` `U3`/`U5` exposed pads, and in the bare heatsink pads on the bottom). Unfilled, they wick solder out of the tab joints on the hot plate and leave open holes under the gap pad. All vias are ≤ 0.5 mm (0.3/0.4/0.5 mm), inside JLCPCB's 6-layer epoxy-fill-and-cap range.
+   - Outer copper **2 oz**, inner **0.5 oz**; surface finish **ENIG**; solder mask on both sides with the **8 openings on the bottom (B.Mask)** of the main board left as drawn (they are the heatsink pads, not an error — answer "keep as designed" if JLC asks).
    - **Minimum spacing:** JLC's capability page gives 0.2 mm (8 mil) track and space for 2 oz outer copper. The board
      meets it everywhere: its narrowest track and its smallest gap are both 0.2 mm (the pads of U1, U7 and U2 are at
      TI's land-pattern widths; [LAYOUT_RULES.md](LAYOUT_RULES.md), "Clearance").

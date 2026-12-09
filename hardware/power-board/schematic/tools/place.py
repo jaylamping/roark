@@ -22,8 +22,8 @@ YB=float(os.environ.get('PDU_YBOT','170')); WIDE=YB<190
 BLK=dict(
  soft=(-44.0,-11.0,311.0,328.4), bankactl=(17.8,25.0,268.0,301.2), clamp=(29.0,42.5,254.0,272.0),
  bankctl=(-28.5,-17.8,268.0,310.5), latch=(-42.0,-29.0,254.0,310.5),
- L1=(9.5,42.5,236.0,253.5), L3=(9.5,42.5,218.5,236.0), L5=(9.5,42.5,201.0,218.5),
- L2=(-42.5,-9.5,236.0,253.5), L4=(-42.5,-9.5,218.5,236.0), L6=(-42.5,-9.5,201.0,218.5),
+ L1=(9.5,42.5,236.0,253.5), L3=(9.5,42.5,218.5,236.0),
+ L2=(-42.5,-9.5,236.0,253.5), L4=(-42.5,-9.5,218.5,236.0),
  out=(-9.0,9.0,201.0,253.5))
 G={}
 def put(blk,refs):
@@ -50,7 +50,7 @@ if WIDE:
 RES={}; PFIX={}
 ZROT=int(os.environ.get('ZROT','270'))   # the port zener's turn: V_L pad toward the pin row's via line, G_L pad toward the gate
 PORT={1:('RS2','U11','C21','U19','Q15',68,50,23),2:('RS3','U12','C22','U20','Q16',78,55,26),3:('RS4','U13','C23','U21','Q17',88,60,29),
-      4:('RS5','U14','C24','U22','Q18',98,65,32),5:('RS6','U15','C25','U23','Q19',108,70,35),6:('RS7','U16','C26','U24','Q20',118,75,38)}
+      4:('RS5','U14','C24','U22','Q18',98,65,32)}
 # block -> reserved rects (X0,X1,Y0,Y1), kept free of parts (via fields, pour necks)
 for k,(rs,ina,cd,u,q,r0,c0,d0) in PORT.items():
     put(f'L{k}',' '.join([cd,u]+[f'R{r0+i}' for i in range(10)]+[f'C{c0+i}' for i in range(5)]+[f'D{d0+i}' for i in range(2)]))
@@ -79,7 +79,7 @@ if WIDE:
     RES['out']=[(x0-1.6,x1+1.6,y0-1.6,y1+1.6) for x0,x1,y0,y1 in RES['out']]
     RES.setdefault('bankactl',[]).append((17.8,19.4,289.5,301.2))   # 1.6 mm from bank A's Q9 tab (SW_D)
 FIX={}   # ref: (X,Y,rot,back); back is never used: the board is single-sided (Joey, 2026-11-07)
-FIX['J1']=(8.0,335.0,0,False); FIX['J3']=(29.0,333.9,0,False); FIX['J25']=(37.0,333.9,0,False); FIX['J24']=(-30.0,334.0,0,False)
+FIX['J1']=(8.0,329.0,0,False); FIX['J3']=(29.0,333.9,0,False); FIX['J25']=(37.0,333.9,0,False); FIX['J24']=(-30.0,334.0,0,False)
 # power flow (routing stage 1): RS1 vertical, BAT pad up, SW_D pad down, Kelvin pads on the left; D7/D21 between the BAT
 # pour and the cans, ABS pads down; RS9 BAT end toward the pack pour; R53 (ABS_N-GND link) under the can stack
 FIX['RS1']=(0.0,309.3,270,False); FIX['D7']=(14.8,308.4,90,False); FIX['D21']=(21.65,308.4,90,False)
@@ -101,20 +101,19 @@ for k,r in enumerate(('C10','C11','C12','C13','C47')): FIX[r]=(-23.2+k*11.6,260.
 # heatsink (THERMAL_OPTION.md option D): 4 x M3 through the board into the finned block under the FET zone (X -33..33, Y 200-305)
 # 2-point mount on the centre line (two screws clamp it flat and fix its rotation): one in the 8.6 mm gap between
 # bank A and bank B (a hole in the MID pour), one at the bottom of the out block
-HSINK=[(0.0,286.0),(0.0,204.0)]
+HSINK=[(0.0,286.0),(0.0,214.0)]
 for X,Y in HSINK:
     blk=next((b_ for b_,(x0,x1,y0,y1) in BLK.items() if x0<=X<=x1 and y0<=Y<=y1),None)
-    if blk: RES.setdefault(blk,[]).append((X-3.4,X+3.4,Y-3.4,Y+3.4))
+    if blk: RES.setdefault(blk,[]).append((X-5.2,X+5.2,Y-5.2,Y+5.2))
 RES.setdefault('soft',[]).append((-16.0,-11.0,323.6,328.4))   # BAT neck from RS9 to D1 and the pack pour
-for Y,r in ((244.7,'J8'),(227.2,'J10'),(209.7,'J12')): FIX[r]=(45.0,Y,90,False)
-for Y,r in ((244.7,'J9'),(227.2,'J11'),(209.7,'J13')): FIX[r]=(-45.0,Y,270,False)   # + at the top, toward the turned FET's pins
-FIX['J21']=(-31.0,YB+5.0,0,False)   # the 12 V outputs J5-J7, J22, J23 moved to the buck board (split S1, 2026-11-09)
+for Y,r in ((244.7,'J8'),(227.2,'J10')): FIX[r]=(45.0,Y,90,False)
+for Y,r in ((244.7,'J9'),(227.2,'J11')): FIX[r]=(-45.0,Y,270,False)   # + at the top, toward the turned FET's pins
+FIX['J21']=(28.0,194.0,0,False)   # rev B6.1: 2x5 Micro-Fit Pi link (>=11 mm south of 104 mm heatsink Y=207..311)
 if WIDE:
-    FIX['J20']=(-45.25,303.2,270,False); G.pop('J20',None)        # E-stop GH at the -X edge, opening outward
+    FIX['J20']=(-8.0,180.0,0,False); G.pop('J20',None)        # rev B6.1: 2x5 Micro-Fit E-stop/Reset/LED (>=25 mm south of 104 mm heatsink)
     RES.setdefault('latch',[]).append((-50.0,-41.8,260.8,269.2))   # M3 hole H at (-46, 265)
     RES.setdefault('soft',[]).append((-50.0,-41.8,328.4,340.0))
-    for s in (-1,1): RES.setdefault('lv',[]).append(tuple(sorted((s*42.0,s*50.0)))+(197.0,200.5))   # L5/L6 pigtail tie holes at (+-45, 200.95)
-    FIX['F2']=(-24.31,320.67,0,False); G.pop('F2',None)   # THT fuse holder: pins at Y 319 and above, clear of the heatsink (Y 196.5-316.5)
+    FIX['F2']=(-24.31,320.67,0,False); G.pop('F2',None)   # THT fuse holder: pins at Y 319+, >=8 mm clear of rev B6 104 mm heatsink (Y 207-311)
 # ---- nets and footprints
 nets={}
 for net in getall(get(N,'nets'),'net'):
@@ -261,18 +260,16 @@ def txt(layer,X,Y,t,sz=1.2):
 seg(pcbnew.Edge_Cuts,(-50,340),(50,YB),0.1)
 for sx_ in (-1,1):
     for Y in (YB+4,265,336):
-        h=pcbnew.FootprintLoad(FPDIR+'MountingHole.pretty','MountingHole_3.2mm_M3_Pad'); h.SetReference(f'H{len([f for f in b.GetFootprints() if f.GetReference().startswith("H")])+1}')
+        h=pcbnew.FootprintLoad(FPDIR+'MountingHole.pretty','MountingHole_3.2mm_M3'); h.SetReference(f'H{len([f for f in b.GetFootprints() if f.GetReference().startswith("H")])+1}')
         h.SetBoardOnly(True); b.Add(h); h.SetPosition(P(sx_*46,Y))
-TIE=[(-7.0,336.0),(23.0,336.0)]+[(s*45.0,Y-8.75) for s in (-1,1) for Y in (244.7,227.2,209.7)]  # one hole per pair: the tie loops through it and round the board edge
+TIE=[(-7.0,336.0),(22.5,329.0)]+[(s*45.0,Y-8.75) for s in (-1,1) for Y in (244.7,227.2)]  # rev B6: 4 upper-body ports
 for k,(X,Y) in enumerate(HSINK):
     h=pcbnew.FootprintLoad(FPDIR+'MountingHole.pretty','MountingHole_3.2mm_M3'); h.SetReference(f'HS{k+1}'); h.SetBoardOnly(True); b.Add(h); h.SetPosition(P(X,Y))
 for X,Y in TIE:
     for d in (0,):
         h=pcbnew.FootprintLoad(FPDIR+'MountingHole.pretty','MountingHole_2.2mm_M2'); h.SetReference(f'TH{len([f for f in b.GetFootprints() if f.GetReference().startswith("TH")])+1}')
         h.SetBoardOnly(True); b.Add(h); h.SetPosition(P(X,Y))
-# copper keep-outs round the holes (rule areas, all copper layers): heatsink screws HS1/HS2 no copper within 2 mm of the
-# hole (LAYOUT_RULES.md, the screw and the heatsink are not insulated from it); tie holes and the M3 mounting pads
-# 0.6 mm (54 V pours and tracks otherwise close to 0.25 mm, IPC-2221B 0.6 mm for 51-100 V)
+# copper keep-outs round the holes (rule areas, all copper layers): HS1 R=3.6 mm (2.0 mm radial copper clearance matching LAYOUT_RULES.md); HS2 R=5.0 mm
 import math
 def keepout(X,Y,r,name):
     k=pcbnew.ZONE(b); k.SetIsRuleArea(True); k.SetDoNotAllowZoneFills(True); k.SetDoNotAllowTracks(True); k.SetDoNotAllowVias(True)
@@ -281,7 +278,7 @@ def keepout(X,Y,r,name):
     r/=math.cos(math.pi/32)   # the 32-gon's flats sit at r
     for i in range(32): o.Append(P(X+r*math.cos(i*math.pi/16),Y+r*math.sin(i*math.pi/16)))
     b.Add(k)
-for k,(X,Y) in enumerate(HSINK): keepout(X,Y,1.6+2.0,f'KO_HS{k+1}')
+for k,(X,Y) in enumerate(HSINK): keepout(X,Y,3.6 if k==0 else 5.0,f'KO_HS{k+1}')
 for k,(X,Y) in enumerate(TIE): keepout(X,Y,1.1+0.6,f'KO_TH{k+1}')
 for sx_ in (-1,1):
     for Y in (YB+4,265,336): keepout(sx_*46,Y,3.2+0.6,f'KO_H_{sx_*46}_{Y:g}')

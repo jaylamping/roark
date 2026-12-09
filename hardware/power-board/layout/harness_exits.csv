@@ -1,47 +1,48 @@
 body,net,od_mm,x,y,z,dx,dy,dz,bend_R_mm,then_dx,then_dy,then_dz,note
-WIRE_PACK_8AWG_J1_1_BAT,BAT,7.0,1.0,335.0,1.6,0.0,0.0,1.0,15.0,0.0,1.0,0.0,"8 AWG to the XT90 board half, mating the pack XT90S in its case-wall pocket (mating face toward -X)"
-WIRE_PACK_8AWG_J1_2_GND,GND,7.0,15.0,335.0,1.6,0.0,0.0,1.0,15.0,0.0,1.0,0.0,"8 AWG to the XT90 board half, mating the pack XT90S in its case-wall pocket (mating face toward -X)"
-WIRE_LIMB_L_ARM_J8_1_V_L1,V_L1,3.0,45.0,241.12,1.6,0.0,0.0,1.0,9.0,1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F; arm trunk is 18 AWG only from the yaw drive down
-WIRE_LIMB_L_ARM_J8_2_GND,GND,3.0,45.0,248.32,1.6,0.0,0.0,1.0,9.0,1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F; arm trunk is 18 AWG only from the yaw drive down
-WIRE_LIMB_R_ARM_J9_1_V_L2,V_L2,3.0,-45.0,248.32,1.6,0.0,0.0,1.0,9.0,-1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F; arm trunk is 18 AWG only from the yaw drive down
-WIRE_LIMB_R_ARM_J9_2_GND,GND,3.0,-45.0,241.12,1.6,0.0,0.0,1.0,9.0,-1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F; arm trunk is 18 AWG only from the yaw drive down
-WIRE_LIMB_WAIST_J10_1_V_L3,V_L3,3.0,45.0,223.62,1.6,0.0,0.0,1.0,9.0,1.0,0.0,0.0,16 AWG pigtail to inline 20 A MINI fuse and XT30(2+2)-F
-WIRE_LIMB_WAIST_J10_2_GND,GND,3.0,45.0,230.82,1.6,0.0,0.0,1.0,9.0,1.0,0.0,0.0,16 AWG pigtail to inline 20 A MINI fuse and XT30(2+2)-F
-WIRE_LIMB_AUX_J11_1_V_L4,V_L4,3.0,-45.0,230.82,1.6,0.0,0.0,1.0,9.0,-1.0,0.0,0.0,16 AWG pigtail to inline 20 A MINI fuse and XT30(2+2)-F (unfitted)
-WIRE_LIMB_AUX_J11_2_GND,GND,3.0,-45.0,223.62,1.6,0.0,0.0,1.0,9.0,-1.0,0.0,0.0,16 AWG pigtail to inline 20 A MINI fuse and XT30(2+2)-F (unfitted)
-WIRE_LIMB_L_LEG_J12_1_V_L5,V_L5,3.6,45.0,206.12,1.6,0.0,0.0,1.0,10.8,1.0,0.0,0.0,14 AWG pigtail to inline 20 A MINI fuse and XT60 (unfitted)
-WIRE_LIMB_L_LEG_J12_2_GND,GND,3.6,45.0,213.32,1.6,0.0,0.0,1.0,10.8,1.0,0.0,0.0,14 AWG pigtail to inline 20 A MINI fuse and XT60 (unfitted)
-WIRE_LIMB_R_LEG_J13_1_V_L6,V_L6,3.6,-45.0,213.32,1.6,0.0,0.0,1.0,10.8,-1.0,0.0,0.0,14 AWG pigtail to inline 20 A MINI fuse and XT60 (unfitted)
-WIRE_LIMB_R_LEG_J13_2_GND,GND,3.6,-45.0,206.12,1.6,0.0,0.0,1.0,10.8,-1.0,0.0,0.0,14 AWG pigtail to inline 20 A MINI fuse and XT60 (unfitted)
-WIRE_BRAKE_J3_1_VBUS,VBUS,2.3,29.0,337.15,23.6,0.0,0.0,1.0,8.0,0.0,1.0,0.0,18 AWG twisted pair to the HS50 on the +X gusset
-WIRE_BRAKE_J3_2_CL_D,CL_D,2.3,29.0,331.65,23.6,0.0,0.0,1.0,13.5,0.0,1.0,0.0,18 AWG twisted pair to the HS50 on the +X gusset
-WIRE_BRAKE_J25_1_VBUS,VBUS,2.3,37.0,337.15,23.6,0.0,0.0,1.0,8.0,0.0,1.0,0.0,18 AWG twisted pair to the HS50 on the -X gusset
-WIRE_BRAKE_J25_2_CL_D,CL_D,2.3,37.0,331.65,23.6,0.0,0.0,1.0,13.5,0.0,1.0,0.0,18 AWG twisted pair to the HS50 on the -X gusset
-WIRE_BUCK12_J24_1_BRK_F,BRK_F,1.9,-37.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_2_BRK_F,BRK_F,1.9,-34.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_3_GND,GND,1.9,-31.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_4_GND,GND,1.9,-28.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_5_BRK_ON,BRK_ON,1.9,-25.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_6_+3V3_PI,+3V3_PI,1.9,-22.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_7_GND,GND,1.9,-37.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_8_GND,GND,1.9,-34.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_9_SP_EN,SP_EN,1.9,-31.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_10_GND,GND,1.9,-28.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_11_I2C_SCL,I2C_SCL,1.9,-25.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_BUCK12_J24_12_I2C_SDA,I2C_SDA,1.9,-22.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"18 AWG, twisted in facing pairs (n with n+6), about 150 mm to the buck board (300 mm at most: I2C)"
-WIRE_PI_LINK_J21_1_+3V3_PI,+3V3_PI,1.0,-35.38,165.25,3.8,0.0,-1.0,0.0,,0.0,-1.0,0.0,26 AWG GH cable to the Pi
-WIRE_PI_LINK_J21_2_I2C_SDA,I2C_SDA,1.0,-34.12,165.25,3.8,0.0,-1.0,0.0,,0.0,-1.0,0.0,26 AWG GH cable to the Pi
-WIRE_PI_LINK_J21_3_GND,GND,1.0,-32.88,165.25,3.8,0.0,-1.0,0.0,,0.0,-1.0,0.0,26 AWG GH cable to the Pi
-WIRE_PI_LINK_J21_4_I2C_SCL,I2C_SCL,1.0,-31.62,165.25,3.8,0.0,-1.0,0.0,,0.0,-1.0,0.0,26 AWG GH cable to the Pi
-WIRE_PI_LINK_J21_5_ESTOP_PI_N,ESTOP_PI_N,1.0,-30.38,165.25,3.8,0.0,-1.0,0.0,,0.0,-1.0,0.0,26 AWG GH cable to the Pi
-WIRE_PI_LINK_J21_6_WD_FEED,WD_FEED,1.0,-29.12,165.25,3.8,0.0,-1.0,0.0,,0.0,-1.0,0.0,26 AWG GH cable to the Pi
-WIRE_PI_LINK_J21_7_PORT_FLT_N,PORT_FLT_N,1.0,-27.88,165.25,3.8,0.0,-1.0,0.0,,0.0,-1.0,0.0,26 AWG GH cable to the Pi
-WIRE_PI_LINK_J21_8_PWR_FAIL_N,PWR_FAIL_N,1.0,-26.62,165.25,3.8,0.0,-1.0,0.0,,0.0,-1.0,0.0,26 AWG GH cable to the Pi
-WIRE_ESTOP_LOOP_J20_1_LOOP_OUT,LOOP_OUT,1.0,-54.99,307.57,3.8,-1.0,0.0,0.0,,-1.0,0.0,0.0,"26 AWG GH cable to E-stop, reset, thermostats"
-WIRE_ESTOP_LOOP_J20_2_GND,GND,1.0,-54.99,306.32,3.8,-1.0,0.0,0.0,,-1.0,0.0,0.0,"26 AWG GH cable to E-stop, reset, thermostats"
-WIRE_ESTOP_LOOP_J20_3_LOOP_RET,LOOP_RET,1.0,-54.99,305.07,3.8,-1.0,0.0,0.0,,-1.0,0.0,0.0,"26 AWG GH cable to E-stop, reset, thermostats"
-WIRE_ESTOP_LOOP_J20_4_GND,GND,1.0,-54.99,303.82,3.8,-1.0,0.0,0.0,,-1.0,0.0,0.0,"26 AWG GH cable to E-stop, reset, thermostats"
-WIRE_ESTOP_LOOP_J20_5_RST_SRC,RST_SRC,1.0,-54.99,302.57,3.8,-1.0,0.0,0.0,,-1.0,0.0,0.0,"26 AWG GH cable to E-stop, reset, thermostats"
-WIRE_ESTOP_LOOP_J20_6_RST_IN,RST_IN,1.0,-54.99,301.32,3.8,-1.0,0.0,0.0,,-1.0,0.0,0.0,"26 AWG GH cable to E-stop, reset, thermostats"
-WIRE_ESTOP_LOOP_J20_7_GND,GND,1.0,-54.99,300.07,3.8,-1.0,0.0,0.0,,-1.0,0.0,0.0,"26 AWG GH cable to E-stop, reset, thermostats"
-WIRE_ESTOP_LOOP_J20_8_ESTOP_NO,ESTOP_NO,1.0,-54.99,298.82,3.8,-1.0,0.0,0.0,,-1.0,0.0,0.0,"26 AWG GH cable to E-stop, reset, thermostats"
+WIRE_PACK_8AWG_J1_1_BAT,BAT,7.0,1.0,329.0,1.6,0.0,0.0,1.0,15.0,0.0,1.0,0.0,"8 AWG to XT90 board half (Stage 1 Bosytro: inline 50 A fuse + 50 A/100 V blocking diode; Stage 2: pack XT90S)"
+WIRE_PACK_8AWG_J1_2_GND,GND,7.0,15.0,329.0,1.6,0.0,0.0,1.0,15.0,0.0,1.0,0.0,"8 AWG to XT90 board half"
+WIRE_LIMB_L_ARM_J8_1_V_L1,V_L1,3.0,45.0,241.12,1.6,0.0,0.0,1.0,9.0,1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F
+WIRE_LIMB_L_ARM_J8_2_GND,GND,3.0,45.0,248.32,1.6,0.0,0.0,1.0,9.0,1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F
+WIRE_LIMB_R_ARM_J9_1_V_L2,V_L2,3.0,-45.0,248.32,1.6,0.0,0.0,1.0,9.0,-1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F
+WIRE_LIMB_R_ARM_J9_2_GND,GND,3.0,-45.0,241.12,1.6,0.0,0.0,1.0,9.0,-1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F
+WIRE_LIMB_WAIST_J10_1_V_L3,V_L3,3.0,45.0,223.62,1.6,0.0,0.0,1.0,9.0,1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F
+WIRE_LIMB_WAIST_J10_2_GND,GND,3.0,45.0,230.82,1.6,0.0,0.0,1.0,9.0,1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F
+WIRE_LIMB_AUX_J11_1_V_L4,V_L4,3.0,-45.0,230.82,1.6,0.0,0.0,1.0,9.0,-1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F (unfitted)
+WIRE_LIMB_AUX_J11_2_GND,GND,3.0,-45.0,223.62,1.6,0.0,0.0,1.0,9.0,-1.0,0.0,0.0,16 AWG board pigtail to inline 20 A MINI fuse and XT30(2+2)-F (unfitted)
+WIRE_BRAKE_J3_1_VBUS,VBUS,2.3,29.0,337.15,23.6,0.0,0.0,1.0,8.0,0.0,1.0,0.0,18 AWG twisted pair to +X HS50 10R on rear Al plate
+WIRE_BRAKE_J3_2_CL_D,CL_D,2.3,29.0,331.65,23.6,0.0,0.0,1.0,13.5,0.0,1.0,0.0,18 AWG twisted pair to +X HS50 10R on rear Al plate
+WIRE_BRAKE_J25_1_VBUS,VBUS,2.3,37.0,337.15,23.6,0.0,0.0,1.0,8.0,0.0,1.0,0.0,18 AWG twisted pair to -X HS50 10R on rear Al plate
+WIRE_BRAKE_J25_2_CL_D,CL_D,2.3,37.0,331.65,23.6,0.0,0.0,1.0,13.5,0.0,1.0,0.0,18 AWG twisted pair to -X HS50 10R on rear Al plate
+WIRE_BUCK12_J24_1_BRK_F,BRK_F,1.8,-37.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"UL1061 thin-wall 18 AWG, twisted in facing pairs (n with n+6), 250-450 mm to buck12 J1 (100 kHz I2C)"
+WIRE_BUCK12_J24_2_BRK_F,BRK_F,1.8,-34.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"UL1061 thin-wall 18 AWG, twisted in facing pairs"
+WIRE_BUCK12_J24_3_GND,GND,1.8,-31.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"UL1061 thin-wall 18 AWG, twisted in facing pairs"
+WIRE_BUCK12_J24_4_GND,GND,1.8,-28.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"UL1061 thin-wall 18 AWG, twisted in facing pairs"
+WIRE_BUCK12_J24_5_BRK_ON,BRK_ON,1.3,-25.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22 AWG signal, twisted in facing pairs"
+WIRE_BUCK12_J24_6_+3V3_PI,+3V3_PI,1.3,-22.5,335.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22 AWG signal, twisted in facing pairs"
+WIRE_BUCK12_J24_7_GND,GND,1.8,-37.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"UL1061 thin-wall 18 AWG, twisted in facing pairs"
+WIRE_BUCK12_J24_8_GND,GND,1.8,-34.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"UL1061 thin-wall 18 AWG, twisted in facing pairs"
+WIRE_BUCK12_J24_9_SP_EN,SP_EN,1.3,-31.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"22 AWG signal, twisted in facing pairs"
+WIRE_BUCK12_J24_10_GND,GND,1.3,-28.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"22 AWG signal, twisted in facing pairs"
+WIRE_BUCK12_J24_11_I2C_SCL,I2C_SCL,1.3,-25.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"22 AWG signal, 100 kHz Standard-mode I2C"
+WIRE_BUCK12_J24_12_I2C_SDA,I2C_SDA,1.3,-22.5,332.92,17.6,0.0,0.0,1.0,9.0,0.0,1.0,0.0,"22 AWG signal, 100 kHz Standard-mode I2C"
+WIRE_PI_LINK_J21_1_+3V3_PI,+3V3_PI,1.3,22.0,195.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to Pi 5 (100 kHz I2C)"
+WIRE_PI_LINK_J21_2_I2C_SDA,I2C_SDA,1.3,25.0,195.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to Pi 5"
+WIRE_PI_LINK_J21_3_GND,GND,1.3,28.0,195.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to Pi 5"
+WIRE_PI_LINK_J21_4_I2C_SCL,I2C_SCL,1.3,31.0,195.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to Pi 5"
+WIRE_PI_LINK_J21_5_GND,GND,1.3,34.0,195.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to Pi 5"
+WIRE_PI_LINK_J21_6_ESTOP_PI_N,ESTOP_PI_N,1.3,22.0,192.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to Pi 5"
+WIRE_PI_LINK_J21_7_WD_FEED,WD_FEED,1.3,25.0,192.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to Pi 5 (10-20 Hz heartbeat)"
+WIRE_PI_LINK_J21_8_PORT_FLT_N,PORT_FLT_N,1.3,28.0,192.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to Pi 5"
+WIRE_PI_LINK_J21_9_PWR_FAIL_N,PWR_FAIL_N,1.3,31.0,192.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to Pi 5"
+WIRE_PI_LINK_J21_10_GND,GND,1.3,34.0,192.92,17.6,0.0,0.0,1.0,6.0,0.0,1.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to Pi 5"
+WIRE_ESTOP_LOOP_J20_1_LOOP_OUT,LOOP_OUT,1.3,-14.0,181.92,17.6,0.0,0.0,1.0,6.0,-1.0,0.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 to HB2-BS545 E-stop + 2x 67L085 + Reset + RUN LED"
+WIRE_ESTOP_LOOP_J20_2_GND,GND,1.3,-11.0,181.92,17.6,0.0,0.0,1.0,6.0,-1.0,0.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000"
+WIRE_ESTOP_LOOP_J20_3_LOOP_RET,LOOP_RET,1.3,-8.0,181.92,17.6,0.0,0.0,1.0,6.0,-1.0,0.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000"
+WIRE_ESTOP_LOOP_J20_4_GND,GND,1.3,-5.0,181.92,17.6,0.0,0.0,1.0,6.0,-1.0,0.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000"
+WIRE_ESTOP_LOOP_J20_5_RST_SRC,RST_SRC,1.3,-2.0,181.92,17.6,0.0,0.0,1.0,6.0,-1.0,0.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000"
+WIRE_ESTOP_LOOP_J20_6_ESTOP_NO,ESTOP_NO,1.3,-14.0,178.92,17.6,0.0,0.0,1.0,6.0,-1.0,0.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000"
+WIRE_ESTOP_LOOP_J20_7_GND,GND,1.3,-11.0,178.92,17.6,0.0,0.0,1.0,6.0,-1.0,0.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000"
+WIRE_ESTOP_LOOP_J20_8_GND,GND,1.3,-8.0,178.92,17.6,0.0,0.0,1.0,6.0,-1.0,0.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000"
+WIRE_ESTOP_LOOP_J20_9_RST_IN,RST_IN,1.3,-5.0,178.92,17.6,0.0,0.0,1.0,6.0,-1.0,0.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000"
+WIRE_ESTOP_LOOP_J20_10_RUN_LED,RUN_LED,1.3,-2.0,178.92,17.6,0.0,0.0,1.0,6.0,-1.0,0.0,0.0,"22-24 AWG Micro-Fit 3.0 43025-1000 (R147=4.7k)"
+WIRE_HSINK_J27_1_HSINK,HSINK,1.3,0.0,187.5,1.6,0.0,0.0,-1.0,6.0,0.0,1.0,0.0,"22 AWG silicone lead to M3 ring terminal 0190700009 under HS2 screw"

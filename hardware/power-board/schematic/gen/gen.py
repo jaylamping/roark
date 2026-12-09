@@ -9,6 +9,7 @@ TPFP='TestPoint:TestPoint_Pad_D2.0mm'  # rev B5 cost pass: bare pads; the three 
 GH=lambda n:f'Connector_JST:JST_GH_SM0{n}B-GHS-TB_1x0{n}-1MP_P1.25mm_Horizontal'
 MF2='Connector_Molex:Molex_Micro-Fit_3.0_43045-0212_2x01_P3.00mm_Vertical'
 MF4='Connector_Molex:Molex_Micro-Fit_3.0_43045-0412_2x02_P3.00mm_Vertical'
+MF10='power_board_revb:Molex_Micro-Fit_3.0_43045-1012_2x05_P3.00mm_Vertical_2oz'
 MINI='Connector_Molex:Molex_Mini-Fit_Jr_5566-02A_2x01_P4.20mm_Vertical'
 SH='Resistor_SMD:R_Shunt_Isabellenhuette_BVR4026'
 SHK='Resistor_SMD:R_Shunt_Vishay_WSK2512_6332Metric_T1.19mm'
@@ -16,7 +17,7 @@ PIG='Connector_Wire:SolderWire-2.5sqmm_1x02_P7.2mm_D2.4mm_OD3.6mm'  # cable-tie 
 INA='INA237AIDGSR'; INADS='https://www.ti.com/lit/ds/symlink/ina237.pdf'
 CP='Capacitor_SMD:CP_Elec_10x10.5'
 CAP100='47uF 80V EEH-ZC1K470P'
-s=Sheet('root','power board rev B','A0',comment='Rev B: a part goes in only if leaving it out would hurt. Parts list: hardware/power-board/REV_B_PARTS.md. Rev A stays as reference.')
+s=Sheet('root','power board rev B6.1 (upper body, 45 A)','A0',comment='Rev B6.1: upper-body power board (45 A cont, 4 ports: L arm, R arm, waist, aux). Parts list: hardware/power-board/REV_B_PARTS.md.')
 s.file='power_board_revb.kicad_sch'; s.refc['Q']=2
 def dnp(ref):
     for it in s.items:
@@ -53,14 +54,15 @@ nic(s,Qb,'Q1','IPB017N10N5LFATMA1',(228.6,48.26),'Package_TO_SOT_SMD:TO-263-7_Ta
 nic(s,Qb,'Q2','IPB017N10N5LFATMA1',(292.1,48.26),'Package_TO_SOT_SMD:TO-263-7_TabPin4',{'1':'G2','2':'VBUS','3':'VBUS','4':'MID','5':'VBUS','6':'VBUS','7':'VBUS'})
 g=Grid(s,335.28,38.1,20.32,30.48,420)
 g.R('10R','GATE','G1'); g.R('10R','GATE','G2')
-nic(s,'Power_Management:LM5069MM-1','U1','LM5069MMX-1',(63.5,114.3),'power_board_revb:MSOP-10_3x3mm_P0.5mm_TI',{'1':'SH_N','2':'SH_P','3':'UVLO','4':'GND','5':'GND','6':'TIMER','7':'PWR','8':None,'9':'VBUS','10':'GATE'},ds='https://www.ti.com/lit/ds/symlink/lm5069.pdf',fields={'Fitted':'LM5069MM-2/NOPB (temporary fit: LM5069-1 has no authorised stock; auto-retry about every 63 ms, see LM5069_RETRY.md)'})
+nic(s,'Power_Management:LM5069MM-1','U1','LM5069MMX-1',(63.5,114.3),'power_board_revb:MSOP-10_3x3mm_P0.5mm_TI',{'1':'U1_SNS','2':'SH_P','3':'UVLO','4':'GND','5':'GND','6':'TIMER','7':'PWR','8':None,'9':'VBUS','10':'GATE'},ds='https://www.ti.com/lit/ds/symlink/lm5069.pdf',fields={'Fitted':'LM5069MM-2/NOPB (temporary fit: LM5069-1 has no authorised stock; auto-retry about every 63 ms, see LM5069_RETRY.md)'})
 g=Grid(s,114.3,96.52,20.32,30.48,420)
-g.R('34k 1%','PWR','GND'); g.C('4.7nF C0G','TIMER','GND',C603); g.D('BAV19W','CDV','GATE'); g.C('100nF 100V C0G','CDV','GND',C1210); g.R('1k','GATE','CDV_B')
+g.R('34k 1%','PWR','GND'); g.C('4.7nF C0G','TIMER','GND',C603); g.D('BAV19W','CDV','GATE'); g.C('100nF 100V C0G','CDV','GND','Capacitor_SMD:C_1206_3216Metric'); g.R('1k','GATE','CDV_B')
 g.R('22k','RUN_B','UVLO'); g.R('33k','UVLO','GND','Resistor_SMD:R_0805_2012Metric')
 Q(PNP,'MMBTA92LT1G',(275,111.76),'CDV_B','CDV','GND')
 note('''The bank is the soft start for all the motor capacitance: BMS sees no inrush. Reset closes it, loop open drops it. No software in the path. Compute is not behind it.
 Rs 0.5 mOhm: limit 97-123 A (VCL 48.5-61.5 mV), breaker 160-260 A (VCB 80-130 mV). Above peak draw and the BMS DOC (70 A or more). 1.8 W at 60 A.
-Start: Cdv 100 nF, gate 10-22 uA, 100-220 V/s, 0.25-0.55 s to full. Bus ceiling 9.4 mF at 2.06 A hot DC SOA line (112 W, 45 K Tj rise). Drive caps unmeasured.
+Start: Cdv 100 nF, gate 10-22 uA, 100-220 V/s, 0.25-0.55 s to full. Bus ceiling 9.4 mF at 2.06 A hot DC SOA line (112 W, 45 K Tj rise). Measured upper-body drive caps: 5x RS03 (456.8 uF) + 4x RS02 (307.6 uF) + 2x RS00 (101.2 uF) = 3.72 mF + 0.235 mF board = 3.95 mF (~5.0 mF worst case: 1.9x SOA margin).
+U1 SENSE pin (pin 1) protected by 10R + BAT46W clamp + 100 nF differential cap (block 10e) so a dead short cannot violate +/-0.3 V VIN-SENSE abs max.
 Power limit 652 W at 54.6 V, 480-810 W with tolerance: RPWR = 1.3e5 x Rs x (P - 1.18 mV x VDS / Rs), SNVS452G eq 10, VSNS 6 mV over the 5 mV floor. Timer 4.7 nF: 0.22 ms typ, 0.15-0.39 ms.
 Fault check: 810 W is 14.8 A at 54.6 V for up to 0.39 ms. Reviewers read about 16 A at 0.82 ms, 70 C, one FET; TI scales as t^0.346, so about 20.7 A at 0.39 ms: 1.4 x. Read the real curve at layout.
 FETs: 0.85 mOhm for the pair, 5.2 W hot at 60 A, 1.3 W at 30 A, the same again in bank A. UVLO low sinks the gate at 2 mA: about 170 us off.
@@ -76,7 +78,7 @@ nic(s,LDO,'U2','TPS7A4001DGNR',(63.5,200),'power_board_revb:HVSSOP-8-1EP_3x3mm_P
 g=Grid(s,114.3,185.42,20.32,30.48,200)
 g.C('10uF 50V X7R','VCTL','GND',C1210); g.R('464k','VCTL','FB_CTL'); g.R('49.9k','FB_CTL','GND'); tp(g,'VCTL')
 note('12.1 V, 11 mA. On the battery side, so regen through the body diodes keeps it up with the BMS open. Runs the latch and the clamp. 0.5 W at 54.6 V.\nFed through F1 with its own 1 uF, clamped by a 15 V TVS, reverse diode OUT to IN: block 10.',(114.3,232))
-conn(8,'E-stop: 1 NC out, 2 GND, 3 NC return, 4 GND, 5-6 reset NO, 7 GND, 8 button NO',(241.3,200),GH(8),['LOOP_OUT','GND','LOOP_RET','GND','RST_SRC','RST_IN','GND','ESTOP_NO'],ref='J20')
+conn(10,'E-stop/Reset/LED (Micro-Fit 2x5): 1 LOOP_OUT, 2 GND, 3 LOOP_RET, 4 GND, 5 RST_SRC, 6 ESTOP_NO, 7 GND, 8 GND, 9 RST_IN, 10 RUN_LED',(241.3,200),MF10,['LOOP_OUT','GND','LOOP_RET','GND','RST_SRC','ESTOP_NO','GND','GND','RST_IN','RUN_LED'],ref='J20')
 g=Grid(s,284.48,185.42,20.32,30.48,520)
 g.R('680R 0.5W','VCTL','LOOP_OUT','Resistor_SMD:R_2010_5025Metric'); g.Z('SMAJ15A','LOOP_RET','GND','Diode_SMD:D_SMA'); g.R('4.7k','VCTL','RST_SRC',R603); g.R('10k','RST_IN','GND'); g.C('2.2nF C0G','RST_IN','RST_C',C603); g.R('1k','RST_C','L_B')
 Q(PNP,'MMBT3906',(419.1,205.74),'L_PB','LOOP_RET','RUN')
@@ -92,18 +94,17 @@ Brake resistor NC thermostat: wire it in series in the loop harness, no board pa
 Button HB2-BS545, 22 mm mushroom, twist release, 1NC + 1NO, 660 V AC 10 A, control-rated only: NC in this loop, NO to the Pi (block 9). RUN also enables bank A (block 7) and SPARE_SW (block 8).''',(284.48,240))
 
 # ---------- clamp ----------
-head('3. Braking clamp: 56.6-56.8 V on, 55.8-55.9 V off (typ), 57.5 V worst case, into 2 x HS50 20R in parallel',(25.4,262))
+head('3. Braking clamp: 56.6-56.8 V on, 55.8-55.9 V off (typ), 57.5 V worst case, into 2 x HS50 10R in parallel (5 Ohm, 11.3 A / 640 W burst)',(25.4,262))
 nic(s,TLV,'U3','TLV1805DBVR',(63.5,292),'Package_TO_SOT_SMD:SOT-23-6',{'1':'CL_OUT','2':'GND','3':'VREF_CL','4':'CL_SENSE','5':'GND','6':'VCTL'})
 nic(s,'Reference_Voltage:LM4040DBZ-2.5','U4','LM4040AIM3-2.5',(127,292),SOT23,{'1':'VREF_CL','2':'GND','3':None})
 g=Grid(s,152.4,277,20.32,30.48,290)
 g.R('9.09k','VCTL','VREF_CL'); g.C('100nF 50V X7R','VCTL','GND',C603); g.R('499k 0.1%','VBUS','CL_DIV',R1206); g.R('604k 0.1%','CL_DIV','CL_SENSE',R1206); g.R('51.1k 0.1%','CL_SENSE','GND'); g.R('9.53M','CL_OUT','CL_HY',R603); g.C('100pF C0G','CL_SENSE','GND')
-g.nl(); g.R('10R','CL_OUT','CL_G'); g.R('100k','CL_G','GND'); g.D('MBRS3100T3G','VBUS','CL_D',SMC)
+g.nl(); g.R('10R','CL_OUT','CL_G'); g.R('100k','CL_G','GND'); g.D('SK810L-TP','VBUS','CL_D',SMC)
 nfet5(s,'Q6','BSC040N10NS5ATMA1',(254,322),'CL_D','CL_G','GND')
-conn(2,'HS50 A (+X): 1 VBUS, 2 FET drain (Mini-Fit Jr, 18 AWG)',(330.2,292),MINI,['VBUS','CL_D'],ref='J3'); s.refc['J']=4  # J4 is gone
-note('''Two Arcol HS50 20R J in parallel, 10 Ohm total, one on each gusset (+X: J3/J4; -X: J25/J26, block 10c; place all four on the board's top edge, +X half, because the -X leads cross under the board, about 150 mm longer), on the 5 mm countersunk Al plates with thermal compound. Each lead pair is twisted. At the 56.8 V threshold: 5.7 A, 322 W total, 2.84 A and 161 W per resistor. MBRS3100 carries the lead and winding inductance at turn-off, so lead length sets EMI, not FET stress. Each is rated 50 W only on Arcol's 535 cm2 plate, so it works on burst energy: 32 g each, about 29 J/K, so a 3 kJ burst is about +50 C per body. Software caps braking at 50 W average over 60 s and 3 kJ per burst, total. Thermostats: one 67L120 under each body, both in series in the E-stop loop (rev B5), so an open resistor can't leave the other unwatched. Threshold values are rev A's, unchanged.
+conn(2,'HS50 A (+X, 10R): 1 VBUS, 2 FET drain (Mini-Fit Jr, 18 AWG)',(330.2,292),MINI,['VBUS','CL_D'],ref='J3'); s.refc['J']=4  # J4 is gone
+note('''Two Arcol HS50 10R J in parallel, 5 Ohm total (11.3 A / 640 W burst at 56.7 V), one on each gusset (+X: J3; -X: J25, block 10c), on the 5 mm countersunk Al plates with thermal compound. Each lead pair is twisted. SK810L carries the lead and winding inductance at turn-off, so lead length sets EMI, not FET stress. Each is rated 50 W only on Arcol's 535 cm2 plate, so it works on burst energy: 32 g each, about 29 J/K, so a 3 kJ burst is about +50 C per body. Software caps braking at 50 W average over 60 s and 3 kJ per burst, total (integrating duty x VBUS^2 / 5 Ohm). Thermostats: one 67L085 (85 C NC, protecting PETG-CF gussets) under each body, both in series in the E-stop loop, so an open resistor can't leave the other unwatched.
 Self-powered: VCTL lives as long as the bus or the pack does. If the FET sticks on, the resistor's thermostat opens the loop and the bank drops the bus.
-TLV1805 drives the FET directly: 100 mA peak, 0.3 us into 4 nF. Rev A's driver, meter, shunt, status FET and NTC are gone, and a smaller FET replaces the IPT015.
-Leg stage later: fit 2 Ohm and recheck this FET, 29 A gives about 5 W.''',(355.6,280))
+TLV1805 drives the FET directly: 100 mA peak, 0.3 us into 4 nF. Rev A's driver, meter, shunt, status FET and NTC are gone, and a smaller FET replaces the IPT015.''',(355.6,280))
 
 # ---------- bus caps ----------
 head('4. Bus capacitors',(355.6,308))
@@ -117,7 +118,7 @@ head('5. 12 V converter and 12 V distribution: on the buck board (buck12), on th
 g=Grid(s,114.3,367,20.32,30.48,200)
 g.C('2.2uF 100V','BRK_IN','GND',C1210,k=2); skip('C',2)
 skip('C'); skip('TP'); skip('J',3)
-conn(8,'Pi: 3V3, SDA, GND, SCL, E-stop pressed (low), heartbeat out, port fault (low), power fail (low)',(490,378),GH(8),['+3V3_PI','I2C_SDA','GND','I2C_SCL','ESTOP_PI_N','WD_FEED','PORT_FLT_N','PWR_FAIL_N'],ref='J21')
+conn(10,'Pi (Micro-Fit 2x5): 1 3V3, 2 SDA, 3 GND, 4 SCL, 5 GND, 6 E-stop pressed (low), 7 heartbeat out, 8 port fault (low), 9 power fail (low), 10 GND',(490,378),MF10,['+3V3_PI','I2C_SDA','GND','I2C_SCL','GND','ESTOP_PI_N','WD_FEED','PORT_FLT_J','PWR_FAIL_N','GND'],ref='J21')
 g=Grid(s,515,367,20.32,30.48,530); g.F('+3V3_PI')
 note('''Split S1 (2026-11-09): the 12 V converter and everything on +12 V (the 12 V meter, the SPARE_SW and SPARE_ON eFuses,
 the fused Jetson, Pi-buck and fan outputs, the bulk cap and TVS) are on the buck board. +12 V never comes back here.
@@ -132,30 +133,31 @@ nic(s,'Device:R_Shunt','RS9','5mR 2512 Kelvin WSK25125L000FEA',(60,462),SHK,{'1'
 nic(s,Qb,'Q7','IPB017N10N5LFATMA1',(115,462),'Package_TO_SOT_SMD:TO-263-7_TabPin4',{'1':'BRK_G1','2':'BRK_IN','3':'BRK_IN','4':'BRK_D','5':'BRK_IN','6':'BRK_IN','7':'BRK_IN'})
 nic(s,'Power_Management:LM5069MM-2','U7','LM5069MMX-2',(190,470),'power_board_revb:MSOP-10_3x3mm_P0.5mm_TI',{'1':'SH9_N','2':'SH9_P','3':'SH9_P','4':'GND','5':'GND','6':'BRK_T','7':'BRK_P','8':'BRK_PG','9':'BRK_IN','10':'BRK_GATE'},ds='https://www.ti.com/lit/ds/symlink/lm5069.pdf')
 g=Grid(s,240,452,20.32,30.48,340)
-g.R('10R','BRK_GATE','BRK_G1'); g.R('37.4k 1%','BRK_P','GND'); g.C('220nF C0G','BRK_T','GND','Capacitor_SMD:C_1206_3216Metric'); g.C('100nF 100V X7R soft-term','SH9_P','GND',C805); g.F('SH9_P'); g.F('BRK_IN'); tp(g,'BRK_IN')
+g.R('10R','BRK_GATE','BRK_G1'); g.R('37.4k 1%','BRK_P','GND'); g.C('100nF 100V C0G','BRK_T','GND','Capacitor_SMD:C_1206_3216Metric'); g.C('100nF 100V X7R soft-term','SH9_P','GND',C805); g.F('SH9_P'); g.F('BRK_IN'); tp(g,'BRK_IN')
 wnote('''Same controller as the bank, so one part family. -2 retries on its own: a compute fault does not need a BMS cycle. UVLO on VIN, OVLO low: on whenever the pack is.
 Power-limit start, no dV/dt network: 70 W limit (Rs 5 mOhm, same equation as U1), about 1.3 A at full pack. 4.4 uF plus the brick's own input caps (not published) charges in under 1 ms at 20 uF.
 Timer 100 nF: 4.7 ms typ, 3.1-8 ms. Limit 9.7-12.3 A clears the converter's worst draw, about 4.2 A at 36 V. It charges about 48 uF at the converter end plus the DVE's unpublished internal capacitance at the low power limit.
 Fault check: 87 W is 1.6 A for up to 3.8 ms, against 12 A at 10 ms on the datasheet SOA. Q7 is the linear FET for that reason.
 Compute is on whenever the BMS is on. Loss at 3 A: 0.05 W shunt, 0.03 W FET.''',(240,486),100)
 
-# ---------- limbs ----------
-head('6. Limb ports: 2 mOhm shunt, own breaker (block 6a), meter, soldered pigtail pair. Pigtail fuses inline.',(645,22))
-LIMBS=[('L arm','GND','GND',0),('R arm','GND','+3V3_PI',0),('waist','I2C_SCL','GND',0),('aux','GND','I2C_SCL',1),('L leg','+3V3_PI','GND',1),('R leg','+3V3_PI','+3V3_PI',1)]
+# ---------- limbs (rev B6: 4 upper-body ports; legs move to lower-body board at Milestone 5) ----------
+head('6. Upper-body limb ports (4): 2 mOhm shunt, own breaker (block 6a), meter with VBUS flyback clamp, soldered pigtail pair.',(645,22))
+LIMBS=[('L arm','GND','GND',0),('R arm','GND','+3V3_PI',0),('waist','I2C_SCL','GND',0),('aux','GND','I2C_SCL',1)]
 PORTDNP=[]
 for k,(nm,a1,a0,d) in enumerate(LIMBS):
     y=34+k*40; K=k+1
     rs=f'RS{K+1}'; u=f'U{10+K}'; t=f'L{K}'
     nic(s,'Device:R_Shunt',rs,'2mR 2512 CSS2H-2512K-2L00F 5W',(660,y+12),SHK,{'1':'VBUS','2':f'SH{t}_P','3':f'SH{t}_N','4':f'D_{t}'})
-    vb=f'D_{t}' if t=='L2' else f'V_{t}'   # R arm meter reads the port input: VBUS even with every port off
+    vb=f'D_{t}' if t=='L2' else f'VS_{t}'   # R arm meter reads port input (VBUS); others read port output via 10k + BAT46W flyback clamp (block 10e)
     nic(s,'Sensor_Energy:INA228',u,INA,(715,y+12),'Package_SO:TSSOP-10_3x3mm_P0.5mm',{'1':a1,'2':a0,'3':None,'4':'I2C_SDA','5':'I2C_SCL','6':'+3V3_PI','7':'GND','8':vb,'9':f'SH{t}_N','10':f'SH{t}_P'},ds=INADS)
     gg=Grid(s,750,y+6,12,30,770); c=gg.C('100nF 25V X7R','+3V3_PI','GND')
     cref=f"C{s.refc['C']}"
-    j1=conn(2,nm+(': 14' if 'leg' in nm else ': 16')+' AWG pigtail pair, 1 +, 2 return',(775,y+12),PIG,[f'V_{t}','GND'])
+    j1=conn(2,nm+': 16 AWG pigtail pair, 1 +, 2 return',(775,y+12),PIG,[f'V_{t}','GND'])
     if d:
         PORTDNP.append(K)
         for r in (rs,u,cref,j1): dnp(r)
-note('2 mOhm: 45 A is 90 mV, ADCRANGE 0. 0.8 W at 20 A.\nEach limb\'s + and return leave on one soldered pair, twisted from the board edge. No GND studs.\nAux and legs DNP: fit the same parts when they arrive (legs on rev C).\nU12 reads the R arm port input, so it shows VBUS with every port off; the other meters read their port outputs.',(645,280))
+skip('C',2)  # C25, C26 (dropped L5/L6 leg port caps): keep later C refs unchanged
+note('2 mOhm: 45 A is 90 mV, ADCRANGE 0. 0.8 W at 20 A.\nEach limb\'s + and return leave on one soldered pair, twisted from the board edge. No GND studs.\nAux DNP: fit the same parts when needed. Legs move to dedicated Lower-Body Power Board.\nU12 reads the R arm port input (VBUS); U11/U13/U14 read their port outputs through 10k + BAT46W clamp (block 10e).',(645,280))
 s.refc['J']=21
 
 # ---------- bank A ----------
@@ -201,14 +203,14 @@ head('10. Rev B2 protection parts (refs appended so earlier refs keep their numb
 s.refc['D']=max(s.refc.get('D',0),6)
 g=Grid(s,38.1,530,25.4,30.48,340)
 g.D('SK810L-TP','ABS','BAT',SMC); g.CP('47uF 80V EEH-ZC1K470P','ABS','ABS_N','Capacitor_SMD:CP_Elec_10x10.5'); g.R('100k','ABS','GND',R1206)
-g.two('Device:Fuse','F','250mA 125V 0466.250','BAT','BAT_F','Fuse:Fuse_1206_3216Metric'); g.C('1uF 100V','BAT_CTL','GND',C1210); g.F('BAT_CTL'); g.D('ES1D','BAT_CTL','BAT_R','Diode_SMD:D_SMA'); g.Z('SMAJ15A','VCTL','GND','Diode_SMD:D_SMA')
+g.two('Device:Fuse','F','250mA 125V 0466.250','BAT_R','BAT_F','Fuse:Fuse_1206_3216Metric'); g.C('1uF 100V','BAT_CTL','GND',C1210); g.F('BAT_CTL'); g.D('ES1D','BAT_CTL','BAT_F','Diode_SMD:D_SMA'); g.Z('SMAJ15A','VCTL','GND','Diode_SMD:D_SMA')
 g.D('BAV19W','RUN_B','RUN'); g.D('BAV19W','RUN_A','RUN'); g.Z('BZT52C12','FLT_A','GND')
 g.nl(); g.R('33k','MID','MID_S'); g.C('22nF 100V','MID','GND',C805); g.D('BAT46W','NO_PU','+3V3_PI'); skip('C')   # the 330 uF +12V cap moved
 g.C('1uF 50V X7R','RST_SRC','GND',C805); g.Z('BZT52C10','MID','MID_Z'); g.R('220k','MID_Z','MID_B','Resistor_SMD:R_0805_2012Metric'); g.R('220k','MID_B','GND'); g.R('100k','VCTL','INT_B')
 s.refc['Q']=max(s.refc.get('Q',0),9)
 Q(NPN,'MMBT3904',(268,562),'INT_B','GND','RST_SRC'); Q(NPN,'MMBT3904',(295,562),'MID_B','GND','INT_B')
 # 12 V converter pigtail: the DVE moved off the board (Joey, 2026-11-07)
-conn(12,'Buck board pigtail: 1-2 +VIN, 3-4 GND, 5 ON/OFF (low = on), 6 +3V3_PI, 7-8 GND, 9 SP_EN, 10 GND, 11 SCL, 12 SDA',(66,385),'Connector_Molex:Molex_Micro-Fit_3.0_43045-1212_2x06_P3.00mm_Vertical',['BRK_F','BRK_F','GND','GND','BRK_ON','+3V3_PI','GND','GND','SP_EN','GND','I2C_SCL','I2C_SDA'])
+conn(12,'Buck board pigtail: 1-2 +VIN, 3-4 GND, 5 ON/OFF (low = on), 6 +3V3_PI, 7-8 GND, 9 SP_EN, 10 GND, 11 SCL, 12 SDA',(66,385),'power_board_revb:Molex_Micro-Fit_3.0_43045-1212_2x06_P3.00mm_Vertical_2oz',['BRK_F','BRK_F','GND','GND','BRK_ON','+3V3_PI','GND','GND','SP_EN','GND','I2C_SCL','I2C_SDA'])
 g=Grid(s,114.3,398,20.32,30.48,200)
 g.two('Device:Fuse','F','20A 58V MINI 0997020.WXN','BRK_IN','BRK_F','Fuse:Fuseholder_Blade_Mini_Keystone_3568'); g.R('470k','BRK_IN','BRK_PG',R1206); g.Z('BZT52C12','BRK_PG','GND')
 nic(s,'Transistor_FET:Q_NMOS_GSD',s.nref('Q'),'2N7002',(240,402),SOT23,{'1':'BRK_PG','2':'GND','3':'BRK_OND'})
@@ -234,13 +236,13 @@ Q(NPN,'MMBT3904',(345,562),'VB_B','GND','RST_SRC')
 head('10c. Rev B4 review parts',(25.4,610))
 g=Grid(s,38.1,625,40.64,35.56,560)
 g.CP('47uF 80V EEH-ZC1K470P','ABS','ABS_N','Capacitor_SMD:CP_Elec_10x10.5'); g.CP('47uF 80V EEH-ZC1K470P','ABS','ABS_N','Capacitor_SMD:CP_Elec_10x10.5')
-g.R('22R CRCW251222R0FKEGHP','BAT_F','BAT_R','Resistor_SMD:R_2512_6332Metric'); g.D('BAT46W','FLT_A','FLT_D'); g.Z('BZT52H-C68,115','MID_S','GND','Diode_SMD:D_SOD-123F'); g.R('220R','BRK_OND','BRK_ON',R603)
+g.R('22R CRCW251222R0FKEGHP','BAT','BAT_R','Resistor_SMD:R_2512_6332Metric'); g.D('BAT46W','FLT_A','FLT_D'); g.Z('BZT52H-C68,115','MID_S','GND','Diode_SMD:D_SOD-123F'); g.R('220R','BRK_OND','BRK_ON',R603)
 g.R('0R','SH_P','CSP_A',R603); g.R('0R','SH_N','CSN_A',R603); g.C('1nF C0G','CSP_A','CSN_A',C603); dnp(f"C{s.refc['C']}")
 skip('D'); g.R('4.7k 2W','VBUS','GND','Resistor_SMD:R_2512_6332Metric'); dnp(f"R{s.refc['R']}")
 skip('F',3)   # Jetson, Pi-buck and fan fuses moved
 skip('D')   # +12V back-feed TVS moved
 wnote('''Rev B4 review: two more absorber cans (three in all). U2 feed 22R and series ES1D. FLT diode BAT46W (pull-down only). 68 V zener on U17 VBUS. 220R in Q12's drain. U8 sense RC placeholder: 0R fitted, 1 nF DNP. VBUS bleeder footprint, DNP: fit it only if the drives don't bleed the bus. The SPARE_ON and SPARE_SW Schottkys, the Jetson, Pi buck and fan fuses and the +12V SMBJ15A moved to the buck board in split S1.''',(25.4,700),160)
-conn(2,'HS50 B (-X): 1 VBUS, 2 FET drain (Mini-Fit Jr, 18 AWG)',(200,660),MINI,['VBUS','CL_D'],ref='J25')
+conn(2,'HS50 B (-X, 10R): 1 VBUS, 2 FET drain (Mini-Fit Jr, 18 AWG)',(200,660),MINI,['VBUS','CL_D'],ref='J25')
 g.R('9.53M','CL_HY','CL_SENSE',R603)  # R22 split: 19.1 MOhm isn't stocked in 0402 (rev B4 audit)
 dnp('C29')  # bank A comparator at its fastest: TMR with R37 only (rev B3 review B2)
 
@@ -259,7 +261,7 @@ for net in ('GATE','GATE_A','UVLO','FLT_A'): nic(s,'Connector:TestPoint',s.nref(
 for net in ('SW_D','ABS','WDO_N'): nic(s,'Connector:TestPoint',s.nref('TP'),'TP '+net,g.at(),'TestPoint:TestPoint_Pad_D1.0mm',{'1':net})
 wnote('''Fifth 47 uF 80 V hybrid on VBUS (EEH-ZC1K470P, active line; the APZ 68 uF is obsolete): 235 uF in all, the value tools/port_sim.py uses.
 Second SK810L beside D7: the unread forward curve at 300-900 A was worth up to 8 V on BAT at 30 mOhm (absorber_sim D7 sweep, 94 V); two in parallel halve it, so the worst corner stays at about 91 V, as with the assumed 10 mOhm.
-Clamp duty: CL_OUT (0/12.1 V) through 100k/1k into U17 IN+ (IN- on GND): 120 mV at 100 % duty, 4.7 ms RC. The Pi reads duty x 120 mV and integrates duty x VBUS^2 / 10 Ohm for the brake-energy cap.
+Clamp duty: CL_OUT (0/12.1 V) through 100k/1k into U17 IN+ (IN- on GND): 120 mV at 100 % duty, 4.7 ms RC. The Pi reads duty x 120 mV and integrates duty x VBUS^2 / 5 Ohm (2 x 10R parallel) for the brake-energy cap.
 1 uF 100 V at Q6/D4. GND test points, one per quadrant, and pads on GATE, GATE_A, UVLO, FLT_A for the close-order scope test.''',(25.4,840),170)
 
 # ---------- rev B5: limb port breakers (Opus round 5, Joey 2026-11-07) ----------
@@ -268,7 +270,7 @@ mkic('TPS48111-Q1',[('1','EN/UVLO','input'),('2','INP_G','input'),('3','INP','in
 s.refc['U']=18  # U1-U18 are placed by hand above
 g=Grid(s,860,40,17,30,990)
 g.D('BAV19W','RUN_P','RUN'); g.R('10k','PORT_FLT_N','+3V3_PI'); g.F('RUN_P')
-for k in range(6):
+for k in range(4):
     K=k+1; t=f'L{K}'; y=95+k*105
     u=s.nref('U'); q=s.nref('Q'); refs=[u,q]
     nic(s,LIBNAME+':TPS48111-Q1',u,'TPS48111LQDGXRQ1',(880,y),'power_board_revb:TPS48100_DGX_VSSOP-19',{'1':f'EN_{t}','2':'GND','3':f'INP_{t}','4':None,'5':'PORT_FLT_N','6':'GND','7':'GND','8':f'IWRN_{t}','9':f'TMR_{t}','10':'GND','11':None,'12':f'BST_{t}','13':f'V_{t}','14':f'GPD_{t}','15':f'GPU_{t}','17':f'SH{t}_N','18':f'CSP_{t}','19':f'ISCP_{t}','20':f'SH{t}_P'},ds='https://www.ti.com/lit/ds/symlink/tps4811-q1.pdf')
@@ -276,15 +278,16 @@ for k in range(6):
     g=Grid(s,985,y-30,15,30,1160)
     refs+=[g.R('100R',f'SH{t}_P',f'CSP_{t}'),g.R('4.64k 1%',f'ISCP_{t}',f'SH{t}_N'),g.R('20k 1%',f'IWRN_{t}','GND'),g.R('100k',f'TMR_{t}','GND')]
     g.C('1uF 16V X7R',f'TMR_{t}','GND',C603); refs.append(f"C{s.refc['C']}")
-    g.C('220nF 25V X7R',f'BST_{t}',f'V_{t}',C603); refs.append(f"C{s.refc['C']}")
+    g.C('0.47uF 25V X7R',f'BST_{t}',f'V_{t}',C805); refs.append(f"C{s.refc['C']}")
     g.C('100nF 100V X7R',f'SH{t}_P','GND',C805); refs.append(f"C{s.refc['C']}")
     g.C('2.2uF 100V X7R',f'D_{t}','GND',C1210); refs.append(f"C{s.refc['C']}")
     g.nl()
-    refs+=[g.R('100k',f'GPU_{t}',f'G_{t}'),g.R('22R',f'GPD_{t}',f'G_{t}',R603),g.D('BAV19W',f'GC_{t}',f'G_{t}')]
+    refs+=[g.R('100k',f'GPU_{t}',f'G_{t}'),g.R('33R',f'GPD_{t}',f'G_{t}',R603),g.D('BAV19W',f'GC_{t}',f'G_{t}')]
     g.C('100nF 100V X7R',f'GC_{t}','GND',C805); refs.append(f"C{s.refc['C']}")
     refs+=[g.R('10M',f'GC_{t}','GND','Resistor_SMD:R_0805_2012Metric'),g.Z('BZT52C15',f'G_{t}',f'V_{t}'),g.R('22k','RUN_P',f'EN_{t}'),g.R('10k',f'EN_{t}','GND'),g.R('100k','RUN_P',f'INP_{t}'),g.D('SK810L-TP',f'V_{t}','GND',SMC)]
     if K in PORTDNP:
         for r in refs: dnp(r)
+skip('R',20); skip('C',10); skip('D',6); skip('Q',2)  # dropped L5/L6 leg breakers: keep later refs unchanged
 wnote('''Why: a hard limb short used to latch the whole bus (U1 trips in under 0.4 ms, long before a 20 A fuse melts). Each port now opens itself first.
 Short circuit: RISCP 4.64k on 2 mOhm = 35-45 A (15.6 uA x (R + 464)); the shunt is a 2-terminal 5 W metal strip on the split-pad Kelvin land (each end bridges its current and sense pads), 1.8 W at the 30 A trip level, PD low within 1.6 us, then 22R to the gate: Miller about 0.16 us, so the drain-side di/dt stays a few A/ns against the 2.2 uF and the bus caps. tools/port_sim.py: for 50 nH to 1 uH of wiring, 0.5-1 uH pack lead, 0-50 A on the other limbs, RS1 peaks at 130 A or less against U8 158 A and U1 160 A minimum: the port always opens first. A short at the board pads (50 nH) puts about 1.1-1.4 kA through the FET for under 2 us (5-14 mJ; IPB017: 1024 A pulse, 979 mJ avalanche), which is why the port uses the bank FET. A short in the harness (200 nH or more) is 400-540 A.
 Overload: RIWRN 20k = 30 A (11.9 x RSET / (RSNS x IOC)), CTMR 1 uF with 100k across it: about 16 ms, then latch-off. The 20 A pigtail fuse stays as wire protection and as backup for a shorted FET.
@@ -299,7 +302,7 @@ uw=s.nref('U')
 mkic('TPS3431',[('1','VDD','power_in'),('2','CWD','passive'),('3','EN','input'),('4','GND','power_in'),('5','SET1','input'),('6','WDI','input'),('7','WDO','open_collector'),('8','ENOUT','open_collector'),('9','EP','power_in')],'Package_SON:VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm','https://www.ti.com/lit/ds/symlink/tps3431.pdf','Programmable watchdog timer with enable, 1.8-6.5 V, open-drain WDO')
 nic(s,LIBNAME+':TPS3431',uw,'TPS3431SDRBR',(480,660),'Package_SON:VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm',{'1':'VWD','2':'CWD','3':'VWD','4':'GND','5':'VWD','6':'WDI','7':'WDO_N','8':None,'9':'GND'},ds='https://www.ti.com/lit/ds/symlink/tps3431.pdf')
 g=Grid(s,520,625,17,30,700)
-g.R('2.2k','VCTL','VWD',R603); g.Z('BZT52C3V3','VWD','GND'); g.C('100nF 25V X7R','VWD','GND'); g.C('3.3nF C0G','CWD','GND',C603); g.F('VWD')
+g.R('4.7k','VCTL','VWD',R603); g.Z('BZT52C3V3','VWD','GND'); g.C('100nF 25V X7R','VWD','GND'); g.C('3.3nF C0G','CWD','GND',C603); g.F('VWD')
 g.nl(); g.R('10k','WD_FEED','WDI'); g.R('100k','WDI','GND'); g.R('22k','VWD','WDO_N')
 Q(NPN,'MMBT3904',(640,670),'WDO_N','GND','L_E')
 wnote('''The Pi toggles WD_FEED from its control loop (software, not a PWM peripheral) every 50-100 ms; the watchdog wants a falling edge at WDI at least every 270 ms (CWD 3.3 nF C0G: 77.4 x C + 55 ms = 310 ms typ, 270-355 ms with the +-9.5 % timer and 5 % cap band). Miss it and WDO goes low for 200 ms: the NPN in Q5's emitter turns off, the seal-in breaks and RUN falls like a loop open. The latch stays off after WDO releases: only a reset press re-arms it.
@@ -312,11 +315,11 @@ for _ in range(5): g.CP('47uF 80V EEH-ZC1K470P','ABS','ABS_N','Capacitor_SMD:CP_
 # bank A drain ceramics (rev B5 thermal study): the bank turns off in 50-200 ns, so the copper between the absorber and
 # the drain kicks the drain. 4.4 uF here holds BAT at 74 V and the drain under 85 V with a 2 nH absorber loop
 # (THERMAL_OPTION.md); without them BAT reaches 78-111 V. Placed right at the drains, GND pads straight to L2.
-g.C('4.7uF 100V X7R','SW_D','GND',C1210,k=2)
+g.C('4.7uF 100V X7R soft-term','SW_D','GND',C1210,k=2)
 # pack-entry ceramics (layout stage 2): the routed absorber loop is 3-5 nH (SMC diode bodies, can ESL, the comb spines), not
 # the 2 nH first budgeted. About 8.8 uF of ceramics at BAT (4 x 4.7 uF 100 V, about 2 uF each at 54 V bias) takes the fast
 # edge: BAT 73.8 V and the bank A drain 80-82 V with a 5 nH loop (absorber_sim, LAYOUT_RULES).
-g.C('4.7uF 100V X7R','BAT','GND',C1210,k=4)
+g.C('4.7uF 100V X7R soft-term','BAT','GND',C1210,k=4)
 # ---------- rev B5: power-fail warning to the Pi (its NVMe boot drive has no power-loss protection), appended so earlier
 # refs keep their numbers ----------
 head('5b. Power-fail warning: PWR_FAIL_N low below about 31 V at the converter input, before the converter drops out',(300,880))
@@ -331,7 +334,7 @@ Q('Transistor_FET:Q_NMOS_GSD','2N7002',(530,935),'PF_OUT','GND','PF_D')
 nic(s,'Diode:BAT54S',s.nref('D'),'BAT54S',(550,935),SOT23,{'1':'GND','2':'+3V3_PI','3':'PWR_FAIL_N'})
 wnote('''Why: the Pi 5 boots from NVMe and consumer drives have no power-loss protection, so the Pi needs warning to sync and remount read-only before the 12 V converter quits.
 Sense on BRK_IN, the converter input behind U7: 118k/10k, 220 nF (2 ms) against motor-current dips. TLV1805 on VCTL (alive with the pack), own LM4040 2.5 V into IN+ through 10k, 499k from OUT for hysteresis: trip 31.4 V falling, re-arm 34.4 V rising (VL 2.451 V, VH 2.689 V at OUT 0/12.1 V), above the converter's 27.2 V UVLO-off, so the Pi gets its warning while compute is still up.
-Output open drain: OUT high (input low) turns on the 2N7002, PWR_FAIL_N low. 100R + 1 nF at the pin, BAT54S clamp; the pull-up is on the Pi's 3.3 V side, J21 pin 8. Pack absent or U7 off: BRK_IN at 0, PWR_FAIL_N low. VCTL lost alone (F1 open) leaves it high: the 38 V / 3.0 V and BMS-telemetry rules still cover a low pack.''',(300,955),175)
+Output open drain: OUT high (input low) turns on the 2N7002, PWR_FAIL_N low. 100R + 1 nF at the pin, BAT54S clamp; the pull-up is on the Pi's 3.3 V side, J21 pin 9. Pack absent or U7 off: BRK_IN at 0, PWR_FAIL_N low. VCTL lost alone (F1 open) leaves it high: the 38 V / 3.0 V and BMS-telemetry rules still cover a low pack.''',(300,955),175)
 # ---------- split S1 (2026-11-09): the buck board link, appended so earlier refs keep their numbers ----------
 head('5c. Buck board link (J24): SPARE_SW enable',(300,990))
 g=Grid(s,310,1010,20.32,30.48,420)
@@ -355,6 +358,36 @@ wnote('''The heatsink under the board sits on an insulating gap pad over ten bar
 the FET drains' edges through about 170 pF. 100k (1206, 200 V working: 54 V across it is 29 mW) holds it at GND and makes a
 puncture show as a voltage on TP HSINK: over 1 V for any leak under 5 MOhm from 54 V. Not a hard tie: a puncture under a
 bank A tab would then short the pack ahead of both banks. A wire from the pad to a ring lug under a heatsink screw.''',(300,1165),150)
+# ---------- rev B6 audit fixes (appended so all earlier refs keep their numbers) ----------
+head('10e. Rev B6 audit fixes: U1 SENSE clamp, INA237 VBUS flyback clamps, J20 buffered RUN_LED, J21 I2C pull-ups & ESD',(600,820))
+g=Grid(s,610,840,18,30,860)
+# E3: U1 LM5069 SENSE pin +/-0.3 V bidirectional low-Vf clamp (10R on low-bias SENSE only, antiparallel MBR0520LT1G D44/D50 Vf~0.23V @ 10mA, 100 nF diff filter)
+g.R('10R 1%','SH_N','U1_SNS',R603); g.D('MBR0520LT1G','U1_SNS','SH_P'); g.C('100nF 100V X7R','SH_P','U1_SNS',C805)
+# E2: INA237 VBUS pin 8 negative-flyback clamps on U11 (L1), U13 (L3), U14 (L4, DNP)
+for k in (1,3,4):
+    t=f'L{k}'
+    r_v=g.R('10k 1%',f'V_{t}',f'VS_{t}',R603); d_v=g.D('BAT46W',f'VS_{t}','GND')
+    if k in PORTDNP: dnp(r_v); dnp(d_v)
+g.nl()
+# J20 buffered RUN_LED driver (active-high 2.1 mA current-limited from VCTL: <4.5 mA latch seal, 31 mW max short, zero load on RUN)
+g.R('100k','RUN','RUN_LED_G',R603)
+Q('Transistor_FET:Q_NMOS_GSD','2N7002',(660,895),'RUN_LED_G','GND','RUN_LED_N')
+g.R('10k','VCTL','RUN_LED_B',R603); g.R('10k','RUN_LED_B','RUN_LED_N',R603)
+Q(PNP,'MMBT3906',(710,895),'RUN_LED_B','VCTL','RUN_LED_P')
+g.R('4.7k','RUN_LED_P','RUN_LED','Resistor_SMD:R_0805_2012Metric')
+# J21 I2C on-board 4.7k pull-ups (100 kHz bus max) + BAT54S ESD clamps
+g.R('4.7k','+3V3_PI','I2C_SDA',R603); g.R('4.7k','+3V3_PI','I2C_SCL',R603)
+nic(s,'Diode:BAT54S',s.nref('D'),'BAT54S',(820,895),SOT23,{'1':'GND','2':'+3V3_PI','3':'I2C_SDA'})
+nic(s,'Diode:BAT54S',s.nref('D'),'BAT54S',(850,895),SOT23,{'1':'GND','2':'+3V3_PI','3':'I2C_SCL'})
+# ---------- rev B6.1 pre-order audit fixes (appended so earlier refs keep their numbers) ----------
+g.nl()
+g.D('MBR0520LT1G','SH_P','U1_SNS')   # D50: reverse half of antiparallel U1 SENSE +/-0.3 V clamp
+g.R('1k','PORT_FLT_N','PORT_FLT_J',R603)  # R150: J21 PORT_FLT_N series chafe guard
+nic(s,'Diode:BAT54S',s.nref('D'),'BAT54S',(880,895),SOT23,{'1':'GND','2':'+3V3_PI','3':'PORT_FLT_J'})  # D51
+nic(s,'Diode:BAT54S',s.nref('D'),'BAT54S',(910,895),SOT23,{'1':'GND','2':'+3V3_PI','3':'WD_FEED'})     # D52
+g.Z('SMAJ3.3A-TP','+3V3_PI','GND','Diode_SMD:D_SMA')   # D53: +3V3_PI TVS at J21
+g.C('10uF 25V X5R','+3V3_PI','GND',C805)               # C97: +3V3_PI local bypass at J21 (CL21A106KAYNNNE)
+g.Z('SMCJ58A','VBUS','GND',SMC)                        # D54: VBUS local transient TVS at bus-cap bar
 writelib()
 s.write([('/'+ROOT,'1')])
 print('ok',{k:v for k,v in s.refc.items() if not k.startswith('#')})

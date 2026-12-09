@@ -30,6 +30,32 @@ cp "$B" "$RF/power_board_revb.kicad_pcb" && cp "$PB/layout/power_board_revb.kica
 { [ "$rc" = 0 ] && [ -s "$RF/drc.json" ]; } || { cat "$RF/drc.log"; echo "refill failed (kicad-cli exit $rc)"; exit 1; }
 if grep -qi 'error' "$RF/drc.log"; then cat "$RF/drc.log"; echo 'refill: kicad-cli reported an error (a malformed .kicad_dru is ignored silently otherwise)'; exit 1; fi
 P="$RF/power_board_revb.kicad_pcb"
+# Rev B6.1 stencil hygiene (temp export copy only):
+# 1. Strip F.Paste from all DNP pads -> 0 DNP paste flashes on the first-build stencil
+# 2. Trim D2PAK-7 thermal tab paste coverage from ~94% -> ~64% (-10% per side) to prevent hot-plate floating
+"$KP" - "$P" <<'PYEOF' || exit 1
+import os, pcbnew, sys
+MM = pcbnew.ToMM
+b = pcbnew.LoadBoard(sys.argv[1])
+stripped = 0; trimmed = 0
+for f in b.GetFootprints():
+    if f.IsDNP():
+        for pd in f.Pads():
+            ls = pd.GetLayerSet()
+            if ls.Contains(pcbnew.F_Paste):
+                ls.RemoveLayer(pcbnew.F_Paste); pd.SetLayerSet(ls); stripped += 1
+    elif 'TO-263-7' in f.GetFPIDAsString():
+        for pd in f.Pads():
+            ls = pd.GetLayerSet()
+            sz = pd.GetSize()
+            # KiCad TO-263-7 uses 4 paste-only apertures (~4.5x5.3 mm, area ~24 mm^2 each); shrink 0.81x -> ~61.6% total tab paste
+            if ls.Contains(pcbnew.F_Paste) and MM(sz.x) * MM(sz.y) >= 10.0:
+                pd.SetSize(pcbnew.VECTOR2I(int(round(sz.x * 0.81)), int(round(sz.y * 0.81))))
+                trimmed += 1
+b.Save(sys.argv[1])
+print(f'stencil hygiene: stripped F.Paste from {stripped} DNP pads; trimmed {trimmed} D2PAK paste apertures to ~62% coverage')
+sys.stdout.flush(); os._exit(0)
+PYEOF
 LAYERS=F.Cu,In1.Cu,In2.Cu,In3.Cu,In4.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,Edge.Cuts
 "$KC" pcb export gerbers -l "$LAYERS" --subtract-soldermask --no-netlist -o "$OUT/gerbers/" "$P" > "$OUT/export.log" 2>&1 || { cat "$OUT/export.log"; echo 'gerber export failed'; exit 1; }
 "$KC" pcb export drill --format excellon --excellon-units mm --excellon-separate-th --generate-map --map-format gerberx2 -o "$OUT/gerbers/" "$P" >> "$OUT/export.log" 2>&1 || { cat "$OUT/export.log"; echo 'drill export failed'; exit 1; }
@@ -58,6 +84,10 @@ with zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED) as f:
 print('wrote',len(glob.glob(out+'/gerbers/*')),'gerber and drill files, the zip, the position file and two BOM files')
 PYEOF
 "$PY" -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest(),' layout/power_board_revb.kicad_pcb')" "$B" > "$OUT/BOARD.sha256"
-"$KP" "$ROOT/tools/fab_check.py" "$B" "$OUT" > "$OUT/CHECK.txt" 2>&1; rc=$?
+"$KP" -c "import os,sys,runpy,traceback; sys.argv=sys.argv[1:]; rc=0
+try: runpy.run_path(sys.argv[0],run_name='__main__')
+except SystemExit as e: rc=e.code if isinstance(e.code,int) else (1 if e.code else 0)
+except BaseException: traceback.print_exc(); rc=1
+sys.stdout.flush(); sys.stderr.flush(); os._exit(rc)" "$ROOT/tools/fab_check.py" "$B" "$OUT" > "$OUT/CHECK.txt" 2>&1; rc=$?
 grep -v 'memory leak\|GetWidth called\|image handler' "$OUT/CHECK.txt" > "$OUT/CHECK.tmp"; mv "$OUT/CHECK.tmp" "$OUT/CHECK.txt"; cat "$OUT/CHECK.txt"
 exit $rc

@@ -23,7 +23,7 @@ def ok(c,m):
 # the main board by default; the buck board's package (buck12/tools/fab_check_buck.sh) sets these
 stem=os.environ.get('FAB_STEM','power_board_revb')
 OW,OH=(float(v) for v in os.environ.get('FAB_OUTLINE','100x170').split('x'))
-NMASK=int(os.environ.get('FAB_BMASK_OPENINGS','10'))   # the bare B.Mask openings drawn on the board (the heatsink pads)
+NMASK=int(os.environ.get('FAB_BMASK_OPENINGS','8'))   # rev B6 upper-body: 8 bare B.Mask openings (Q8, Q9, Q1, Q2, Q15-Q18)
 EXPECT={'F_Cu.gtl':'Copper,L1,Top','In1_Cu.g1':'Copper,L2,Inr','In2_Cu.g2':'Copper,L3,Inr','In3_Cu.g3':'Copper,L4,Inr','In4_Cu.g4':'Copper,L5,Inr',
         'B_Cu.gbl':'Copper,L6,Bot','F_Mask.gts':'Soldermask,Top','B_Mask.gbs':'Soldermask,Bot','F_Silkscreen.gto':'Legend,Top',
         'B_Silkscreen.gbo':'Legend,Bot','F_Paste.gtp':'Paste,Top','Edge_Cuts.gm1':'Profile,NP'}

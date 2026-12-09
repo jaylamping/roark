@@ -1,4 +1,4 @@
-# Power board rev B5: harness interface
+# Power board rev B6 (Upper-Body, 45 A): harness interface
 
 This is the hand-off from the power board to the torso harness (the frame thread's `harness.py`). It covers what leaves the
 board, where it leaves, and what each run ends in. In-torso routing is the frame thread's job once Joey places the board;
@@ -16,9 +16,9 @@ section 5 proposes the arm runs (board to the shoulder foot, the fuse and plug j
 - **X, Y are the board floorplan coordinates.** These are the same numbers as the torso frame docs: board X −50..50 (robot's
   left = +X), Y 170..340 (+Y up, the top edge at Y 340; 100 × 170 mm since option A, 2026-11-07). They match the torso only while the board sits at its floorplan
   position. Joey places the board in the upper cavity, so the frame thread applies one rigid transform to the whole package.
-- **Z = 0 is the board's bottom face.** Components are on +Z (top face at Z 1.6) and the heatsink is on −Z (option D, chosen:
-  thermal pad −0.5..0, 120 × 69 mm footprint at X −34.5..34.5, Y 196.5–316.5, base to −5.1, fins to −36.5). Air runs along Y;
-  `KO_heatsink_air_inlet` / `_outlet` keep 20 mm free at both ends of the fins.
+- **Z = 0 is the board's bottom face.** Components are on +Z (top face at Z 1.6) and the compact rev B6 heatsink is on −Z (option D, chosen:
+  thermal pad −0.5..0, **104 × 69 mm** footprint at X −34.5..34.5, **Y 207–311**, base to −5.1, fins to −36.5; clears F2 live pins at Y 319+ by 8.0 mm). Air runs along Y;
+  `KO_heatsink_air_inlet` / `_outlet` keep 20 mm free at both ends of the fins. The board mounts on **3.5 mm M3 standoffs** (clearing 2.5 mm THT leads) at `H1–H6 = (±46.0, 174/265/336)` (`Y_torso = 175/266/337`).
 - **Units:** mm. All parts are on the top side; the bottom carries only the heatsink.
 
 ## 2. Exits
@@ -33,14 +33,14 @@ Each `WIRE_*` body runs 80–120 mm. Rows that bend the same way use concentric 
 
 | Group | Exit | Leaves toward | Bend | Keep-out |
 | --- | --- | --- | --- | --- |
-| Pack pair J1 (8 AWG, 7.0 mm) | solder pads at (1, 335) and (15, 335), up from Z 1.6 | +Z, then +Y over the top edge | R15 | `KO_pack_8AWG_leads_R15_bend` |
-| Limb pigtails J8, J10, J12 (arms, waist, aux: 16 AWG, 3.0 mm; legs: 14 AWG, 3.6 mm) | pads at X +45, Y 206–248 | +Z, then +X out of the side edge | 3 × OD (R9 / R11) | `KO_limb_pigtails_right` |
-| Limb pigtails J9, J11, J13 | pads at X −45, Y 206–248 | +Z, then −X | 3 × OD | `KO_limb_pigtails_left` |
-| Brake J3, J25 (Mini-Fit Jr, 18 AWG, 2.3 mm) | mated plug top, Z about 23.6, at X 29 and 37 | +Z, then +Y | R8 and up (nested) | `KO_brake_plugs_J3_J25` |
-| Buck board pigtail J24 (Micro-Fit 2 × 6, 18 AWG, 1.9 mm) | plug top, Z about 17.6, X −37.5..−22.5 | +Z, then +Y | R6 and up | `KO_12V_converter_plug_J24` |
-| 12 V outputs | on the buck board since split S1 (2026-11-09): J2 Jetson, J3 Pi buck, J4 fans, J5 SPARE_SW, J6 SPARE_ON | | | |
-| Pi link J21 (GH 8, 26 AWG, 1.0 mm) | plug back at Y about 185, Z 3.8 | −Y (side entry) | none on the board | `KO_bottom_plug_J21` |
-| E-stop loop J20 (GH 8, 26 AWG, 1.0 mm) | plug back at X about −48.5, Z 3.8 | −X (side entry) | none on the board | `KO_estop_plug_J20` |
+| Pack pair J1 (8 AWG, 7.0 mm) | solder pads at `(1, 329)` and `(15, 329)` (shifted 6 mm south in rev B6: 13.6 mm clear of `TOP_FLANGE` & `(0,+69)` bolt) | +Z or −Z into open bay | R15 | `KO_pack_8AWG_leads_R15_bend` |
+| Limb pigtails J8, J10 (L arm, waist: 16 AWG, 3.0 mm; legs moved to lower-body board) | pads at X +45, Y 227–245 | +Z, then +X out of the side edge | 3 × OD (R9) | `KO_limb_pigtails_right` |
+| Limb pigtails J9, J11 (R arm, aux [DNP]: 16 AWG) | pads at X −45, Y 227–245 | +Z, then −X | 3 × OD | `KO_limb_pigtails_left` |
+| Brake J3, J25 (Mini-Fit Jr, 18 AWG, 2.3 mm; `2× HS50 10R`) | mated plug top, Z about 23.6, at X 29 and 37 | +Z, then +Y | R8 and up (nested) | `KO_brake_plugs_J3_J25` |
+| Buck board pigtail J24 (Micro-Fit 2 × 6, 18 AWG thin-wall + 22 AWG signals) | plug top, Z about 17.6, X −37.5..−22.5 | +Z, then +Y | R6 and up | `KO_12V_converter_plug_J24` |
+| 12 V outputs | on the buck board (`buck12`, 60 × 85 mm, 53 × 78 mm M3 pitch + 3 mm Al heat spreader): J2 Jetson, J3 Pi buck, J4 fans, J5 SPARE_SW, J6 SPARE_ON | | | |
+| Pi link J21 (Micro-Fit 2×5 `43045-1012`, 22–24 AWG, 3× GND + 4.7k pull-ups + R150 1k + BAT54S ESD + SMAJ3.3A/10uF) | vertical header at `(28.0, 194.0)` (`Y_torso 195.0`; ≥10.3 mm south of 104 mm heatsink) | +Z vertical | R6 | `KO_pi_plug_J21` |
+| E-stop/Reset/LED J20 (Micro-Fit 2×5 `43045-1012`, 20–24 AWG, buffered `RUN_LED` pin 10) | vertical header at `(-8.0, 180.0)` (`Y_torso 181.0`; ≥24.3 mm south of 104 mm heatsink) | +Z vertical | R6 | `KO_estop_plug_J20` |
 
 Rev B5 change in this hand-off: J20 was turned 180° so its plug enters from the −X edge. It used to face into the board.
 
@@ -49,7 +49,7 @@ series, not from a drawing, and should be checked against the 43025 and 5557 dra
 
 ## 3. Wire list
 
-The full list is in [harness_wires.csv](harness_wires.csv): 23 rows with net, gauge, OD including the jacket, from, to,
+The full list is in [harness_wires.csv](harness_wires.csv): 24 rows (`W1–W24`, incl. `W24` `J27→HS2` heatsink ground lead) with net, gauge, OD including the jacket, from, to,
 length, twist and status. It also covers the off-board thermostat pair, the fan leads and the two arm CAN pairs.
 
 ## 4. Connectors at the far ends
@@ -65,7 +65,8 @@ All dimensions marked "about" are approximate. Take the drawing before freezing 
 | Brake ×2 | Mini-Fit Jr 5557-02R plug | HS50 tabs (solder or ring) | plug about 10 × 10 mm, 22 mm above the board |
 | Buck board pigtail | Micro-Fit 3.0 43025-1200 | the same plug on the buck board | plug about 21 × 10 mm |
 | 12 V outputs (buck board) | Micro-Fit 3.0 43025-0200/-0400 | loads | plug about 7 × 10 mm |
-| Pi link, E-stop | JST GH GHR-08V-S (both) | Pi adapter; E-stop and reset buttons | plug about 11 × 4.25 × 6.5 mm |
+| Pi link, E-stop | Molex Micro-Fit 3.0 `43025-1000` (2×5, both; `0430300007` 20–24 AWG crimps) | Pi 5 GPIO adapter (`J21`); E-stop, `67L085` thermostats, Reset & RUN LED (`J20`) | plug about 17 × 10 × 14 mm |
+| Heatsink lug (`J27`) | 22 AWG soldered pad → Molex `0190700009` M3.5 ring lug | under **`HS2`** heatsink screw (`R = 5.0 mm` keep-out; never `HS1`) | 60 mm lead |
 
 **Arm, waist and aux pigtails are 16 AWG** (matching
 [wiring/left-arm-trunk](https://github.com/jaylamping/marengo/blob/main/hardware/electrical/wiring/left-arm-trunk/README.md): 16 AWG trunk power on XT30, GH1.25 CAN). The XT30 cups
@@ -172,19 +173,27 @@ the gauge does not matter at these lengths: 28 AWG is about 0.21 Ω/m, so a 3 m 
 against the 60 Ω of the two terminators (wire resistance from standard tables; arm bus length assumed). 28 AWG is what fits
 the yaw joint with the third reserved pair.
 
-**Pi link J21 pinout** (JST GH 8, 26 AWG; rev B5 added pin 8 for the power-fail warning). Every Pi input here is
-open drain or driven at 3.3 V from the Pi's own rail; nothing above 3.3 V reaches the cable.
+**Pi link J21 pinout** (Rev B6.1: **Molex Micro-Fit 3.0 2×5 `43045-1012` header / `43025-1000` plug**, 22–24 AWG `0430300007` crimps; shifted to `Y_fp = 194 mm`, `≥ 11 mm` south of the `104 mm` heatsink). Every Pi line has a **`BAT54S` ESD/chafe clamp** (`D6`, `D42`, `D48`, `D49`, `D51`, `D52`), `+3V3_PI` has **`SMAJ3.3A-TP` (`D53`) + `10 µF` (`C97`)**, and I²C has **on-board `4.7 kΩ` pull-ups (`R148`/`R149`)** (giving `~1.3 kΩ` effective with the Pi's `1.8 kΩ` pull-ups). **Mandatory I²C bus speed: `100 kHz` standard mode max** (do NOT run `400 kHz` over the `~0.8–1.0 m` Pi→main→buck12 T/star bus); twist `I2C_SDA`/`GND` and `I2C_SCL`/`GND` on BOTH `W17` (`J21`) and `W11` (`J24↔J1`).
 
-| Pin | Net | Direction | Pi side |
+| Pin | Net | Direction | Pi side / rev B6.1 protection |
 | --- | --- | --- | --- |
-| 1 | +3V3_PI | Pi → board | Pi 3.3 V: meters' supply, I²C and NO pull-ups |
-| 2 | I2C_SDA | both | dedicated Pi I²C controller, Pi pull-ups |
-| 3 | GND | | |
-| 4 | I2C_SCL | Pi → board | Pi pull-ups |
-| 5 | ESTOP_PI_N | board → Pi | GPIO input, no pull: low = E-stop pressed |
-| 6 | WD_FEED | Pi → board | GPIO output, heartbeat toggled from the control loop |
-| 7 | PORT_FLT_N | board → Pi | GPIO input, 10k pull-up on the board: low = a port latched off |
-| 8 | PWR_FAIL_N | board → Pi | GPIO input **with a pull-up to the Pi's 3.3 V** (10k, or the internal pull-up): low = converter input under 31.4 V (re-arms at 34.4 V) |
+| 1 | `+3V3_PI` | Pi → board | Pi 3.3 V: meters' supply + on-board `4.7 kΩ` I²C pull-ups; `SMAJ3.3A-TP` (`D53`) + `10 µF` (`C97`) at `J21` |
+| 2 | `I2C_SDA` | both | dedicated Pi I²C controller (`100 kHz` max), `4.7 kΩ` PU + `BAT54S` (`D48`); twisted with pin 3 `GND` |
+| 3 | `GND` | return | I²C SDA return |
+| 4 | `I2C_SCL` | Pi → board | `100 kHz` max, `4.7 kΩ` PU + `BAT54S` (`D49`); twisted with pin 5 `GND` |
+| 5 | `GND` | return | I²C SCL return |
+| 6 | `ESTOP_PI_N` | board → Pi | GPIO input, no pull (`100 kΩ` + `1 nF` + `BAT54S` `D6`): low = E-stop pressed |
+| 7 | `WD_FEED` | Pi → board | GPIO output (`BAT54S` `D52` + `10 kΩ` / `100 kΩ` into `U25`): toggle every `≤ 50–100 ms` from control loop |
+| 8 | `PORT_FLT_N` (`PORT_FLT_J`) | board → Pi | GPIO input (`1 kΩ` `R150` + `BAT54S` `D51`, `10 kΩ` PU on board): low = a port latched off |
+| 9 | `PWR_FAIL_N` | board → Pi | GPIO input **with pull-up to Pi 3.3 V** (`100 Ω` + `1 nF` + `BAT54S` `D42`): low = `BRK_IN < 31.4 V` (re-arms `34.4 V`) |
+| 10 | `GND` | return | signal ground return |
+
+**E-stop / Reset / RUN LED J20 pinout** (Rev B6.1: **Molex Micro-Fit 3.0 2×5 `43045-1012` / `43025-1000`**, 20–24 AWG `0430300007` crimps; shifted to `Y_fp = 180 mm`, `≥ 25 mm` south of heatsink):
+- `1 LOOP_OUT`, `2 GND`, `3 LOOP_RET` (surrounded by GND on pins 2, 4, 8), `4 GND`, `5 RST_SRC`, `6 ESTOP_NO`, `7 GND`, `8 GND`, `9 RST_IN`, `10 RUN_LED` (`2.1 mA` via `4.7 kΩ` `R147` — safe against latch seal-in even on cable chafe!).
+- Wire **2× Airpax `67L085` (85 °C NC)** brake thermostats in series in the `LOOP_OUT ↔ LOOP_RET` harness (`W19`/`W20`, direct 24 AWG crimp, zero splice).
+
+**Stage 1 Bosytro 48 V Tether Protection (W1/W2):** Because Stage 1 runs without the battery pack's Class T fuse and the Bosytro 48 V 1200 W PSU cannot sink regen (and its latching OVP is uncharacterized), fit an **inline 40–50 A fuse** AND an **inline ≥ 50 A / 100 V ideal-diode or Schottky blocking diode module** in the Stage 1 Bosytro positive tether lead (upstream of the rear XT90S inlet). That keeps the board 100% pack-identical (`56.7 V` clamp threshold) while preventing regen from ever tripping Bosytro OVP and protecting unfused `BAT` MLCCs/TVS.
+- **18 AWG Micro-Fit wire note:** Molex `0430300038` crimps require **thin-wall UL1061 18 AWG PVC/PTFE** (`OD ≤ 1.85 mm`). Standard `2.3 mm` OD 18 AWG silicone will NOT fit into the `43025` housing cavities!
 
 The CAN pair for the XT30(2+2) signal pins doesn't come from this board. It comes from the Pi's USB-CAN adapter and joins at
 the pigtail's XT30(2+2)-F (section 5).

@@ -1,4 +1,4 @@
-# Order package: 12 V buck board, rev B5
+# Order package: 12 V buck board, rev B6.1
 
 Made by [tools/fab_package_buck.sh](../tools/fab_package_buck.sh) from
 [layout/buck12.kicad_pcb](../layout/buck12.kicad_pcb). It is checked against that board by
@@ -18,14 +18,15 @@ Upload `buck12-gerbers.zip` (the 14 files of `gerbers/`). On the order form:
 | Layers | **6** |
 | Thickness | 1.6 mm |
 | Copper | **2 oz outer, 0.5 oz inner** |
-| Surface finish | **OSP** |
-| Via covering | **Epoxy filled and capped (IPC-4761 type VII), all vias.** 28 of the 139 vias are in SMD pads (the GND pads of the input ceramics, C1, C2, C24 and D3, Q1's drain tab, the shunts' four sense pads, TPV6), plus U1's four 0.6/0.3 mm thermal vias in its exposed pad (JLC fills 0.15-0.55 mm). Drills: 0.3 mm (139 vias and U1's 4), 1.02 mm (24 connector pins) |
-| Smallest drill | **0.3 mm** (no finer-drill surcharge) |
+| Surface finish | **ENIG (1U" immersion gold)** — rev B6.1 upgrade from OSP for multi-cycle reflow/rework durability and long shelf life |
+| Via covering | **Epoxy filled and capped (IPC-4761 type VII), all vias.** Includes via-in-pad GND thermal arrays under U1 (`LM5146`), U3/U5 (`TPS259541` WSON-8 EP), input ceramics, `15×` `Q1` drain tab vias, and shunts. Tick epoxy-filled & capped on the JLCPCB order form. |
+| Smallest drill | **0.3 mm** (no finer-drill surcharge); `J1–J6` Micro-Fit PTH pads `1.56 mm / 1.02 mm` (`0.270 mm` annular ring ≥ JLCPCB 2 oz `0.254 mm` rule) |
 | Solder mask | both sides, any colour; no openings drawn on the bottom |
-| Silkscreen | top only; the bottom file holds only the bottom mask openings plotted clear and prints nothing |
+| Silkscreen | top only (`0.16 mm` stroke, `0` overlaps) |
 | Minimum track / space | **0.2 mm / 0.2 mm**; via 0.6/0.3 mm; inner-plane clearance 0.3 mm |
-| Stack | L1 parts and power pours, L2 GND plane (under the hot loop), L3/L4 signals and GND fill, L5 GND plane, L6 mirrors of VIN_P, VIN and VOUT and GND fill. The same stack as the main board |
-| Stencil | frameless, top side, from `gerbers/buck12-F_Paste.gtp` |
+| Stack | L1 parts and power pours, L2 GND plane (under the hot loop), L3/L4 signals (`I2C_SDA` shielded on In3) and GND fill, L5 GND plane, L6 mirrors of VIN_P, VIN and VOUT and GND fill. The same stack as the main board |
+| Stencil | **frameless, top side, 0.12 mm thickness** (**0 DNP paste flashes**; `R20`/`C30` snubber pads masked out), from `gerbers/buck12-F_Paste.gtp` |
+| Assembly guide | Interactive HTML BOM: [buck12_ibom.html](buck12_ibom.html) |
 | Electrical test | flying probe, 100 % |
 
 ## Files
