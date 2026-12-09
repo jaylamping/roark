@@ -15,8 +15,8 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import pcbnew, stack
 IU,MM=pcbnew.FromMM,pcbnew.ToMM
 def env(name,default): return tuple(float(x) for x in os.environ.get(name,default).split(','))
-STEM_IN=env('STEM_IN','130.8,169.2,170.4,239.6')     # X0, X1, Y0, Y1 of the In2 / In3 pours
-STEM_L6=env('STEM_L6','130.8,169.2,178.0,240.0')     # the L6 stem's outline
+STEM_IN=env('STEM_IN','130.8,169.2,170.4,221.5')     # X0, X1, Y0, Y1 of the In2 / In3 pours (rev B6: 4 ports)
+STEM_L6=env('STEM_L6','130.8,169.2,178.0,221.5')     # the L6 stem's outline (rev B6: ends above HS2 at Y 226)
 def rect(z,r):
     o=z.Outline(); o.RemoveAllContours(); o.NewOutline()
     for x,y in ((r[0],r[2]),(r[1],r[2]),(r[1],r[3]),(r[0],r[3])): o.Append(IU(x),IU(y))

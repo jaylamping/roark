@@ -125,13 +125,19 @@ DIAG_STRUT_OD = 12.0               # Diagonal CF side truss struts bracing lower
 DIAG_STRUT_YZ = ((145.0, +52.0), (338.0, -52.0))  # Side-plane diagonal endpoints at X=+-65 (clear of Z=+-66 columns)
 
 # ---- Internal electronics & harness envelopes (Stage 1 v10.1: tethered 48 V bench PSU via rear XT90S) ----
-B5_PCB = (100.0, 170.0, 1.6)       # Power board rev B5 (X, Y, thickness), mounted at Y = 171..341, Z = +63.0 on torso_b5_adapter
+B5_PCB = (100.0, 170.0, 1.6)       # Upper-body power board rev B6.1 (X, Y, thickness), mounted at Y = 171..341, Z = +63.0 on torso_b5_adapter
 B5_Y0, B5_Y1 = 171.0, 341.0        # Matches HARNESS_INTERFACE.md & clears lower TOP_FLANGE (Y=343.6) by 2.6 mm
 B5_Z_BACK = 63.0                   # Board bottom face seated on 8.0 mm torso_b5_adapter (3.5 mm THT standoff; top Z = 64.6)
-B5_HEATSINK = (69.0, 120.0, 36.5)  # Option D vertical-fin heatsink on -Z side of B5 (air along Y)
+B6_STANDOFF_H = 3.5                # M3 standoffs clearing 2.5 mm THT leads by >= 1.0 mm (+ 4 mm rail relief under J8-J11)
+B6_HOLES_XY = ((-46.0, 175.0), (-46.0, 266.0), (-46.0, 337.0), (+46.0, 175.0), (+46.0, 266.0), (+46.0, 337.0))
+B5_HEATSINK = (69.0, 104.0, 36.5)  # Rev B6.1 compact Option D vertical-fin heatsink on -Z side (Y=208..312; clears F2/J20/J21 THT >= 8 mm)
+B5_HEATSINK_FAN_CENTER_XYZ = (0.0, 194.0, 30.0)  # Mandatory 40x40x10 mm heatsink fan (rev B6.1 lower truss ledge)
 B5_AIR_KO_Y = 20.0                 # Mandatory 20 mm clear air at top and bottom fin ends along Y
 B5_BRAKE_PLUG_Z_MAX = 99.0         # Mini-Fit Jr plug top (86.6) + R9.5 18 AWG bend -> shell_chest_front Z_in >= 109.0
 BUCK12_PCB = (60.0, 85.0, 20.0)    # 12 V buck and distribution board (mounted rear-side tray at Y=200..285, Z=-54.5..-34.5)
+BUCK12_HOLES_XY = ((-45.5, 203.5), (-45.5, 281.5), (+7.5, 203.5), (+7.5, 281.5))  # Exact 53.0 x 78.0 mm M3 pitch
+BUCK12_AL_SPREADER = (40.0, 57.0, 3.0)  # Central 40x57x3 mm 6061-T6 spreader (X=-41..-1, Y=213..270; clears all J1-J6 PTH tails by >=4.1 mm; J1 up!)
+BUCK12_AL_SPREADER_T = 3.0         # 3.0 mm plate on backed carrier shelf (Z=-54.5..-51.5) + 0.5 mm TGP 3000 pad compressed 20% to 0.4 mm
 JETSON_ENV = (103.0, 90.5, 49.9)   # Jetson Orin Nano w/ factory base on modular torso_jetson_tray (Y=416.1..466.0; 21.9 mm/side clear)
 PI5_ENV = (85.0, 56.0, 25.0)       # Raspberry Pi 5 + Active Cooler + M.2 HAT+ NVMe on modular torso_pi_tray (Y=365.6..399.6)
 HS50_ENV = (30.0, 72.5, 15.0)      # 2x Arcol HS50 brake resistors mounted upright side-by-side (Y = 395..468.25)
@@ -141,8 +147,8 @@ ESTOP_PEDESTAL_Z = +60.0           # Stage 1 E-stop (HB2-BS545) + 16 mm Reset in
 ESTOP_CENTER_XY = (-20.0, 22.0)    # HB2-BS545 (B08ZKDLK9L): Ø22.5 bore w/ IEC 3.2x1.8 keyway, Ø40 mushroom on front pedestal (Z=+60)
 RESET_CENTER_XY = (+22.0, 22.0)    # 16 mm momentary Reset pushbutton (Ø16.3 bore, 42 mm C-C from E-stop)
 PI5_STACK_ENV = (85.0, 56.0, 34.0) # Pi 5 + Active Cooler + official M.2 HAT+ NVMe (X=-52.5..+32.5, Z=-40.5..+15.5, Y=365.6..399.6)
-BNO085_CENTER_XZ = (0.0, 41.5)     # 2-hole GY-BNO085 IMU (25.4x15.2, 19.3 mm C-C RX-M2.5) + 44 mm RX-M3 modular roof bay
-ROOF_FAN_CENTERS_XZ = ((-56.0, 14.0), (+56.0, 14.0))  # 2x 40x40x10 mm exhaust fans (top-down RX-M3 inserts)
+BNO085_CENTER_XZ = (0.0, 41.5)     # 2-hole GY-BNO085 IMU (25.4x15.2, 19.3 mm C-C M2.5 on torso_imu_adapter) + 44 mm M3 roof bay
+ROOF_FAN_CENTERS_XZ = ((-56.0, 14.0), (+56.0, 14.0))  # 2x 40x40x10 mm exhaust fans (top-down M3 inserts)
 PITCH_CUP_BOLT_ANGLES = (35.0, 65.0, 115.0, 145.0, 215.0, 245.0, 295.0, 325.0)  # 8x M5 on PCD 126 (4 in |Z|=52 corner gussets + 4 in upper/lower side walls)
 PEDESTAL_H = 180.0                 # Stage 1 bench pedestal height (keeps PR #109 wrist faces 49.86 mm above bench Y=-65.0)
 FUSE_20A_ENV = (15.0, 20.0, 40.0)  # Inline 58 V MINI 20 A fuse holder (under-step L/R & W5 waist reserve)
@@ -218,6 +224,11 @@ def verify():
     # 8. Bench pedestal clears PR #109 wrists (+49.86 mm above tabletop Y = -65.0)
     wrist_above_bench = WRIST_FACE_Y - (Y_BASE - PEDESTAL_H)
     assert wrist_above_bench >= 45.0, f'Wrists too close to benchtop: {wrist_above_bench:.1f} mm'
+    # 9. Power Board rev B6.1 & buck12 exact PCB hole pitch & THT standoff invariants
+    assert B6_STANDOFF_H >= 3.5, 'B6 standoffs must clear 2.5 mm THT leads by >= 1.0 mm'
+    assert sorted({x for x, _ in B6_HOLES_XY}) == [-46.0, 46.0] and sorted({y for _, y in B6_HOLES_XY}) == [175.0, 266.0, 337.0]
+    bk_xs = sorted({x for x, _ in BUCK12_HOLES_XY}); bk_ys = sorted({y for _, y in BUCK12_HOLES_XY})
+    assert abs((bk_xs[-1] - bk_xs[0]) - 53.0) < 1e-6 and abs((bk_ys[-1] - bk_ys[0]) - 78.0) < 1e-6, 'buck12 hole pitch mismatch!'
 
     print('ALL TORSO NORTH STAR INVARIANTS PASSED:')
     print(f'  Torso height:      {TORSO_HEIGHT:.1f} mm (Y={Y_BASE:.1f}..{Y_TOP:.1f}, 5\'0" class)')

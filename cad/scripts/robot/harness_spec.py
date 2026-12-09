@@ -604,6 +604,12 @@ REQUIRED_SAFETY_CHAIN = {
 }
 
 
+# Rev B6.1 board-local leads fitted directly on power_board_revb (not inter-board torso harness runs)
+BOARD_LOCAL_CSV_IDS = {
+    'W24',  # 22 AWG heatsink ground bleed lead (J27.1 solder pad -> HS2 M3 heatsink screw on power board)
+}
+
+
 def verify_spec():
     fitted_csv_ids = set()
     with open(HARNESS_WIRES_CSV, newline='') as f:
@@ -613,7 +619,7 @@ def verify_spec():
     route_by_id = {r['id']: r for r in ROUTES}
     assert len(route_by_id) == len(ROUTES), 'Duplicate route IDs in ROUTES!'
     route_ids = set(route_by_id.keys())
-    missing = sorted(fitted_csv_ids - route_ids)
+    missing = sorted(fitted_csv_ids - route_ids - BOARD_LOCAL_CSV_IDS)
     assert not missing, f'Missing fitted harness_wires.csv circuits: {missing}'
     missing_aux = sorted(REQUIRED_AUX_ROUTES - route_ids)
     assert not missing_aux, f'Missing required loop/link/inter-board/umbilical routes: {missing_aux}'

@@ -29,25 +29,29 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import stack, domains
 IU,MM=pcbnew.FromMM,pcbnew.ToMM
 MIL=0.0254
-# (key, net, name, [(y0, y1, amps), ...], x0, x1)
-PATHS=[('stem','/VBUS','VBUS stem Y 178-231.4',[(178.0,222.0,60.0),(222.0,231.4,30.0)],129.0,171.0),
-       ('vq1','/VBUS','VBUS at Q1 source pins',[(169.0,169.75,30.0)],131.0,138.5),
-       ('vq2','/VBUS','VBUS at Q2 source pins',[(169.0,169.75,30.0)],150.0,156.5),
-       ('mq8','/MID','MID at Q8 source pins',[(149.0,149.75,30.0)],131.0,138.5),
-       ('mq9','/MID','MID at Q9 source pins',[(149.0,149.75,30.0)],150.0,156.5),
-       ('mid','/MID','MID band Y 150.25-158',[(150.25,158.0,60.0)],130.0,170.0),
-       ('bat','/BAT','BAT pour, pack pad to RS1 (Y 110-122)',[(110.0,122.0,60.0)],146.0,177.0),
-       ('gnd','GND','GND return, ports to the pack pad (Y 112-186, every layer)',[(112.0,186.0,60.0)],100.0,200.0)]
-# the six port output legs, FET source pins to the pigtail pad: cuts along X (a 7th field 'x' swaps the axes: the spans
-# are X ranges and the last two numbers the Y range). Right ports as drawn, left ports turned 180 degrees.
-for k in range(1,7):
+# (key, net, name, [(y0, y1, amps), ...], x0, x1) — rev B6 upper-body board: 45 A continuous (matching XT90), 4 ports
+PATHS=[('stem','/VBUS','VBUS stem Y 178-219.0',[(178.0,204.5,45.0),(204.5,219.0,30.0)],129.0,171.0),
+       ('vq1','/VBUS','VBUS at Q1 source pins',[(169.0,169.75,22.5)],131.0,138.5),
+       ('vq2','/VBUS','VBUS at Q2 source pins',[(169.0,169.75,22.5)],150.0,156.5),
+       ('mq8','/MID','MID at Q8 source pins',[(149.0,149.75,22.5)],131.0,138.5),
+       ('mq9','/MID','MID at Q9 source pins',[(149.0,149.75,22.5)],150.0,156.5),
+       ('mid','/MID','MID band Y 150.25-158',[(150.25,158.0,45.0)],130.0,170.0),
+       ('bat','/BAT','BAT pour, pack pad to RS1 (Y 114-122)',[(114.0,122.0,45.0)],146.0,177.0),
+       ('gnd','GND','GND return, ports to the pack pad (Y 115-186, every layer)',[(115.0,186.0,45.0)],100.0,200.0),
+       ('brkd','/BRK_D','Converter feed BRK_D (X 113-124, 4.3 A)',[(113.0,124.0,4.3)],110.0,117.0,'x'),
+       ('brki','/BRK_IN','Converter feed BRK_IN (X 112-119, 4.3 A)',[(112.0,119.0,4.3)],124.0,132.0,'x'),
+       ('brkf','/BRK_F','Converter feed BRK_F (X 116-131, 4.3 A)',[(116.0,131.0,4.3)],100.5,104.0,'x'),
+       ('cld','/CL_D','Brake clamp return CL_D (Y 113-168, 11.3 A burst)',[(113.0,168.0,11.3)],180.0,189.0),
+       ('vbrk','/VBUS','Brake clamp VBUS feed (Y 113-168, 11.3 A burst)',[(113.0,168.0,11.3)],188.0,196.0)]
+# the four upper-body port output legs, FET source pins to the pigtail pad: cuts along X
+for k in range(1,5):
     r=(k-1)//2
     if k%2: PATHS.append((f'vl{k}',f'/V_L{k}',f'port {k} output leg V_L{k} (X 181-192.5)',[(181.0,192.5,30.0)],197.5+17.5*r,204.5+17.5*r,'x'))
     else:   PATHS.append((f'vl{k}',f'/V_L{k}',f'port {k} output leg V_L{k} (X 107.5-119)',[(107.5,119.0,30.0)],186.0+17.5*r,193.0+17.5*r,'x'))
-# Limits, degC. 20 is the rating's target and about 25 the most this board accepts (LAYOUT_RULES, "Board"). The stem's
-# worst cut (Y 213.0, a row of seven signal vias) is at 25.3; every other cut is under 24.
-RISE_MAX={'stem':26.0,'vq1':25.0,'vq2':25.0,'mq8':25.0,'mq9':25.0,'mid':25.0,'bat':15.0,'gnd':21.0}
-RISE_MAX.update({f'vl{k}':22.0 for k in range(1,7)})   # the legs are at their 10.5 mm target: 20.2-21.2 degC
+# Limits, degC.
+RISE_MAX={'stem':20.0,'vq1':20.0,'vq2':20.0,'mq8':20.0,'mq9':20.0,'mid':20.0,'bat':15.0,'gnd':15.0,
+          'brkd':15.0,'brki':15.0,'brkf':15.0,'cld':25.0,'vbrk':25.0}
+RISE_MAX.update({f'vl{k}':22.0 for k in range(1,5)})   # the legs are at their 10.5 mm target: 20.2-21.2 degC
 # the band reaches the stem's east edge (X 169.2) since 2026-11-10: 26 vias there, 24 of them GND in three 2 x 4 groups
 # (X 137.9-138.9, 149.5-150.5, 161.1-162.1), plus V_L2 and I2C_SCL; the stem's worst cut above counts their holes
 BAND=domains.VBUS_BAND; BAND_VIAS_MAX=26
@@ -67,7 +71,16 @@ def measure(path):
     for key,net,name,spans,x0,x1,*ax in PATHS:
         swap=bool(ax) and ax[0]=='x'   # cuts along X: a vertical strip at each X, spanning Y x0..x1
         zs=[z for z in b.Zones() if not z.GetIsRuleArea() and z.GetNetname()==net]
-        fills={i:[z.GetFilledPolysList(L) for z in zs if z.IsOnLayer(L)] for i,L in enumerate(KL)}
+        tr=[t for t in b.GetTracks() if t.GetClass()=='PCB_TRACK' and t.GetNetname()==net]
+        fills={}
+        for i,L in enumerate(KL):
+            u=pcbnew.SHAPE_POLY_SET()
+            for z in zs:
+                if z.IsOnLayer(L): u.Append(pcbnew.SHAPE_POLY_SET(z.GetFilledPolysList(L)))
+            for t in tr:
+                if t.GetLayer()==L: t.TransformShapeToPolygon(u,L,0,IU(0.005),pcbnew.ERROR_INSIDE)
+            if u.OutlineCount(): u.Simplify(); fills[i]=[u]
+            else: fills[i]=[]
         worst=None
         for y0,y1,amps in spans:
             y=y0

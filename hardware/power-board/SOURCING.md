@@ -108,20 +108,28 @@ LCSC (LCSC prices carry 37.5 % duty), at the quantity that costs least.
 
 | Refs | Was | Now | Why it is equivalent |
 | --- | --- | --- | --- |
-| main C4 | KEMET C1210C104J1GACTU, $5.85 | Murata GRM31C5C2A104JA01L, $0.56 | 100 nF 100 V C0G 5 % in both. The Murata is a 1206 body: same length as 1210, narrower, so it solders on the 1210 land |
-| main C1 | KEMET C1210X105K1RACTU (flexible termination), $2.93 | Samsung CL32B105KCJNNNE, LCSC C444847, $0.14 | 1 µF 100 V X7R 1210. C1 sits behind fuse F1, so a cracked part blows the fuse |
-| main C39, C49; buck C1 | KEMET C1210C105K1RACTU, $1.17 | Samsung CL32B105KCJNNNE | 1 µF 100 V X7R 1210 |
+| main C4, C19 | KEMET C1210C104J1GACTU ($5.85) / 220 nF 1206 | Murata GRM31C5C2A104JA01L, $0.56 | 100 nF 100 V C0G 5 % in 1206; rev B6 updated both C4 and C19 footprints to native 1206 (`C_1206_3216Metric`) and shares one BOM line |
+| main C1 | Samsung CL32B105KCJNNNE (rev B5 error) | **KEMET C1210X105K1RACTU (flexible termination), $2.93** | **Rev B6 E5 fix:** C1 sits UPSTREAM of F1 directly across pack `BAT–GND` (the earlier claim that C1 sat behind F1 was false). Soft-termination is mandatory here |
+| main C39, C49; buck C1 | KEMET C1210C105K1RACTU, $1.17 | Samsung CL32B105KCJNNNE | 1 µF 100 V X7R 1210 (behind F1 / R59 / VBUS) |
 | buck C9–C13, C27 | TDK CGA6P3X7R1E226M250AB, $1.82 | Murata GRM32ER71E226KE15L, LCSC C21397, $0.41 | 22 µF 25 V X7R 1210, 10 % against 20 % |
+| main J20, J21 | JST GH `SM08B-GHS-TB` (OOS / 26 AWG crimp) | **Molex Micro-Fit 3.0 `0430451012` (2×5)** + `0430251000` + `0430300007` | Rev B6: unified Micro-Fit 3.0 across the entire robot (1 crimp tool), takes 20–24 AWG directly with zero thermostat splice, adds buffered `RUN_LED` on J20 and 3× GND on J21 |
+| solder paste | Chip Quik `SMD291AX50T3` (Type 3) | **Chip Quik `TS391AX50` (Sn63/Pb37 Type 4, thermally stable)** | Rev B6: Type 4 (20–38 µm) required for 0.24–0.30 mm fine-pitch apertures on `0.12 mm` stencil; room-temp stable |
+| main D4 / brake | `MBRS3100T3G` + `2× HS50 20R` + `2× 67L120` | **`SK810L-TP` + `2× HS50 10R J` + `2× 67L085`** | Rev B6.1 Bosytro 48 V regen upgrade: 5 Ω parallel = 11.3 A / 641 W burst dump; `67L085` trips at 85 °C (safe for wire/mount) |
+| main C87–C92 | unmarked 1210 MLCCs | **Samsung `CL32B475KCVZW6E` (4.7 µF 100 V X7R 1210 soft-term)** | Rev B6.1: tagged soft-term & enforced in `bom_check.py` (unfused BAT / SW_D bus) |
+| main D44 / D50 | single `BAT46W` | **antiparallel `2× MBR0520LT1G`** (`Vf ≈ 0.23 V @ 10 mA`) | Rev B6.1: clamps both polarities of `U1` SENSE well under `±0.30 V` abs max |
+| main J21 / VBUS | unprotected `WD_FEED`/`PORT_FLT_N` | **`R150` 1k + `D51`/`D52` `BAT54S` + `D53` `SMAJ3.3A-TP` + `C97` `10uF` + `D54` `SMCJ58A`** | Rev B6.1: full Pi 5 GPIO ESD/clamp protection + local central `VBUS` TVS |
+| main C51/56/61/66 & R_GPD | `2.2 µF` `C_BST` + `22 Ω` `R_GPD` | **`0.47 µF` `C0805C474K3RACTU` + `33 Ω` `R_GPD`** | Rev B6.1: ~25 ms startup inside Bank B ramp + lower port-short drain overshoot (`< 80 V`) |
+| buck F1, F2 | non-catalog `0466007.NR` | **Littelfuse `0440007.WR` (7 A 32 V 1206)** | Rev B6.1: real active stocked 7 A 1206 fuse (466 series stops at 5 A) |
+| buck R19 / D6 / D8 | `100 Ω 0805` + `BZT52C10` (0.5 W) | **`CRCW1206100RFKEAHP` (100 Ω 0.75 W) + `BZG03C11-M3-08` (11 V SMA) + `D8` `B340A-13-F`** | Rev B6.1: continuous `19.9 V` back-feed survival (`D2 83.5 mA ≤ 150 mA`, `R19 0.70 W ≤ 0.75 W`, `D6 0.89 W ≤ 1.25 W`) + `U5` reverse-discharge shunt |
 
 **Price traps found:**
 
 - Alpha 3051 BK005 hook-up wire is a 100 ft spool at $84.15 (DigiKey), for one short heatsink lead. Dropped: use wire on hand.
 - IPB017N10N5LFATMA1 is $8.09 at 1 and $4.37 at 10 (Mouser): ten cost less than eight.
-- DigiKey sells the Micro-Fit 43030-0038 and JST SSHL-002T-P0.2 crimps on cut tape only from 100; Mouser sells singles.
+- DigiKey sells the Micro-Fit 43030-0038 crimps on cut tape only from 100; Mouser sells singles (JST GH was removed in rev B6).
 - LCSC sells TPS259541DSGR in fives and small MLCCs and resistors in packs of 50 to 100, so with duty it saves nothing on
   the resistors and the 0603 and 0805 capacitors at these quantities. It saves only on the two 1210 lines above.
 - Marketplace sellers (AliExpress and the like) are not used for the FETs, the protection ICs, the fuses, the shunts or
   the bus capacitors: relabelled power parts are common there and these parts are the protection.
 
-Mouser stock to confirm in the cart: SM08B-GHS-TB(LF)(SN), TPS3431SDRBR, XAL1010-682MED (the price page showed lead time
-without a clear stock count).
+Mouser stock to confirm in the cart: TPS3431SDRBR, XAL1010-682MED (the price page showed lead time without a clear stock count).

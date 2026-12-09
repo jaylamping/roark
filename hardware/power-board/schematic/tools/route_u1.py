@@ -24,7 +24,44 @@ yb=lambda p:(pcbnew.ToMM(p.GetBoundingBox().GetY()),pcbnew.ToMM(p.GetBoundingBox
 dx=1 if s2[0]>p2[0] else -1   # RS1 to the right of U1's sense column (tools/place.py)
 ex=s2[0]-dx*0.2               # inner edge of RS1's sense pads, 0.2 mm in
 track('/SH_P',[p2,(ex,min(max(p2[1],t2+0.3),b2-0.04))])   # level with pin 2 (0.2 mm from pin 3), into the pad's sense end
-track('/SH_N',[p1,(p1[0]+dx*1.45,p1[1]+1.6),(ex,t3+0.3)])
+# rev B6: U1 pin 1 is U1_SNS (behind R140 10R + D44 BAT46W + C96 100 nF differential clamp + C2 right above U1)
+r140=b.FindFootprintByReference('R140')
+if r140:
+    def add_via(net, x, y):
+        vv = pcbnew.PCB_VIA(b); vv.SetPosition(V(x,y)); vv.SetDrill(pcbnew.FromMM(0.3)); vv.SetWidth(pcbnew.FromMM(0.6)); vv.SetNet(b.FindNet(net)); vv.SetLocked(True); b.Add(vv)
+    rp1,rp2=mm(pad(r140,'1').GetPosition()),mm(pad(r140,'2').GetPosition())
+    d44=b.FindFootprintByReference('D44'); c96=b.FindFootprintByReference('C96'); c2=b.FindFootprintByReference('C2')
+    # 1. U1_SNS: exit U1.1 SE to via (144.85, 129.45) (>1.5mm from U1.3 UVLO!) -> In3.Cu north -> via (141.50, 123.30) -> R140.2 -> D44.1 -> C96.2
+    track('/U1_SNS',[p1,(144.85,129.45)],0.2,layer=pcbnew.F_Cu)
+    add_via('/U1_SNS',144.85,129.45)
+    track('/U1_SNS',[(144.85,129.45),(144.85,124.90),(142.78,123.30),(141.50,123.30)],0.2,layer=pcbnew.In3_Cu)
+    add_via('/U1_SNS',141.50,123.30)
+    track('/U1_SNS',[(141.50,123.30),(141.50,rp2[1]),rp2],0.2,layer=pcbnew.F_Cu)
+    if d44 and c96:
+        dp1,dp2=mm(pad(d44,'1').GetPosition()),mm(pad(d44,'2').GetPosition())
+        cp1,cp2=mm(pad(c96,'1').GetPosition()),mm(pad(c96,'2').GetPosition())
+        track('/U1_SNS',[(141.50,123.30),dp1,cp2],0.2,layer=pcbnew.F_Cu)
+        # 2. SH_P -> D44.2 paired 0.6mm alongside SH_N on In2.Cu -> C96.1 -> C2.1
+        track('/SH_P',[(147.15,128.35),(146.20,127.80),(146.20,122.70),(dp2[0],122.70)],0.2,layer=pcbnew.In2_Cu)
+        add_via('/SH_P',dp2[0],122.70)
+        track('/SH_P',[(dp2[0],122.70),dp2,(cp1[0],dp2[1]-0.8),cp1],0.25,layer=pcbnew.F_Cu)
+        if c2:
+            c2p1=mm(pad(c2,'1').GetPosition())
+            track('/SH_P',[cp1,c2p1],0.25,layer=pcbnew.F_Cu)
+    # SH_P Kelvin link: RS1.2 -> factory via (147.15, 128.35) -> In2.Cu Kelvin stub (149.05, 130.25)
+    track('/SH_P',[s2,(146.95,127.95),(147.15,128.35)],0.2,layer=pcbnew.F_Cu)
+    add_via('/SH_P',147.15,128.35)
+    track('/SH_P',[(147.15,128.35),(149.05,130.25)],0.2,layer=pcbnew.In2_Cu)
+    # 3. SH_N: RS1.3 -> factory via (146.55, 129.15) (4.4mm north of RUN_A & 5.6mm north of FLT_A!)
+    #    -> In2.Cu east to Kelvin stub (148.75, 130.95) AND north to R140.1 via (144.43, 123.30)
+    track('/SH_N',[s3,(ex,t3+0.3),(145.35,130.00),(145.85,129.85),(146.55,129.15)],0.2,layer=pcbnew.F_Cu)
+    add_via('/SH_N',146.55,129.15)
+    track('/SH_N',[(146.55,129.15),(146.95,129.15),(148.75,130.95)],0.2,layer=pcbnew.In2_Cu)
+    track('/SH_N',[(146.55,129.15),(145.60,128.20),(145.60,rp1[1]-0.9),(rp1[0],rp1[1]-0.9)],0.2,layer=pcbnew.In2_Cu)
+    add_via('/SH_N',rp1[0],rp1[1]-0.9)
+    track('/SH_N',[(rp1[0],rp1[1]-0.9),rp1],0.2,layer=pcbnew.F_Cu)
+else:
+    track('/SH_N',[p1,(p1[0]+dx*1.45,p1[1]+1.6),(ex,t3+0.3)])
 vx=p3[0]-dx*2.1
 track('/UVLO',[p3,(vx,p3[1])])
 v=pcbnew.PCB_VIA(b); v.SetPosition(V(vx,p3[1])); v.SetDrill(pcbnew.FromMM(0.3)); v.SetWidth(pcbnew.FromMM(0.6)); v.SetNet(b.FindNet('/UVLO')); v.SetLocked(True); b.Add(v)

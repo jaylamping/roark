@@ -24,6 +24,14 @@ ROOT=$(wp "$(dirname "$0")/.."); LAYOUT=$(wp "$ROOT/../layout"); PB=$(wp "$ROOT/
 B=${1:-$LAYOUT/power_board_revb.kicad_pcb}; B=$(wp "$(dirname "$B")")/$(basename "$B")
 KP="/c/Program Files/KiCad/10.0/bin/python.exe"; KCLI="/c/Program Files/KiCad/10.0/bin/kicad-cli.exe"
 [ -x "$KP" ] || { KP=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3; KCLI=/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli; }
+kp_exec() {
+  # Avoid macOS KiCad 10 wxWidgets C++ teardown SIGSEGV on pcbnew script exit
+  "$KP" -c "import os,sys,runpy,traceback; sys.argv=sys.argv[1:]; rc=0
+try: runpy.run_path(sys.argv[0],run_name='__main__')
+except SystemExit as e: rc=e.code if isinstance(e.code,int) else (1 if e.code else 0)
+except BaseException: traceback.print_exc(); rc=1
+sys.stdout.flush(); sys.stderr.flush(); os._exit(rc)" "$@"
+}
 KC=${KC:-$KCLI}   # KC=<program>: tools/verify_selftest.sh puts a failing stand-in here for the DRC run only
 PY=python3; "$PY" -c "" 2>/dev/null || PY=python
 export MSYS_NO_PATHCONV=1
@@ -63,7 +71,7 @@ if un>int(sys.argv[2]): print(f'FAIL: {un} open connections (OPEN_MAX={sys.argv[
 sys.exit(1 if hard or par or un>int(sys.argv[2]) else 0)
 PYEOF
 "$PY" "$ROOT/tools/open_nets.py" "$W/drc.json" "$W/open_nets.csv" || { echo 'FAIL: open_nets.py'; fail=1; }
-"$KP" "$ROOT/tools/route_checks.py" "$W/verify.kicad_pcb" > "$W/checks.txt" 2>&1; rc=$?
+kp_exec "$ROOT/tools/route_checks.py" "$W/verify.kicad_pcb" > "$W/checks.txt" 2>&1; rc=$?
 q < "$W/checks.txt" | grep -v '^    (' || true
 [ "$rc" = 0 ] || { grep '^    (' "$W/checks.txt" | head -40; echo "FAIL: route_checks (exit $rc)"; fail=1; }
 run() {   # run <label> <command...>: print the tool's output, fail on a non-zero exit
@@ -72,15 +80,17 @@ run() {   # run <label> <command...>: print the tool's output, fail on a non-zer
   q < "$W/tool.txt"
   [ "$rc" = 0 ] || { echo "FAIL: $label (exit $rc)"; fail=1; }
 }
-run joint_check "$KP" "$ROOT/tools/joint_check.py" "$W/verify.kicad_pcb"
-MODE=check run 'port template copper differs from port_copper.py' "$KP" "$ROOT/tools/port_template.py" "$W/verify.kicad_pcb"
-MODE=check run 'U8 block copper differs from u8_block.py' "$KP" "$ROOT/tools/u8_block.py" "$W/verify.kicad_pcb"
-MODE=check run 'latch block copper differs from latch_block.py' "$KP" "$ROOT/tools/latch_block.py" "$W/verify.kicad_pcb"
-MODE=check run 'hand-laid copper differs from hand_laid.specs' "$KP" "$ROOT/tools/lay_path.py" "$W/verify.kicad_pcb" "@$ROOT/tools/hand_laid.specs"
-run pour_width "$KP" "$ROOT/tools/pour_width.py" "$W/verify.kicad_pcb"
-MODE=check run 'heatsink pad openings differ from heatsink_pads.py' "$KP" "$ROOT/tools/heatsink_pads.py" "$W/verify.kicad_pcb"
+run joint_check kp_exec "$ROOT/tools/joint_check.py" "$W/verify.kicad_pcb"
+MODE=check run 'port template copper differs from port_copper.py' kp_exec "$ROOT/tools/port_template.py" "$W/verify.kicad_pcb"
+MODE=check run 'U8 block copper differs from u8_block.py' kp_exec "$ROOT/tools/u8_block.py" "$W/verify.kicad_pcb"
+MODE=check run 'latch block copper differs from latch_block.py' kp_exec "$ROOT/tools/latch_block.py" "$W/verify.kicad_pcb"
+MODE=check run 'hand-laid copper differs from hand_laid.specs' kp_exec "$ROOT/tools/lay_path.py" "$W/verify.kicad_pcb" "@$ROOT/tools/hand_laid.specs"
+run pour_width kp_exec "$ROOT/tools/pour_width.py" "$W/verify.kicad_pcb"
+# Rev B6.1: ensure zero through-hole pins sit inside the 104 mm heatsink footprint (X 115.5..184.5, Y 129.0..233.0)
+run tht_heatsink "$KP" -c "import os,pcbnew,sys; MM=pcbnew.ToMM; b=pcbnew.LoadBoard(sys.argv[1]); bad=[(f.GetReference(),p.GetNumber(),round(MM(p.GetPosition().x),2),round(MM(p.GetPosition().y),2)) for f in b.GetFootprints() for p in f.Pads() if p.GetAttribute()==pcbnew.PAD_ATTRIB_PTH and (MM(p.GetPosition().x)+MM(max(p.GetSize().x,p.GetSize().y))/2>115.5 and MM(p.GetPosition().x)-MM(max(p.GetSize().x,p.GetSize().y))/2<184.5 and MM(p.GetPosition().y)+MM(max(p.GetSize().x,p.GetSize().y))/2>129.0 and MM(p.GetPosition().y)-MM(max(p.GetSize().x,p.GetSize().y))/2<233.0)]; print('THT pins inside 104 mm heatsink (115.5..184.5, 129..233):', len(bad), bad[:10]); sys.stdout.flush(); os._exit(1 if bad else 0)" "$W/verify.kicad_pcb"
+MODE=check run 'heatsink pad openings differ from heatsink_pads.py' kp_exec "$ROOT/tools/heatsink_pads.py" "$W/verify.kicad_pcb"
 # the order package in ../fab was made from this very board file (default board only; a missing package fails)
-[ "$B" = "$LAYOUT/power_board_revb.kicad_pcb" ] && run 'the order package in fab/ does not match the board: run tools/fab_package.sh' "$KP" "$ROOT/tools/fab_check.py" "$B" "$PB/fab"
+[ "$B" = "$LAYOUT/power_board_revb.kicad_pcb" ] && run 'the order package in fab/ does not match the board: run tools/fab_package.sh' kp_exec "$ROOT/tools/fab_check.py" "$B" "$PB/fab"
 "$KCLI" sch export netlist --format kicadsexpr -o "$W/net.net" "$ROOT/power_board_revb.kicad_sch" > "$W/net.log" 2>&1; rc=$?
 if [ "$rc" != 0 ] || [ ! -s "$W/net.net" ]; then cat "$W/net.log"; echo "FAIL: netlist export (exit $rc)"; fail=1
 else

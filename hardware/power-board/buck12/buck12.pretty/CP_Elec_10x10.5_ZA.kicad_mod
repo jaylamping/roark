@@ -2,7 +2,7 @@
 	(version 20260206)
 	(generator "kicad-footprint-generator")
 	(layer "F.Cu")
-	(descr "CP_Elec_10x10.5 with 4.2 mm wide pads for Panasonic EEH-ZA (V version: support terminals beside the main ones)")
+	(descr "CP_Elec_10x10.5 with 4.7 mm wide pads for Panasonic EEH-ZA (V version: support terminals beside the main ones)")
 	(tags "capacitor electrolytic")
 	(property "Reference" "REF**"
 		(at 0 -6.3 0)
@@ -128,8 +128,8 @@
 		(layer "F.SilkS")
 	)
 	(fp_line
-		(start -6.65 -2.35)
-		(end -6.65 2.35)
+		(start -6.65 -2.6)
+		(end -6.65 2.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -137,8 +137,8 @@
 		(layer "F.CrtYd")
 	)
 	(fp_line
-		(start -6.65 2.35)
-		(end -5.5 2.35)
+		(start -6.65 2.6)
+		(end -5.5 2.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -147,7 +147,7 @@
 	)
 	(fp_line
 		(start -5.5 -4.35)
-		(end -5.5 -2.35)
+		(end -5.5 -2.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -164,8 +164,8 @@
 		(layer "F.CrtYd")
 	)
 	(fp_line
-		(start -5.5 -2.35)
-		(end -6.65 -2.35)
+		(start -5.5 -2.6)
+		(end -6.65 -2.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -173,7 +173,7 @@
 		(layer "F.CrtYd")
 	)
 	(fp_line
-		(start -5.5 2.35)
+		(start -5.5 2.6)
 		(end -5.5 4.35)
 		(stroke
 			(width 0.05)
@@ -210,7 +210,7 @@
 	)
 	(fp_line
 		(start 5.5 -5.5)
-		(end 5.5 -2.35)
+		(end 5.5 -2.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -218,8 +218,8 @@
 		(layer "F.CrtYd")
 	)
 	(fp_line
-		(start 5.5 -2.35)
-		(end 6.65 -2.35)
+		(start 5.5 -2.6)
+		(end 6.65 -2.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -227,7 +227,7 @@
 		(layer "F.CrtYd")
 	)
 	(fp_line
-		(start 5.5 2.35)
+		(start 5.5 2.6)
 		(end 5.5 5.5)
 		(stroke
 			(width 0.05)
@@ -236,8 +236,8 @@
 		(layer "F.CrtYd")
 	)
 	(fp_line
-		(start 6.65 -2.35)
-		(end 6.65 2.35)
+		(start 6.65 -2.6)
+		(end 6.65 2.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -245,8 +245,8 @@
 		(layer "F.CrtYd")
 	)
 	(fp_line
-		(start 6.65 2.35)
-		(end 5.5 2.35)
+		(start 6.65 2.6)
+		(end 5.5 2.6)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -347,13 +347,13 @@
 	)
 	(pad "1" smd roundrect
 		(at -4.2 0)
-		(size 4.4 4.2)
+		(size 4.4 4.7)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.1)
 	)
 	(pad "2" smd roundrect
 		(at 4.2 0)
-		(size 4.4 4.2)
+		(size 4.4 4.7)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.1)
 	)

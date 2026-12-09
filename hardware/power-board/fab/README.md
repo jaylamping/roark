@@ -1,4 +1,4 @@
-# Order package: main power board, rev B5
+# Order package: Upper-Body power board, rev B6.1 (45 A)
 
 Made by [schematic/tools/fab_package.sh](../schematic/tools/fab_package.sh) from
 [layout/power_board_revb.kicad_pcb](../layout/power_board_revb.kicad_pcb) and checked against it by
@@ -16,13 +16,14 @@ Upload `power_board_revb-gerbers.zip` (the 14 files of `gerbers/`). On the order
 | Layers | **6** |
 | Thickness | 1.6 mm |
 | Copper | **2 oz outer, 0.5 oz inner** |
-| Surface finish | **OSP** |
-| Via covering | **Epoxy filled and capped (IPC-4761 type VII), all vias.** 971 of the 1,865 vias are in pads (the FET tabs' heat path, the power GND pads, the bare heatsink pads). Via drills on the board: 0.3 mm (1,862), 0.4 mm (1, VBUS at X 186.0, Y 174.6) and 0.5 mm (2); if the form asks per drill size, tick all three. The board setup says capping and filling yes, but the Gerbers do not carry it |
-| Solder mask | both sides, any colour. **The ten large openings on the bottom (B.Mask) are intended:** bare copper pads for the heatsink's gap pad, each inside one FET's drain copper. Answer "keep as designed" if asked |
-| Silkscreen | top carries the text. The bottom file prints nothing: it holds no drawn item, only the bottom mask openings plotted clear (KiCad's subtract-soldermask), 874 operations. Tell the fab "no bottom silkscreen" if the form asks |
-| Minimum track / space | **0.2 mm / 0.2 mm** (the fab's minimum for 2 oz outer copper); smallest drill 0.3 mm, smallest via pad 0.6 mm; inner-plane clearance 0.3 mm (0.25 mm at the VBUS pours on L3/L4) |
-| Stack | L1 parts and power pours, L2 GND, L3 and L4 signals with VBUS pours over the stem, L5 GND, L6 power mirrors and heatsink pads. Ask which prepreg sits between L1 and L2 and put it in schematic/tools/stack.py (the absorber loop was simulated for 0.21 mm and 0.10 mm) |
-| Stencil | frameless, top side, from `gerbers/power_board_revb-F_Paste.gtp` |
+| Surface finish | **ENIG (1U" immersion gold)** — rev B6.1 upgrade from OSP for multi-cycle reflow/rework durability and long shelf life |
+| Via covering | **Epoxy filled and capped (IPC-4761 type VII), all vias.** Tick epoxy-filled & capped on the JLCPCB order form (free on 6-layer boards for drills ≤ 0.5 mm; the Gerbers do not carry this flag). |
+| Solder mask | both sides, any colour. **The eight large openings on the bottom (B.Mask) are intended:** bare ENIG copper pads for the 104 mm Option D heatsink's gap pad, each inside one power FET's drain copper (`Q8, Q9, Q1, Q2, Q15–Q18`). Answer "keep as designed" if asked |
+| Silkscreen | top carries the text (`0.16 mm` stroke, `0` overlaps, explicit `+`/`-` polarity on `J1` and `J8–J11`). Tell the fab "no bottom silkscreen" if asked |
+| Minimum track / space | **0.2 mm / 0.2 mm** (the fab's minimum for 2 oz outer copper); smallest drill 0.3 mm, smallest via pad 0.6 mm; `J20`/`J21`/`J24` Micro-Fit PTH pads `1.56 mm / 1.02 mm` (`0.270 mm` annular ring ≥ JLCPCB 2 oz `0.254 mm` rule); inner-plane clearance 0.3 mm (0.25 mm at the VBUS pours on L3/L4) |
+| Stack | L1 parts and power pours, L2 GND, L3 and L4 signals with VBUS pours over the stem, L5 GND, L6 power mirrors and heatsink pads. |
+| Stencil | **frameless, top side, 0.12 mm thickness** (area ratio ~0.71–0.74 for 0.24–0.30 mm fine-pitch apertures; **0 DNP paste flashes** and ~64% reduced D²PAK tab paste), from `gerbers/power_board_revb-F_Paste.gtp` |
+| Assembly guide | Interactive HTML BOM: [power_board_revb_ibom.html](power_board_revb_ibom.html) |
 | Electrical test | flying probe, 100 % |
 
 ## Files

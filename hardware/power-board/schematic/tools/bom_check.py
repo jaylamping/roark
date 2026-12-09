@@ -62,4 +62,36 @@ for label,netf,bomf,board,rx,alias in (('main',sys.argv[2],PB+'/bom-rev-B.csv','
     else:
         MAINPINS=pinout(val); bad=[(p,nm,pin.get((j,str(p)))) for p,nm in MAINPINS.items() if pin.get((j,str(p)))!=alias.get(nm,nm)]
         ok(len(MAINPINS)==12 and not bad,f'{label} {j} value text matches the netlist pin for pin'+(f': {bad}' if bad else ''))
+# Rev B6/B6.1 audit checks: C1 + C87-C92 soft-term enforcement & kit-first-build.csv coverage + critical spares
+c1_2 = [r for r in kit if len(r)>9 and r[0]=='main' and 'C1' in r[1].split(',')]
+ok(len(c1_2)==1 and c1_2[0][9]=='C1210X105K1RACTU',f'kit-2sets.csv C1 uses soft-term C1210X105K1RACTU (unfused BAT): got {[r[9] for r in c1_2]}')
+c87_2 = [r for r in kit if len(r)>9 and r[0]=='main' and 'C87' in r[1].split(',')]
+ok(len(c87_2)==1 and c87_2[0][9]=='CL32B475KCVZW6E',f'kit-2sets.csv C87-C92 use soft-term CL32B475KCVZW6E (unfused BAT/SW_D): got {[r[9] for r in c87_2]}')
+fb_path = PB + '/kit-first-build.csv'
+fb = read_csv(fb_path)
+fb_items = [r for r in fb[1:] if len(r)>=6 and r[0] in ('DigiKey','LCSC','Mouser')]
+fb_mpns = {r[1]: (int(r[3]), int(r[4])) for r in fb_items}
+ok('C1210X105K1RACTU' in fb_mpns, 'kit-first-build.csv includes soft-term C1210X105K1RACTU for C1')
+ok('TS391AX50' in fb_mpns or 'SMD291AX50T4' in fb_mpns, 'kit-first-build.csv specifies Type 4 solder paste')
+ok('MF40101V1-1000U-A99' in fb_mpns, 'kit-first-build.csv includes mandatory 40 mm heatsink fan')
+ok('67L085' in fb_mpns, 'kit-first-build.csv includes 2x 67L085 (85 C NC) brake resistor thermostats')
+no_spare = [m for m in ('TPS48100QDGXRQ1','TPS48111LQDGXRQ1','LM5069MMX-2/NOPB','LM5146QRGYRQ1','INA237AIDGSR','TPS3431SDRBR','0997020.WXN','0466.250NR','0440007.WR','0466003.NR') if m not in fb_mpns or fb_mpns[m][1] <= fb_mpns[m][0]]
+ok(not no_spare, f'kit-first-build.csv carries >=1 spare for every critical IC and fuse: missing spares {no_spare}')
+# Check every non-PCB-only fitted ref of main & buck appears in kit-first-build.csv
+pcb_only = {('main', r) for r in ('J1','J8','J9','J10','J27','R53','TP1','TP2','TP3','TP5','TP6','TP10','TP11','TP12','TP13','TP14','TP15','TP16','TP17')}
+fb_refs = set()
+for r in fb_items:
+    for seg in r[2].split(';'):
+        seg = seg.strip()
+        for bname in ('main', 'buck'):
+            if seg.startswith(bname + ' '):
+                toks = [rf.strip() for rf in seg[len(bname)+1:].split(',') if rf.strip()]
+                if toks and all(re.match(r'^[A-Z]+\d+$', t) for t in toks):
+                    for rf in toks: fb_refs.add((bname, rf))
+for label, netf, bname in (('main', sys.argv[2], 'main'), ('buck', sys.argv[4] if len(sys.argv)>4 else None, 'buck')):
+    if not netf: continue
+    _, _, comp = load(netf)
+    fitted = {(bname, r) for r, c in comp.items() if not any(str(get(p_, 'name')[1]) == 'dnp' for p_ in getall(c, 'property'))} - pcb_only
+    have_b = {x for x in fb_refs if x[0] == bname}
+    ok(have_b == fitted, f'kit-first-build.csv covers every orderable fitted {bname} ref: missing {sorted(fitted-have_b)[:8]}, extra {sorted(have_b-fitted)[:8]}')
 print('bom_check fails',len(fail)); sys.exit(1 if fail else 0)

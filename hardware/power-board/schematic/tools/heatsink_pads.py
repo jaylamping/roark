@@ -14,7 +14,7 @@ import os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import pcbnew
 IU,MM=pcbnew.FromMM,pcbnew.ToMM
-FETS=['Q8','Q9','Q1','Q2','Q15','Q16','Q17','Q18','Q19','Q20']   # bank A, bank B, the six ports
+FETS=['Q8','Q9','Q1','Q2','Q15','Q16','Q17','Q18']   # rev B6: bank A, bank B, four upper-body ports
 SIDE=15.0; INSET=0.3
 AREA_MIN={'Q8':135.0,'Q9':135.0,'Q1':140.0,'Q2':140.0}   # mm2 floors (the board of 2026-11-10 rounded down): a pour change may not quietly shrink a pad
 PORT_MIN=105.0

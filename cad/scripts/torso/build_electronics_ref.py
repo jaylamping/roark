@@ -9,7 +9,7 @@ Outputs (cad/_wip/torso_frame/electronics/):
   - ref_reset_btn_16mm    16 mm momentary Reset pushbutton
   - ref_bno085_imu        GY-BNO085 IMU breakout (25.5 x 20.4 x 5 mm)
   - ref_fans_40mm         2x 40 x 40 x 10 mm roof exhaust fans
-  - ref_hs50_pair         2x Arcol HS50 20R brake resistors + 2x Airpax 67L120 thermostats
+  - ref_hs50_pair         2x Arcol HS50 20R brake resistors + 2x Airpax 67L085 thermostats
   - ref_usb_can_buck5v    2x isolated USB-CAN adapters (30x60x12) + 12->5 V 6 A Pi buck (45x30x18)
   - ref_b5_pdu_buck12     Power Board rev B5 (100x170x1.6) + Option D heatsink + buck12 (60x85x20)
 
@@ -139,7 +139,7 @@ def build_fans(sw):
 
 
 def build_hs50_pair(sw):
-    """2x Arcol HS50 20R brake resistors (49.1 x 29.7 x 14.8 mm, 72.5 mm over tabs) + 2x Airpax 67L120 on -Z face of plate."""
+    """2x Arcol HS50 10R brake resistors (49.1 x 29.7 x 14.8 mm, 72.5 mm over tabs; 5 Ohm parallel) + 2x Airpax 67L085 (85 C NC) on -Z face of plate."""
     import swkit as K
     d = K.new_part(sw, ELEC_DIR / 'ref_hs50_pair.SLDPRT')
     pl = K.plane(d, 'Z', -81.4, 'PL_HS50')
@@ -147,7 +147,7 @@ def build_hs50_pair(sw):
         with K.Sk(d, pl, f'HS50_{i}_SK') as s:
             s.rect((cx - 14.85, 432.0 - 24.55, -81.4), (cx + 14.85, 432.0 + 24.55, -81.4))
         K.extrude(d, s.feat, f'HS50_{i}', 14.8, mode=K.MID)
-    # 2x Airpax 67L120 TO-220 thermostats, one directly at the foot of each HS50 (X=+-21, Y=400, Z=-79..-74)
+    # 2x Airpax 67L085 (85 C NC, protects PETG-CF) TO-220 thermostats, one directly at the foot of each HS50 (X=+-21, Y=400, Z=-79..-74)
     pl_t = K.plane(d, 'Z', -76.5, 'PL_THERM')
     for i, tx in enumerate((-21.0, +21.0)):
         with K.Sk(d, pl_t, f'THERM_{i}_SK') as s:
@@ -168,23 +168,29 @@ def build_usb_can_buck5v(sw):
 
 
 def build_b5_and_buck12(sw):
-    """Power Board rev B5 (100x170x1.6 at Z=55..56.6) + Option D heatsink (69x120x36.5 at Z=18.5..55) + buck12 (60x85x20 at Z=-54.5..-34.5)."""
+    """Upper-Body Power Board rev B6 (100x170x1.6 at Z=55..56.6) + compact Option D heatsink (69x104x36.5 at Y=208..312, Z=18.5..55) + buck12 (60x85x20) + 3 mm Al spreader."""
     import swkit as K
     d = K.new_part(sw, ELEC_DIR / 'ref_b5_pdu_buck12.SLDPRT')
-    # B5 PCB (Y = 171..341, X = -50..+50, Z = 55.0..56.6)
+    # B6 PCB (Y = 171..341, X = -50..+50, Z = 55.0..56.6)
     pl_b5 = K.plane(d, 'Z', 55.8, 'PL_B5')
     with K.Sk(d, pl_b5, 'B5_PCB_SK') as s:
         s.rect((-50.0, 171.0, 55.8), (50.0, 341.0, 55.8))
     K.extrude(d, s.feat, 'B5_PCB', 1.6, mode=K.MID)
-    # Option D heatsink (X = -34.5..+34.5, Y = 196.5..316.5, Z = 18.5..55.0)
+    # Compact rev B6 Option D heatsink (X = -34.5..+34.5, Y = 208.0..312.0, Z = 18.5..55.0; clears F2 pins by 8 mm)
     pl_hs = K.plane(d, 'Z', 36.75, 'PL_HS')
     with K.Sk(d, pl_hs, 'B5_HS_SK') as s:
-        s.rect((-34.5, 196.5, 36.75), (34.5, 316.5, 36.75))
+        s.rect((-34.5, 208.0, 36.75), (34.5, 312.0, 36.75))
     K.extrude(d, s.feat, 'B5_HEATSINK', 36.5, mode=K.MID)
-    # buck12 board on rear carrier (X = -49..+11, Y = 200..285, Z = -54.5..-34.5)
-    pl_bk = K.plane(d, 'Z', -44.5, 'PL_BK')
+    # Central 40 x 57 x 3 mm 6061-T6 aluminum heat spreader seated flush on backed carrier (Z = -54.5..-51.5, X = -41..-1, Y = 213..270)
+    # Clears all 24 J1-J6 Micro-Fit PTH pin tails by >= 4.1 mm; 0.5 mm TGP 3000 gap pad compresses 20% to 0.4 mm (Z = -51.5..-51.1)
+    pl_sp = K.plane(d, 'Z', -53.0, 'PL_BK_AL')
+    with K.Sk(d, pl_sp, 'BUCK12_AL_SK') as s:
+        s.rect((-41.0, 213.0, -53.0), (-1.0, 270.0, -53.0))
+    K.extrude(d, s.feat, 'BUCK12_AL_SPREADER', 3.0, mode=K.MID)
+    # buck12 board on rear carrier (J1 UP at Y=285; X = -49..+11, Y = 200..285, Z = -51.1..-31.1 over 0.4 mm compressed pad)
+    pl_bk = K.plane(d, 'Z', -41.1, 'PL_BK')
     with K.Sk(d, pl_bk, 'BUCK12_SK') as s:
-        s.rect((-49.0, 200.0, -44.5), (11.0, 285.0, -44.5))
+        s.rect((-49.0, 200.0, -41.1), (11.0, 285.0, -41.1))
     K.extrude(d, s.feat, 'BUCK12', 20.0, mode=K.MID)
     return _save_part(sw, d, 'ref_b5_pdu_buck12')
 

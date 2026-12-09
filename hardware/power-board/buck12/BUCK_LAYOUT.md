@@ -8,14 +8,15 @@ is in [fab/](fab/) ([tools/fab_package_buck.sh](tools/fab_package_buck.sh), chec
 
 ## Board
 
-- **60 × 85 mm**, six layers, the main board's stack and rules: 2 oz outer, 0.5 oz inner, OSP, 0.2 mm track and space,
+- **60 × 85 mm**, six layers, the main board's stack and rules: 2 oz outer, 0.5 oz inner, **ENIG**, 0.2 mm track and space,
   0.6/0.3 mm vias, 0.5 mm to the edge, conformal-coated after bring-up as the main board is
-  ([tools/project_buck.py](tools/project_buck.py) copies the main board's settings).
+  ([tools/project_buck.py](tools/project_buck.py) copies the main board's settings). All `J1–J6` Micro-Fit 3.0 PTH pads use custom `1.56 mm` lands (`1.02 mm` drill → `0.270 mm` radial annular ring ≥ JLCPCB 2 oz `0.254 mm` rule). `C24` uses `4.7 mm` wide lands for Panasonic Size G V-suffix vibration-proof terminals.
 - **One order with the main board:** a second design in the same order, same options. The buck board also needs
-  **"Epoxy Filled & Capped" vias** (JLC's default on 6 layers and up). 28 of its 139 vias sit in SMD pads:
+  **"Epoxy Filled & Capped" vias** (JLC's default on 6 layers and up). Thermal/pad vias sit in SMD pads:
   - the input ceramics' GND pads (C3–C8), which lie inside the VIN pour, and C1's and C2's;
   - C24's and D3's GND pads, inside the +12V pour;
-  - the six VIN vias in Q1's drain tab, the heat path to the B.Cu VIN mirror;
+  - **15× VIN thermal vias (`0.6/0.3 mm` filled & capped) in Q1's drain tab** (rev B6.1, up from 6×), giving `~12.5 K/W` top-to-bottom conduction into the B.Cu VIN mirror;
+  - 2× `0.6/0.3 mm` filled/capped GND thermal vias inside each `TPS259541` (`U3`, `U5`) exposed pad;
   - the Kelvin taps in RS1's and RS2's four sense pads;
   - TPV6.
 
@@ -60,8 +61,12 @@ Every part is at a listed position.
     In2, with the In2 GND fill between).
   - BST runs on In2 under HO and SW to C17. R5 (2.2 Ω) takes the bootstrap back to the SW track.
   - VCC goes to C16 at the pin; PGND has its own via.
-  - ILIM runs on In2 at Y 18.3, between BST (In2) and LO (In3), to R6 at the SW track, with C18 (18 pF 100 V C0G) at
-    the pin. It crosses LO once and never runs over it.
+  - ILIM runs on In2 at Y 18.3, between BST (In2) and LO (In3), to R6 (**330 Ω 1%**) at the SW track, with C18 (18 pF 100 V C0G) at
+    the pin (5.94 ns RC; hot valley limit `12.6 A`, cold hard-short peak `21.2 A < 21.8 A` L2 `I_sat`). It crosses LO once and never runs over it.
+  - **Rev B6.1 FPWM (`SYNCIN = VCC`) & Bode verification ([tools/bode_buck.py](tools/bode_buck.py)):** `U1` pin 8 (`SYNCIN`) is tied to **`VCC`** so the converter stays in forced-PWM (CCM) from `0.1 A` to `12 A`, eliminating the light-load DCM phase-margin collapse. `bode_buck.py` verifies all **48 corners** (`36/48/54.6 V × 0.1–12 A × C/ESR extremes`): **worst PM = 55.3° (≥ 45°), worst GM = 15.7 dB**. DNP RC snubber footprints **`R20` (`2.2 Ω 0805`) + `C30` (`1 nF 100 V C0G 0805`)** sit next to `Q2` (`0` stencil paste flashes) if EMI/SW-ringing tuning is ever desired.
+  - **Rev B6.1 continuous `VCC` back-feed clamp & `U3`/`U5` reverse bypass:** `D2` (`BAT46W`, 150 mA DC) feeds **`R19` (`100 Ω 0.75 W 1206`, `CRCW1206100RFKEAHP`)** into **`D6` (`BZG03C11-M3-08`, 11 V SMA Zener, 1.25 W @ 100 K/W to GND)**, continuously surviving `19.9 V` `SMBJ12A` back-feed (`83.5 mA ≤ 150 mA` in `D2`, `0.70 W ≤ 0.75 W` in `R19`, `0.89 W ≤ 1.25 W` in `D6`, holding `LM5146 VCC ≤ 11.6 V < 14 V` abs max; normal `TPV8 ≈ 9.8–10.8 V`). Both **`D7` (`U3` `SP_SW1 → +12V`)** and **`D8` (`U5` `SPARE_ON → +12V`)** are `B340A-13-F` Schottky reverse-discharge shunts protecting the eFuses when `+12V` drops below a capacitively held-up load (`C25`/`C28` `dVdT = 4.7 nF C0G`; `R15 = 499 Ω 1%`; `F1`/`F2` = real active Littelfuse **`0440007.WR` 7 A 32 V 1206**, DigiKey `F1609CT-ND`).
+  - **Rev B6.1 thermal vias & central Al spreader:** `Q1` drain has **15×** and `U3`/`U5` each have **2×** `0.6/0.3 mm` filled/capped thermal vias. Mount `buck12` **J1 UP** (`Y = 285` top edge) against a **`40 × 57 × 3 mm` central 6061-T6 aluminum heat spreader** (`torso X = -41..-1, Y = 213..270`, board-local `X = 8..48, Y = 15..72`) backed by a solid carrier shelf with a **`0.5 mm` Bergquist TGP 3000 pad** compressed 20% to `0.4 mm` — clears all 24 `J1–J6` PTH pin tails by **≥ 4.1 mm**!
+  - **Rev B6.1 `I2C_SDA` shielding & widened fused pours:** `I2C_SDA` runs on `In3.Cu` (`X = 27.0 mm`, shielded between `In2` & `In4` GND planes, clear of front `/SW`), and `JET_F`/`PI_F`/`FAN_F` pours are widened (`ΔT = 4.4 °C` at `5 A`).
 - **Pours:** VIN_P from J1's pins to the filter (F.Cu and B.Cu), VIN (F.Cu and a B.Cu mirror), VOUT (F.Cu and B.Cu,
   both carried past RS1's sense cut-out), +12V, and the three fused outputs. GND: solid planes on In1 and In4, fills on
   F.Cu, In2, In3 and B.Cu.
@@ -166,9 +171,7 @@ The real board must pass.
   - **Leakage at 12.3 V.** That is 2.5 % over VRWM, where the spec is 1 µA; between VRWM and VBR the current rises
     exponentially but stays under the 1 mA that defines VBR. Typically microamps, at most 12 mW: acceptable.
   - **Clamp at the largest realistic back-feed.**
-    - Where back-feed comes from: the buck runs in diode emulation (SYNCIN to GND), so it cannot sink, and back-feed goes
-      into D3. The source is the neck and jaw servos, back-driven by hand through SPARE_SW. U3 does not block reverse
-      current.
+    - Where back-feed comes from: in rev B6.1 `U1` runs in FPWM (`SYNCIN = VCC`), so while `U1` is enabled it actively sinks transient back-feed into `VIN` (`C1–C8` / `BAT`). When `U1` is **disabled** (`ON_N` open / E-stop), back-feed from hand-driven neck/jaw servos or output capacitance routes through `D7`/`D8` into `C24`/`D3`, and `R19` (`100 Ω 0.75 W`) + `D6` (`BZG03C11-M3-08`, 11 V SMA) continuously protect `U1` `VCC` up to `D3`'s full `19.9 V` clamp (`D2 ≤ 83.5 mA`, `R19 ≤ 0.70 W`, `D6 ≤ 0.89 W`).
     - Size: they draw at most U3's 4.42 A forward limit, so take **5 A**.
     - Clamp at 5 A: dynamic resistance (19.9 − 14.7) / 30.2 = 0.17 Ω, so 14.7 + 0.86 = **15.6 V**, or about 16.5 V with
       the breakdown voltage's temperature rise at 85 °C.
@@ -213,8 +216,7 @@ Wash and dry the board first. Scope ground at the GND test pads. Every step name
 4. **36 V, limit 1 A (soft start charges about 0.44 mF of output capacitance to 12 V in about 4 ms: about 0.5 A in),
    no load, J1 pin 5 to GND (on):**
    - EN rises above 1.2 V, SS (TPV9) ramps, and VOUT (TPV3) is 12.0 V ± 2 %.
-   - VCC (TPV8) reads about **11.6 V** once VOUT is up: it is fed from VOUT through D2. **7.5 V means D2 is open**
-     (U1 is running from its internal regulator).
+   - VCC (TPV8) reads about **9.8–10.8 V** once VOUT is up (rev B6.1: fed from VOUT through `D2` + `R19` `100 Ω 0.75 W` and clamped by `D6` `BZG03C11-M3-08` 11 V SMA Zener so even continuous `19.9 V` back-feed stays within DC ratings and `< 14 V` abs max). **7.5 V means D2 or R19 is open** (U1 is running from its internal regulator).
    - Input current settles at about 10–20 mA.
    - Scope SW (TPV2): clean 400 kHz edges.
 5. **Raise to 54.6 V, limit 1 A, no load:** VOUT stays at 12.0 V; the SW ringing peak is under 80 V. Lower slowly: the

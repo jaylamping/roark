@@ -12,7 +12,7 @@ YB=float(os.environ.get('PDU_YBOT','170'))   # board bottom edge (tools/place.py
 OX,OY=100,100
 def P(X,Y): return pcbnew.VECTOR2I(pcbnew.FromMM(OX+X+50),pcbnew.FromMM(OY+340-Y))
 b=pcbnew.LoadBoard(sys.argv[1])
-NET={n:b.FindNet(n) for n in ('GND','/BAT','/SW_D','/MID','/VBUS','/ABS','/ABS_N','/CL_D')+tuple(f'/{a}_L{k}' for a in 'DV' for k in range(1,7))}
+NET={n:b.FindNet(n) for n in ('GND','/BAT','/SW_D','/MID','/VBUS','/ABS','/ABS_N','/CL_D')+tuple(f'/{a}_L{k}' for a in 'DV' for k in range(1,5))}
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import stack
 stack.check_board(b)
 KL=stack.kicad_layers(pcbnew); L1,L6=KL[0],KL[-1]
@@ -60,7 +60,7 @@ zone('/ABS',L1,[(12.5,27.9,301.9,306.6)]+[(25.0,44.2,y-2.0,y+2.0) for y in (316.
 zone('/ABS_N',L1,[(28.8,48.0,y-2.0,y+2.0) for y in (324.9,311.1,297.3,283.5)]+[(45.3,48.0,271.9,326.9),(42.4,46.0,269.2,273.4)],7,name='ABS_N')
 # ports: VBUS stub at the shunt's bus pad, D_L shunt -> tab, V_L pins 5-7 -> output clamp -> pigtail. Right ports as
 # drawn; the left ports' power row is turned 180 degrees in tools/place.py, so their rects turn the same way.
-PORTS=[(1,253.5,1),(2,253.5,-1),(3,236.0,1),(4,236.0,-1),(5,218.5,1),(6,218.5,-1)]   # 4-6 unfitted (aux, legs) but routed
+PORTS=[(1,253.5,1),(2,253.5,-1),(3,236.0,1),(4,236.0,-1)]   # rev B6: 4 upper-body ports (L arm, R arm, waist, aux)
 def turn(s,Y0,Y1,r):
     x0,x1,y0,y1=r
     return r if s>0 else (-x1,-x0,Y0+Y1-y1,Y0+Y1-y0)
@@ -76,7 +76,7 @@ for L in FILLS: zone('GND',L,[(-49.6,49.6,YB+0.4,339.6)],0,clear=stack.PLANE_CLE
 zone('/SW_D',L6,[(-11.0,-0.3,290.2,303.6),(7.0,17.8,290.2,303.6),(-11.0,17.8,300.2,304.6)],5,name='SW_D L6')   # bridged above the pins
 zone('/MID',L6,[(-18.4,18.0,270.2,290.0),(-18.4,-12.3,290.0,299.4),(0.7,5.7,290.0,299.4)],4,name='MID L6')
 zone('/VBUS',L6,[(-28.8,28.8,262.0,270.0),(-18.4,-12.3,270.0,279.4),(0.7,5.7,270.0,279.4)],5,name='VBUS L6 bank')
-zone('/VBUS',L6,[(-12.8,12.8,200.0,262.0)],3,name='VBUS L6 to ports')
+zone('/VBUS',L6,[(-12.8,12.8,218.5,262.0)],3,name='VBUS L6 to ports')
 for k,Y1,s in PORTS:
     Y0=Y1-17.5; T=lambda r:turn(s,Y0,Y1,r)
     zone(f'/D_L{k}',L6,[T((19.8,32.0,Y0+6.9,Y1-0.1))],5,name=f'D_L{k} L6')
@@ -112,7 +112,7 @@ for fp in b.GetFootprints():
     lead=min(p4,key=lambda p:p.GetSize(pcbnew.F_Cu).x*p.GetSize(pcbnew.F_Cu).y); tab=max(p4,key=lambda p:p.GetSize(pcbnew.F_Cu).x*p.GetSize(pcbnew.F_Cu).y)
     if lead.GetNetname(): track(lead.GetNetname(),L1,[C(lead.GetPosition()),C(tab.GetPosition())],0.5)
 # port FETs: source pins 2-3 (beside the gate) reach the L6 V_L mirror through a via at each pin's outer end
-for k,ref in ((1,'Q15'),(2,'Q16'),(3,'Q17'),(4,'Q18'),(5,'Q19'),(6,'Q20')):
+for k,ref in ((1,'Q15'),(2,'Q16'),(3,'Q17'),(4,'Q18')):
     fp=b.FindFootprintByReference(ref)
     for p in fp.Pads():
         if p.GetNumber() in ('2','3'):
@@ -129,7 +129,7 @@ v=pcbnew.PCB_VIA(b); v.SetPosition(P(36.0,265.4)); v.SetDrill(pcbnew.FromMM(0.4)
 track('/VBUS',L1,[(36.0,263.19),(36.0,265.4)],1.0); track('/VBUS',L6,[(36.0,265.4),(36.0,266.9)],1.5)   # C49 to the L6 brake feed
 # power GND pads straight down to the In1/In4 planes: a via grid inside each pad (0.3 mm drill, filled and capped, small enough
 # not to starve the joint on the hot plate)
-GNDREFS='C10 C11 C12 C13 C47 C49 C87 C88 C89 C90 C91 C92 D1 D25 D28 D31 D34 D37 D40 R53 C14 C15'.split()
+GNDREFS='C10 C11 C12 C13 C47 C49 C87 C88 C89 C90 C91 C92 D1 D25 D28 D31 D34 R53 C14 C15'.split()
 for r in GNDREFS:
     fp=b.FindFootprintByReference(r)
     if not fp: continue

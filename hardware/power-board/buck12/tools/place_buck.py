@@ -26,10 +26,12 @@ PLACE={
  # controller above the FETs, pins 12-19 facing them; drive, bootstrap and VCC parts between
  'U1':(34.15,13.5,270),
  'C16':(33.4,18.4,180), 'C17':(39.0,17.9,0), 'R5':(39.0,19.9,0), 'D2':(43.0,14.6,0),
+ 'R19':(48.0,17.5,0), 'D6':(49.5,21.3,0),
+ 'R20':(47.2,25.2,0), 'C30':(47.2,27.2,180),
  'R6':(42.4,17.6,90), 'C18':(30.2,14.6,90),
  'C14':(38.6,11.0,90), 'R1':(40.6,11.0,90),
  # quiet analog corner above U1 (RT, SS, compensation, feedback)
- 'R4':(33.0,3.0,0), 'C15':(36.3,3.0,0), 'R11':(39.6,3.0,0), 'C20':(42.9,3.0,0),
+ 'R4':(33.0,3.0,0), 'C15':(36.3,3.0,0), 'R11':(39.6,3.0,0), 'C20':(43.3,3.0,0),
  'C21':(33.0,5.5,0), 'R8':(36.3,5.5,0), 'R9':(39.6,5.5,0), 'R10':(42.9,5.5,0),
  'C19':(36.3,8.0,0), 'R7':(39.6,8.0,0),
  # enable: UVLO divider, ON/OFF transistor (right of U1)
@@ -42,16 +44,16 @@ PLACE={
  'J2':(11.6,79.42,0), 'J3':(21.4,79.42,0), 'J4':(31.2,79.42,0), 'J6':(41.0,79.42,0), 'J5':(54.0,71.2,270),
  # SPARE_SW eFuse, its meter and shunt (right), SPARE_ON eFuse (bottom middle)
  'U3':(46.0,56.5,0), 'R14':(42.5,53.5,0), 'R15':(46.0,59.8,0), 'C25':(42.5,56.5,90), 'C26':(49.5,53.5,90), 'C27':(51.0,59.8,90),
- 'D4':(45.8,63.6,180), 'RS2':(55.0,56.1,90), 'U4':(55.0,49.5,0), 'C23':(50.4,50.1,90),
+ 'D4':(45.8,63.6,180), 'D7':(36.5,56.5,0), 'RS2':(55.0,56.1,90), 'U4':(55.0,49.5,0), 'C23':(50.4,50.1,90),
  'U5':(38.0,66.5,0), 'R16':(35.0,64.6,0), 'R17':(35.0,62.8,180), 'R18':(41.2,66.5,90), 'C28':(38.6,63.6,0), 'C29':(38.0,69.8,0),
- 'D5':(40.0,72.6,0),
+ 'D5':(40.0,72.6,0), 'D8':(46.2,69.5,270),
 }
 HOLES=[(3.5,3.5),(56.5,3.5),(3.5,81.5),(56.5,81.5)]
 KO_R=3.8   # copper keep-out radius round each hole (KO_H1..4)
 # bare test pads (not in the schematic, so not in the BOM: copper only, "TP_" + what they carry), board mm
 TPADS={'TPV1':('/VIN',23.5,38.0),'TPV2':('/SW',46.5,29.7),'TPV3':('/VOUT',47.8,38.8),'TPV4':('/+12V',20.0,54.0),
        'TPV5':('GND',47.0,32.5),'TPV6':('GND',26.0,54.0),'TPV7':('/EN',57.5,17.0),'TPV8':('/VCC',44.6,10.4),
-       'TPV9':('/SS',49.0,2.0),'TPV10':('/COMP',49.0,5.0),'TPV11':('/SPARE_SW',58.6,62.4),'TPV12':('/SPARE_ON',46.0,70.0),'TPV13':('/VIN_P',3.0,12.5)}
+       'TPV9':('/SS',49.0,2.0),'TPV10':('/COMP',49.0,5.0),'TPV11':('/SPARE_SW',58.6,62.4),'TPV12':('/SPARE_ON',46.5,76.5),'TPV13':('/VIN_P',3.0,12.5)}
 def load(lib,name):
     p=os.path.abspath(OWN) if lib=="buck12" else FPDIR+lib+".pretty"
     try: return pcbnew.FootprintLoad(p,name)
@@ -118,6 +120,8 @@ if __name__=='__main__':
         f.SetBoardOnly(True); f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True)
         for pad in f.Pads(): pad.SetNet(ni(nm))
         b.Add(f); put(f,x,y,0)
+    from clean_silk import clean_silkscreen
+    clean_silkscreen(b, ORIGIN[0], ORIGIN[1], ORIGIN[0]+W, ORIGIN[1]+H)
     b.Save(sys.argv[3])
     # checks: courtyard overlaps, parts inside the board (0.3 mm), every netlist part placed
     b=pcbnew.LoadBoard(sys.argv[3]); fps=list(b.GetFootprints()); bad=0
