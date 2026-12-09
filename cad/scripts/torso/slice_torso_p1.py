@@ -95,6 +95,7 @@ def get_plates(material: str) -> dict:
             parts=[
                 (s("torso_jetson_tray"), SLA.R_Y_UP, 1),
                 (s("torso_pi_tray"), SLA.R_Y_UP, 1),
+                (s("torso_imu_adapter"), SLA.R_Y_UP, 1),
             ],
             process=dict(
                 curr_bed_type=bed_type,
@@ -160,9 +161,16 @@ def main() -> int:
     names = args.plates or list(plates.keys())
     summary_path = OUT_DIR / f"slice_summary_{args.material}.json"
     results = json.loads(summary_path.read_text()) if (args.plates and summary_path.exists()) else {}
+    failed = []
     for name in names:
-        results[name] = SLA.slice_one(name, plates[name], seed)
+        res = SLA.slice_one(name, plates[name], seed)
+        results[name] = res
+        if not res.get("sliced") or res.get("returncode", 0) != 0:
+            failed.append((name, res.get("returncode"), res.get("error")))
     summary_path.write_text(json.dumps(results, indent=2))
+
+    if failed:
+        raise RuntimeError(f"Slicing failed for {len(failed)} plate(s): {failed}")
 
     total_g = sum((r.get("weight_g") or 0.0) for r in results.values())
     total_s = sum((r.get("prediction_s") or 0) for r in results.values())

@@ -27,7 +27,14 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO = SCRIPT_DIR.parents[2]
 sys.path.insert(0, str(SCRIPT_DIR))
-sys.path.insert(0, str(Path('Z:/code/cad-daddy/solidworks') if os.name == 'nt' else Path('/Users/joseph/code/cad-daddy/solidworks')))
+_CAD_DADDY_ROOT = os.environ.get('CAD_DADDY_ROOT')
+_CAD_DADDY_SW = (
+    Path(_CAD_DADDY_ROOT) / 'solidworks'
+    if _CAD_DADDY_ROOT
+    else (Path('Z:/code/cad-daddy/solidworks') if os.name == 'nt' else Path('/Users/joseph/code/cad-daddy/solidworks'))
+)
+if str(_CAD_DADDY_SW) not in sys.path:
+    sys.path.append(str(_CAD_DADDY_SW))
 
 import dims as D
 
@@ -734,7 +741,7 @@ def build_pitch_cup(sw, side, out_dir):
       - Twin top/bottom precision indexing keys (|X|=115..124, r=57.3 mm at 0/180 deg solid ribs) locking the 2-piece split
         pitch collar both rotationally and axially with zero play
       - Strengthened front stator flange (|X|=127.5..131.5, Ø111.6 OD, Ø74.0 ID): 1.1 mm shallow counterbores for
-        ultra-low-head M4x12 wafer/low-head bolts -> 2.90 mm solid PET-GF15 flange (+61% stronger, +1.1 mm clear of drum!)
+        flush wafer-head M4x10 bolts (<=1.10 mm head -> 7.10 mm engagement in 7.92 mm RS03 threads, 1.00 mm nom / 0.40 mm worst-case drum gap)
     """
     import swkit as K
     tag = 'left' if side > 0 else 'right'
@@ -1344,6 +1351,7 @@ def make_sheets(out_dir):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--mode', choices=('build', 'spacer', 'upper_only', 'pi_tray_only', 'inserts_update', 'p1_release', 'p2_parts', 'core_and_cups', 'ped_and_b5', 'upper_fix', 'cups_only', 'cup_fix', 'fea', 'fea_fast', 'quick_fea', 'sheets', 'all'), default='all')
+    ap.add_argument('--include-truss', action='store_true', help='Also rebuild already-printed torso_lower_truss (omitted by default to avoid overwriting printed geometry)')
     args = ap.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -1355,13 +1363,30 @@ def main():
             sw = j.sw
             summary = []
             if args.mode in ('build', 'quick_fea', 'all'):
+                torso_dir = REPO / 'cad' / 'torso'
+                exp_dir = REPO / 'cad' / 'exports' / 'torso'
                 p_uc, i_uc = build_upper_core(sw, OUT_DIR); summary.append(i_uc)
-                p_lt, i_lt = build_lower_truss(sw, OUT_DIR); summary.append(i_lt)
+                p_jt, i_jt = build_jetson_tray(sw, OUT_DIR); summary.append(i_jt)
+                p_pt, i_pt = build_pi_tray(sw, OUT_DIR); summary.append(i_pt)
+                stems = [
+                    'torso_upper_core', 'torso_jetson_tray', 'torso_pi_tray',
+                    'torso_pitch_cup_left', 'torso_pitch_cup_right', 'torso_rotor_spacer',
+                    'torso_hs50_plate', 'torso_bench_pedestal', 'torso_b5_adapter', 'torso_imu_adapter',
+                ]
+                if args.include_truss:
+                    p_lt, i_lt = build_lower_truss(sw, OUT_DIR); summary.append(i_lt)
+                    stems.append('torso_lower_truss')
                 p_cl, i_cl = build_pitch_cup(sw, +1, OUT_DIR); summary.append(i_cl)
                 p_cr, i_cr = build_pitch_cup(sw, -1, OUT_DIR); summary.append(i_cr)
                 p_sp, i_sp = build_rotor_spacer(sw, OUT_DIR); summary.append(i_sp)
                 p_hs, i_hs = build_hs50_plate(sw, OUT_DIR); summary.append(i_hs)
                 p_pd, i_pd = build_bench_pedestal(sw, OUT_DIR); summary.append(i_pd)
+                p_b5, i_b5 = build_b5_adapter(sw, OUT_DIR); summary.append(i_b5)
+                p_im, i_im = build_imu_adapter(sw, OUT_DIR); summary.append(i_im)
+                for stem in stems:
+                    shutil.copy2(OUT_DIR / f'{stem}.SLDPRT', torso_dir / f'{stem}.SLDPRT')
+                    shutil.copy2(OUT_DIR / f'{stem}.STEP', exp_dir / f'{stem}.STEP')
+                    shutil.copy2(OUT_DIR / f'{stem}.STL', exp_dir / f'{stem}.STL')
 
                 fea_tmp = Path(tempfile.mkdtemp(prefix='roark_feabld_'))
                 try:

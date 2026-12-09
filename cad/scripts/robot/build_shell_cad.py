@@ -45,7 +45,14 @@ WIP = CAD / '_wip' / 'robot_asm'
 
 sys.path.insert(0, str(SCRIPT_DIR))
 sys.path.insert(0, str(REPO / 'cad' / 'scripts' / 'torso'))
-sys.path.insert(0, str(Path('Z:/code/cad-daddy/solidworks') if os.name == 'nt' else Path('/Users/joseph/code/cad-daddy/solidworks')))
+_CAD_DADDY_ROOT = os.environ.get('CAD_DADDY_ROOT')
+_CAD_DADDY_SW = (
+    Path(_CAD_DADDY_ROOT) / 'solidworks'
+    if _CAD_DADDY_ROOT
+    else (Path('Z:/code/cad-daddy/solidworks') if os.name == 'nt' else Path('/Users/joseph/code/cad-daddy/solidworks'))
+)
+if str(_CAD_DADDY_SW) not in sys.path:
+    sys.path.append(str(_CAD_DADDY_SW))
 
 import dims as D
 import sw_asm_helpers as A

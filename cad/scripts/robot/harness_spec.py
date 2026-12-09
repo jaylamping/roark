@@ -272,7 +272,7 @@ ROUTES = [
     ),
 
     # --- Subsystem 3: Regenerative Brake Resistor Pairs (brake) ---
-    # W9 (J3, X=29) stays at Z=92..86 while W10 (J25, X=37) climbs strictly forward at Z=103..96 (+5 mm Z separation!)
+    # W9 (J3, X=29) stays at Z=92..86 while W10 (J25, X=37) climbs strictly forward at Z=104..96 (3.40 mm at plugs, 6.72 mm above Y=355)
     dict(
         id='W9', name='brake_pos_x_18awg', subsystem='brake',
         od_mm=2.3, bundle_od_mm=4.6, min_bend_r_mm=9.5,
@@ -587,15 +587,41 @@ def min_effective_bend_r(route):
     return best if best < float('inf') else route['min_bend_r_mm']
 
 
+REQUIRED_AUX_ROUTES = {
+    'W3_LINK', 'W4_LINK', 'W5_LINK',
+    'W_L_ARM_S0', 'W_R_ARM_S0',
+    'W_PI_5V', 'W18_PED', 'W18_RET', 'W18_RST',
+    'W_USB_CAN_L', 'W_USB_CAN_R', 'W_IMU',
+}
+
+REQUIRED_SAFETY_CHAIN = {
+    'W18':     ('B5_J20_ESTOP',   'ESTOP_QD_TOP_L'),
+    'W18_PED': ('ESTOP_QD_BOT_L', 'ESTOP_TERM'),
+    'W19':     ('ESTOP_QD_TOP_R', 'THERM_L_IN'),
+    'W20':     ('THERM_L_OUT',    'THERM_R_IN'),
+    'W18_RET': ('THERM_R_OUT',    'B5_J20_ESTOP'),
+    'W18_RST': ('ESTOP_QD_BOT_R', 'RESET_TERM'),
+}
+
+
 def verify_spec():
     fitted_csv_ids = set()
     with open(HARNESS_WIRES_CSV, newline='') as f:
         for row in csv.DictReader(f):
             if row['status'].strip() == 'fitted':
                 fitted_csv_ids.add(row['id'].strip())
-    route_ids = {r['id'] for r in ROUTES}
+    route_by_id = {r['id']: r for r in ROUTES}
+    assert len(route_by_id) == len(ROUTES), 'Duplicate route IDs in ROUTES!'
+    route_ids = set(route_by_id.keys())
     missing = sorted(fitted_csv_ids - route_ids)
     assert not missing, f'Missing fitted harness_wires.csv circuits: {missing}'
+    missing_aux = sorted(REQUIRED_AUX_ROUTES - route_ids)
+    assert not missing_aux, f'Missing required loop/link/inter-board/umbilical routes: {missing_aux}'
+    for rid, (fp, tp) in REQUIRED_SAFETY_CHAIN.items():
+        r = route_by_id[rid]
+        assert (r['from_port'], r['to_port']) == (fp, tp), (
+            f'Safety loop route {rid} ports {(r["from_port"], r["to_port"])} != expected {(fp, tp)}'
+        )
 
     total_len = 0.0
     for r in ROUTES:

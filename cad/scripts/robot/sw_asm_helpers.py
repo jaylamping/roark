@@ -9,9 +9,14 @@ import sys
 
 import numpy as np
 
-CAD_DADDY_SW = Path('Z:/code/cad-daddy/solidworks') if os.name == 'nt' else Path('/Users/joseph/code/cad-daddy/solidworks')
+_CAD_DADDY_ROOT = os.environ.get('CAD_DADDY_ROOT')
+CAD_DADDY_SW = (
+    Path(_CAD_DADDY_ROOT) / 'solidworks'
+    if _CAD_DADDY_ROOT
+    else (Path('Z:/code/cad-daddy/solidworks') if os.name == 'nt' else Path('/Users/joseph/code/cad-daddy/solidworks'))
+)
 if str(CAD_DADDY_SW) not in sys.path:
-    sys.path.insert(0, str(CAD_DADDY_SW))
+    sys.path.append(str(CAD_DADDY_SW))
 
 TPL_ASM_CANDIDATES = [
     r'C:\ProgramData\SOLIDWORKS\SOLIDWORKS 2026\templates\Assembly.asmdot',

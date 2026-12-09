@@ -25,7 +25,14 @@ REPO = SCRIPT_DIR.parents[2]
 CAD = REPO / 'cad'
 WIP = CAD / '_wip' / 'robot_asm'
 sys.path.insert(0, str(SCRIPT_DIR))
-sys.path.insert(0, str(Path('Z:/code/cad-daddy/solidworks') if os.name == 'nt' else Path('/Users/joseph/code/cad-daddy/solidworks')))
+_CAD_DADDY_ROOT = os.environ.get('CAD_DADDY_ROOT')
+_CAD_DADDY_SW = (
+    Path(_CAD_DADDY_ROOT) / 'solidworks'
+    if _CAD_DADDY_ROOT
+    else (Path('Z:/code/cad-daddy/solidworks') if os.name == 'nt' else Path('/Users/joseph/code/cad-daddy/solidworks'))
+)
+if str(_CAD_DADDY_SW) not in sys.path:
+    sys.path.append(str(_CAD_DADDY_SW))
 
 import arm_manifest as AM
 import sw_asm_helpers as A
@@ -76,6 +83,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--no-step', action='store_true', help='Skip exporting combined robot_stage1_combined.STEP')
     ap.add_argument('--rebuild-all', action='store_true', help='Force rebuilding torso_asm and arm_left_asm even if present')
+    ap.add_argument('--allow-partial', action='store_true', help='Allow omitting missing arm_right_asm or shell_asm instead of failing')
     args = ap.parse_args()
 
     WIP.mkdir(parents=True, exist_ok=True)
@@ -107,10 +115,14 @@ def main():
         arm_right_p = CAD / 'arm' / 'arm_right_asm.SLDASM'
         if arm_right_p.exists():
             robot_comps.append(dict(key='arm_right_asm', path=arm_right_p, matrix=None, color=None))
+        elif not args.allow_partial:
+            raise FileNotFoundError(f'Missing required subassembly (run build_right_arm_mirror.py or pass --allow-partial): {arm_right_p}')
         robot_comps.append(dict(key='electronics_asm', path=CAD / 'electronics' / 'electronics_asm.SLDASM', matrix=None, color=None))
         shell_asm_p = CAD / 'shell' / 'shell_asm.SLDASM'
         if shell_asm_p.exists():
             robot_comps.append(dict(key='shell_asm', path=shell_asm_p, matrix=None, color=None))
+        elif not args.allow_partial:
+            raise FileNotFoundError(f'Missing required subassembly (run build_shell_cad.py or pass --allow-partial): {shell_asm_p}')
         step_out = None if args.no_step else (WIP / 'robot_stage1_combined.STEP')
         summary['robot'] = A.build_assembly(sw, CAD / 'robot.SLDASM', robot_comps, export_step_path=step_out)
 

@@ -1,26 +1,31 @@
 """Comprehensive 3D mesh-to-mesh surface collision audit across ALL saved Stage 1 robot STLs.
 
-Audits every pair across ALL 16 full-robot categories:
-  1.  Outer Shell <-> Torso Structure
-  2.  Outer Shell <-> Outer Shell (all 10 panels including 2-piece split shoulder collars & neck cap)
-  3.  Outer Shell <-> Electronics
-  4.  Outer Shell <-> 3D Wire Harnesses
-  5.  Outer Shell <-> PR #109 North Star Left Arm
-  6.  Torso Structure <-> Electronics (separating flush 0.00 mm PCB seats from real penetrations)
-  7.  Torso Structure <-> 3D Wire Harnesses
-  8.  3D Wire Harnesses <-> 3D Wire Harnesses (cross-subsystem)
-  9.  Torso Structure <-> PR #109 North Star Left Arm
-  10. Torso Structure <-> Torso Structure (all printed & CNC frame parts + L/R rotor spacers)
-  11. Electronics <-> Electronics (all 14 boards, heatsinks, sensors, switches, inline fuses & QDs)
-  12. Electronics <-> 3D Wire Harnesses (excluding declared <= 8 mm terminal-mating port spheres)
-  13. Outer Shell / Torso Structure <-> Mirrored Right Arm (`cad/exports/shoulder/shoulder_arm_right.STL`)
-  14. Electronics / 3D Wire Harnesses <-> PR #109 Left Arm
-  15. Electronics / 3D Wire Harnesses <-> Mirrored Right Arm
-  16. Mirrored Right Arm <-> PR #109 Left Arm
+Audits every STL pair across ALL 16 full-robot categories:
+  1.   Outer Shell <-> Torso Structure
+  2.   Outer Shell <-> Outer Shell (all 10 panels including 2-piece split shoulder collars & neck cap)
+  3.   Outer Shell <-> Electronics
+  4.   Outer Shell <-> 3D Wire Harnesses
+  5.   Outer Shell <-> PR #109 North Star Left Arm (21 exported printed STLs; vendor motors/bearings are STEP-only)
+  6.   Torso Structure <-> Electronics (separating flush 0.00 mm PCB seats from real penetrations)
+  7.   Torso Structure <-> 3D Wire Harnesses
+  8.   3D Wire Harnesses <-> 3D Wire Harnesses (cross-subsystem)
+  9.   Torso Structure <-> PR #109 North Star Left Arm
+  10.  Torso Structure <-> Torso Structure (all printed & CNC frame parts + L/R rotor spacers)
+  11.  Electronics <-> Electronics (all 14 boards, heatsinks, sensors, switches, inline fuses & QDs)
+  12.  Electronics <-> 3D Wire Harnesses (per-pair scoped <= 8.5 mm terminal-mating port spheres)
+  13a. Outer Shell <-> Mirrored Right Arm fit-check proxy (`cad/exports/shoulder/shoulder_arm_right.STL`)
+  13b. Torso Structure <-> Mirrored Right Arm fit-check proxy
+  14a. 3D Wire Harnesses <-> PR #109 Left Arm
+  14b. 3D Wire Harnesses <-> Mirrored Right Arm fit-check proxy
+  14c. Electronics <-> PR #109 Left Arm
+  14d. Electronics <-> Mirrored Right Arm fit-check proxy
+  15.  PR #109 Left Arm <-> Mirrored Right Arm fit-check proxy
 
-Uses dual-axis exact vectorized ray-parity containment PLUS point-to-surface penetration depth
-so flush tangent mounting planes (<= 0.15 mm) are classified as FLUSH_MATE while any real solid
-overlap (> 0.15 mm) fails loudly with exact max penetration depth and 3D witness coordinates.
+Uses dual-axis exact vectorized ray-parity containment PLUS point-to-surface penetration depth AND
+exact segment-vs-triangle interior face-crossing detection (catching perpendicular crossing solids even
+when no triangle centroid lies inside the overlap) so flush tangent mounting planes (<= 0.15 mm) are
+classified as FLUSH_MATE while any real solid overlap (> 0.15 mm) fails loudly with exact penetration
+depth and 3D witness coordinates.
 
 Run directly:
   PYTHONDONTWRITEBYTECODE=1 /Users/joseph/code/cad-daddy/.venv/bin/python cad/scripts/robot/audit_all_collisions.py
@@ -182,12 +187,209 @@ def _min_dist_to_tris(pts, tris):
 
 
 def _filter_near_ports(pts, port_coords, radius):
-    if port_coords is None or len(pts) == 0:
+    if port_coords is None or len(pts) == 0 or len(port_coords) == 0:
         return pts
-    # Keep only points strictly OUTSIDE all declared terminal-mating spheres
+    # Keep only points strictly OUTSIDE declared terminal-mating spheres
     d2 = np.sum((pts[:, None, :] - port_coords[None, :, :]) ** 2, axis=2)
     keep = np.all(d2 > radius ** 2, axis=1)
     return pts[keep]
+
+
+def _edge_tri_crossings(tris_a, tris_b, lo, hi, exclude_ports=None, port_radius=PORT_EXCLUSION_R_MM):
+    """Exact segment-vs-triangle interior piercing check across overlap AABB (catches crossing bars with 0 inside centroids)."""
+    amin, amax = tris_a.min(axis=1), tris_a.max(axis=1)
+    bmin, bmax = tris_b.min(axis=1), tris_b.max(axis=1)
+    ta = tris_a[np.all((amax >= lo - 0.1) & (amin <= hi + 0.1), axis=1)]
+    tb = tris_b[np.all((bmax >= lo - 0.1) & (bmin <= hi + 0.1), axis=1)]
+    if len(ta) == 0 or len(tb) == 0:
+        return 0.0, 0, None
+
+    # Build unique undirected edges from ta
+    e0 = np.stack([ta[:, 0], ta[:, 1]], axis=1)
+    e1 = np.stack([ta[:, 1], ta[:, 2]], axis=1)
+    e2 = np.stack([ta[:, 2], ta[:, 0]], axis=1)
+    edges = np.concatenate([e0, e1, e2], axis=0)
+    # Keep only edges whose AABB overlaps the overlap region
+    emin = np.minimum(edges[:, 0], edges[:, 1])
+    emax = np.maximum(edges[:, 0], edges[:, 1])
+    keep_e = np.all((emax >= lo - 0.1) & (emin <= hi + 0.1), axis=1)
+    edges = edges[keep_e]
+    if len(edges) == 0:
+        return 0.0, 0, None
+
+    # Deduplicate edges at 0.01 mm quantization
+    eq = np.round(edges * 100.0).astype(np.int64)
+    p0q, p1q = eq[:, 0], eq[:, 1]
+    swap = (p0q[:, 0] > p1q[:, 0]) | ((p0q[:, 0] == p1q[:, 0]) & (p0q[:, 1] > p1q[:, 1])) | (
+        (p0q[:, 0] == p1q[:, 0]) & (p0q[:, 1] == p1q[:, 1]) & (p0q[:, 2] > p1q[:, 2])
+    )
+    loq = np.where(swap[:, None], p1q, p0q)
+    hiq = np.where(swap[:, None], p0q, p1q)
+    key = np.ascontiguousarray(np.concatenate([loq, hiq], axis=1)).view(np.dtype((np.void, 48))).ravel()
+    _, uniq_idx = np.unique(key, return_index=True)
+    edges = edges[uniq_idx]
+    emin = np.minimum(edges[:, 0], edges[:, 1])
+    emax = np.maximum(edges[:, 0], edges[:, 1])
+
+    A = tb[:, 0]
+    E1 = tb[:, 1] - A
+    E2 = tb[:, 2] - A
+    fn = np.cross(E1, E2)
+    fn_len = np.linalg.norm(fn, axis=1, keepdims=True)
+    valid_t = fn_len[:, 0] > 1e-10
+    if not np.any(valid_t):
+        return 0.0, 0, None
+    tb, A, E1, E2, fn = tb[valid_t], A[valid_t], E1[valid_t], E2[valid_t], fn[valid_t] / fn_len[valid_t]
+    tb_min, tb_max = tb.min(axis=1), tb.max(axis=1)
+
+    # Spatial 1D sweep-and-prune along the axis with the largest spread in tb (exact, O((E+T) log T)!)
+    spans = tb_max.max(axis=0) - tb_min.min(axis=0)
+    ax = int(np.argmax(spans))
+    order_t = np.argsort(tb_min[:, ax])
+    tb_min = tb_min[order_t]
+    tb_max = tb_max[order_t]
+    A, E1, E2, fn = A[order_t], E1[order_t], E2[order_t], fn[order_t]
+    t_min_ax = tb_min[:, ax]
+    t_max_prefix = np.maximum.accumulate(tb_max[:, ax])
+    other = [k for k in range(3) if k != ax]
+    ax1, ax2 = other[0], other[1]
+
+    best_d = 0.0
+    best_w = None
+    hits = 0
+
+    hi_idx = np.searchsorted(t_min_ax, emax[:, ax] + 1e-5, side='right')
+    lo_idx = np.searchsorted(t_max_prefix, emin[:, ax] - 1e-5, side='left')
+
+    for idx in range(len(edges)):
+        i0, i1 = int(lo_idx[idx]), int(hi_idx[idx])
+        if i0 >= i1:
+            continue
+        sub_min = tb_min[i0:i1]
+        sub_max = tb_max[i0:i1]
+        m = (
+            (sub_max[:, ax] >= emin[idx, ax] - 1e-5)
+            & (sub_max[:, ax1] >= emin[idx, ax1] - 1e-5)
+            & (sub_min[:, ax1] <= emax[idx, ax1] + 1e-5)
+            & (sub_max[:, ax2] >= emin[idx, ax2] - 1e-5)
+            & (sub_min[:, ax2] <= emax[idx, ax2] + 1e-5)
+        )
+        if not np.any(m):
+            continue
+        p0, p1 = edges[idx, 0], edges[idx, 1]
+        dvec = p1 - p0
+        dlen = float(np.linalg.norm(dvec))
+        if dlen < 1e-7:
+            continue
+        a, e1, e2, n = A[i0:i1][m], E1[i0:i1][m], E2[i0:i1][m], fn[i0:i1][m]
+        # Skip nearly coplanar tangent edges
+        cos_ang = np.abs(n @ (dvec / dlen))
+        non_cop = cos_ang > 0.05
+        if not np.any(non_cop):
+            continue
+        a, e1, e2, n = a[non_cop], e1[non_cop], e2[non_cop], n[non_cop]
+        h = np.cross(dvec, e2)
+        det = np.einsum('ij,ij->i', e1, h)
+        ok = np.abs(det) > 1e-10
+        if not np.any(ok):
+            continue
+        inv_det = np.zeros_like(det)
+        inv_det[ok] = 1.0 / det[ok]
+        s = p0 - a
+        u = inv_det * np.einsum('ij,ij->i', s, h)
+        q = np.cross(s, e1)
+        v = inv_det * np.einsum('ij,ij->i', np.broadcast_to(dvec, q.shape), q)
+        t = inv_det * np.einsum('ij,ij->i', e2, q)
+        pierce = ok & (t > 0.02) & (t < 0.98) & (u > 0.01) & (v > 0.01) & (u + v < 0.99)
+        if not np.any(pierce):
+            continue
+        ts = t[pierce]
+        pts = p0[None, :] + ts[:, None] * dvec[None, :]
+        if exclude_ports is not None and len(exclude_ports):
+            d2 = np.sum((pts[:, None, :] - exclude_ports[None, :, :]) ** 2, axis=2)
+            keep_p = np.all(d2 > port_radius ** 2, axis=1)
+            if not np.any(keep_p):
+                continue
+            pts = pts[keep_p]
+            n_p = n[pierce][keep_p]
+            a_p = a[pierce][keep_p]
+        else:
+            n_p = n[pierce]
+            a_p = a[pierce]
+        # Signed distance of both edge endpoints to each pierced face plane
+        d0 = np.abs(np.einsum('ij,ij->i', p0[None, :] - a_p, n_p))
+        d1 = np.abs(np.einsum('ij,ij->i', p1[None, :] - a_p, n_p))
+        pen = np.minimum(d0, d1)
+        hi_i = int(np.argmax(pen))
+        hits += int(len(pen))
+        if float(pen[hi_i]) > best_d:
+            best_d = float(pen[hi_i])
+            best_w = pts[hi_i]
+
+    return best_d, hits, best_w
+
+
+# Map each harness_spec.PORTS prefix to the specific electronics STL stem that owns it
+PORT_PREFIX_TO_ELEC = {
+    'B5_':        'electronics_power_board',
+    'XT90S_':     'electronics_xt90s_inlet',
+    'FUSE_L_':    'electronics_understep_left',
+    'XT30_L_':    'electronics_understep_left',
+    'FUSE_R_':    'electronics_understep_right',
+    'XT30_R_':    'electronics_understep_right',
+    'W5_':        'electronics_waist_fuse',
+    'BUCK12_':    'electronics_buck12',
+    'BUCK5V_':    'electronics_pi_buck5v',
+    'PI5_':       'electronics_pi5_nvme',
+    'JETSON_':    'electronics_jetson_orin_nano',
+    'CAN_':       'electronics_usb_can_stack',
+    'FAN_':       'electronics_roof_fans',
+    'BNO085_':    'electronics_bno085_imu',
+    'HS50_':      'electronics_hs50_brakes',
+    'THERM_':     'electronics_hs50_brakes',
+    'ESTOP_':     'electronics_estop_reset',
+    'RESET_':     'electronics_estop_reset',
+}
+
+HARNESS_STEM_TO_SUBSYSTEM = {
+    'electronics_harness_power48v':    'power_48v',
+    'electronics_harness_arm_power':   'arm_power',
+    'electronics_harness_brake':       'brake',
+    'electronics_harness_power12v':    'power_12v_5v',
+    'electronics_harness_safety':      'safety',
+    'electronics_harness_compute_can': 'compute_can',
+}
+
+
+def _port_owner(port_name):
+    for pref, stem in PORT_PREFIX_TO_ELEC.items():
+        if port_name.startswith(pref):
+            return stem
+    return None
+
+
+def _scoped_ports_for_pair(g1, n1, g2, n2):
+    """Return ONLY the terminal-mating port coordinates shared by this exact pair of parts."""
+    if g1 == 'elec' and g2 == 'harness':
+        sub = HARNESS_STEM_TO_SUBSYSTEM.get(n2)
+        if sub is None:
+            return None
+        pts = []
+        for r in HS.ROUTES:
+            if r['subsystem'] != sub:
+                continue
+            for pname in (r['from_port'], r['to_port']):
+                if _port_owner(pname) == n1:
+                    pts.append(HS.PORTS[pname])
+        return np.array(pts, dtype=np.float64) if pts else None
+    if g1 == 'harness' and g2 == 'harness':
+        s1 = HARNESS_STEM_TO_SUBSYSTEM.get(n1)
+        s2 = HARNESS_STEM_TO_SUBSYSTEM.get(n2)
+        p1 = {p for r in HS.ROUTES if r['subsystem'] == s1 for p in (r['from_port'], r['to_port'])}
+        p2 = {p for r in HS.ROUTES if r['subsystem'] == s2 for p in (r['from_port'], r['to_port'])}
+        shared = p1 & p2
+        return np.array([HS.PORTS[p] for p in shared], dtype=np.float64) if shared else None
+    return None
 
 
 def check_pair(tris_a, tris_b, max_samples=4000, exclude_ports=None, port_radius=PORT_EXCLUSION_R_MM):
@@ -233,6 +435,14 @@ def check_pair(tris_a, tris_b, max_samples=4000, exclude_ports=None, port_radius
             if d > depth:
                 depth, witness = d, w
 
+    # Always run edge-vs-triangle face-crossing check if containment found no clash > threshold
+    if depth <= PENETRATION_THRESH_MM:
+        for t1, t2 in ((tris_a, tris_b), (tris_b, tris_a)):
+            d, hits, w = _edge_tri_crossings(t1, t2, lo, hi, exclude_ports=exclude_ports, port_radius=port_radius)
+            total_pts += hits
+            if d > depth:
+                depth, witness = d, w
+
     return depth, total_pts, (witness.round(1).tolist() if witness is not None else None)
 
 
@@ -265,28 +475,30 @@ def main():
         groups['arm'][item['key']] = xform(load_stl_tris(CAD / item['stl_rel_path']), item['matrix_4x4'])
 
     right_arm_stl = CAD / 'exports' / 'shoulder' / 'shoulder_arm_right.STL'
-    if right_arm_stl.exists():
-        groups['right_arm']['shoulder_arm_right'] = load_stl_tris(right_arm_stl)
-
-    all_ports = np.array(list(HS.PORTS.values()), dtype=np.float64)
+    if not right_arm_stl.exists():
+        raise FileNotFoundError(f'Missing required mirrored right-arm STL: {right_arm_stl}')
+    groups['right_arm']['shoulder_arm_right'] = load_stl_tris(right_arm_stl)
 
     checks = [
-        ('shell',     'torso',     '1.  SHELL <-> TORSO STRUCTURE',          False),
-        ('shell',     'shell',     '2.  SHELL <-> SHELL',                    False),
-        ('shell',     'elec',      '3.  SHELL <-> ELECTRONICS',              False),
-        ('shell',     'harness',   '4.  SHELL <-> HARNESS',                  False),
-        ('shell',     'arm',       '5.  SHELL <-> PR #109 LEFT ARM',         False),
-        ('torso',     'elec',      '6.  TORSO <-> ELECTRONICS',              False),
-        ('torso',     'harness',   '7.  TORSO <-> HARNESS',                  False),
-        ('harness',   'harness',   '8.  HARNESS <-> HARNESS',                True),
-        ('torso',     'arm',       '9.  TORSO <-> PR #109 LEFT ARM',         False),
-        ('torso',     'torso',     '10. TORSO <-> TORSO STRUCTURE',          False),
-        ('elec',      'elec',      '11. ELECTRONICS <-> ELECTRONICS',        False),
-        ('elec',      'harness',   '12. ELECTRONICS <-> HARNESS (non-port)', True),
-        ('shell',     'right_arm', '13a. SHELL <-> MIRRORED RIGHT ARM',      False),
-        ('torso',     'right_arm', '13b. TORSO <-> MIRRORED RIGHT ARM',      False),
-        ('harness',   'arm',       '14a. HARNESS <-> PR #109 LEFT ARM',      False),
-        ('harness',   'right_arm', '14b. HARNESS <-> MIRRORED RIGHT ARM',    False),
+        ('shell',     'torso',     '1.   SHELL <-> TORSO STRUCTURE',          False),
+        ('shell',     'shell',     '2.   SHELL <-> SHELL',                    False),
+        ('shell',     'elec',      '3.   SHELL <-> ELECTRONICS',              False),
+        ('shell',     'harness',   '4.   SHELL <-> HARNESS',                  False),
+        ('shell',     'arm',       '5.   SHELL <-> PR #109 LEFT ARM',         False),
+        ('torso',     'elec',      '6.   TORSO <-> ELECTRONICS',              False),
+        ('torso',     'harness',   '7.   TORSO <-> HARNESS',                  False),
+        ('harness',   'harness',   '8.   HARNESS <-> HARNESS',                True),
+        ('torso',     'arm',       '9.   TORSO <-> PR #109 LEFT ARM',         False),
+        ('torso',     'torso',     '10.  TORSO <-> TORSO STRUCTURE',          False),
+        ('elec',      'elec',      '11.  ELECTRONICS <-> ELECTRONICS',        False),
+        ('elec',      'harness',   '12.  ELECTRONICS <-> HARNESS (non-port)', True),
+        ('shell',     'right_arm', '13a. SHELL <-> MIRRORED RIGHT ARM',       False),
+        ('torso',     'right_arm', '13b. TORSO <-> MIRRORED RIGHT ARM',       False),
+        ('harness',   'arm',       '14a. HARNESS <-> PR #109 LEFT ARM',       False),
+        ('harness',   'right_arm', '14b. HARNESS <-> MIRRORED RIGHT ARM',     False),
+        ('elec',      'arm',       '14c. ELECTRONICS <-> PR #109 LEFT ARM',   False),
+        ('elec',      'right_arm', '14d. ELECTRONICS <-> MIRRORED RIGHT ARM', False),
+        ('arm',       'right_arm', '15.  PR #109 LEFT ARM <-> RIGHT ARM',     False),
     ]
 
     report = {
@@ -301,11 +513,11 @@ def main():
         print(f'=== {label} ===')
         names1, names2 = list(groups[g1].keys()), list(groups[g2].keys())
         grp_fails = []
-        excl = all_ports if use_port_excl else None
         for i, n1 in enumerate(names1):
             start_j = i + 1 if g1 == g2 else 0
             for j in range(start_j, len(names2)):
                 n2 = names2[j]
+                excl = _scoped_ports_for_pair(g1, n1, g2, n2) if use_port_excl else None
                 depth, cnt, witness = check_pair(groups[g1][n1], groups[g2][n2], exclude_ports=excl)
                 if depth > PENETRATION_THRESH_MM:
                     total_real += 1
