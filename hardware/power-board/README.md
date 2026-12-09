@@ -1,18 +1,10 @@
-# Power board
+# Power board (Upper-Body rev B6 + buck12 rev B6)
 
-The robot's main power board: the 54 V battery path (soft start, two FET banks, absorber, brake clamp), six limb ports
-with eFuses and meters, and the E-stop latch. Rev B5: 100 × 170 mm, 6 layers (2 oz outer / 0.5 oz inner), conformal-coated
-after bring-up. A separate buck board makes the 12 V and carries the 12 V outputs (split S1, 2026-11-09).
+The robot's **Upper-Body Power Board (`rev B6`)**: 45 A continuous (matching the XT90 input), 54 V battery path (soft start, two series FET banks, 8-can absorber, 5 Ω Bosytro-ready brake clamp), **four upper-body limb ports** (`L arm`, `R arm`, `waist`, `aux` [DNP]) with eFuses and negative-flyback-clamped INA237 meters, and the fail-safe E-stop latch with watchdog & buffered `RUN_LED`. Future leg power (100–150 A, AS150) is split onto a separate Lower-Body Power Board at Milestone 5.
 
-**Status (2026-11-10):** schematic done, ERC clean. The 6-layer board in [layout/](layout) is fully routed (0 open) and
-schematic/tools/verify_board.sh passes: DRC with schematic parity, route_checks, the joint, template, pour and heatsink-pad
-checks, check.py and bom_check.py (schematic/tools/verify_selftest.sh shows each of them failing on a broken copy). The
-big review's fix rounds are in, and the order package is in [fab/](fab/README.md); nothing has been ordered. What is
-left is in [LAYOUT_RULES.md](LAYOUT_RULES.md), "Exceptions and hand-laid copper" (the rule exceptions, each held by a
-check) and in [PRODUCTION_RUN.md](PRODUCTION_RUN.md) section 8 (the order checklist). The six port blocks, the U8 block
-and the latch supply are designed blocks (schematic/tools/port_template.py, port_copper.py, u8_block.py, latch_block.py; bank_block.py holds bank B's controller group); the rest was routed by the
-staged scripts and the finishing tools. The pictures in layout/renders/routed_* come from
-schematic/tools/render_export.py and render_routed.py.
+100 × 170 mm, 6 layers (2 oz outer / 0.5 oz inner, **ENIG**, epoxy-filled & capped vias, `0.12 mm` stencil), conformal-coated after bring-up. A separate 60 × 85 mm `buck12` board makes the 12 V / 12 A compute & servo rail and carries all 12 V outputs.
+
+**Status (2026-12-09, rev B6 audit update):** both schematics regenerated (0 ERC errors), both 6-layer boards routed (0 open, 0 DRC, 0 silkscreen overlap violations), `verify_board.sh` and `verify_buck.sh` pass, interactive HTML BOMs generated for hand assembly, and Stage 1 torso CAD (`dims.py`, `build_frame.py`, `build_electronics_ref.py`) synced to exact PCB hole pitches and clearances. Nothing has been ordered yet.
 
 | What | Where |
 |---|---|

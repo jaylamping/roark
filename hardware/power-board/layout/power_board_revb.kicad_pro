@@ -353,7 +353,7 @@
       "version": 5
     },
     "net_colors": {},
-    "netclass_assignments": null,
+    "netclass_assignments": {},
     "netclass_patterns": [
       {
         "netclass": "HV54",
@@ -434,14 +434,6 @@
       {
         "netclass": "HV54",
         "pattern": "/D_L4"
-      },
-      {
-        "netclass": "HV54",
-        "pattern": "/D_L5"
-      },
-      {
-        "netclass": "HV54",
-        "pattern": "/D_L6"
       },
       {
         "netclass": "ESTOP",
@@ -561,22 +553,6 @@
       },
       {
         "netclass": "HV54",
-        "pattern": "/SHL5_N"
-      },
-      {
-        "netclass": "HV54",
-        "pattern": "/SHL5_P"
-      },
-      {
-        "netclass": "HV54",
-        "pattern": "/SHL6_N"
-      },
-      {
-        "netclass": "HV54",
-        "pattern": "/SHL6_P"
-      },
-      {
-        "netclass": "HV54",
         "pattern": "/SH_N"
       },
       {
@@ -594,6 +570,10 @@
       {
         "netclass": "HV54",
         "pattern": "/SW_D"
+      },
+      {
+        "netclass": "HV54",
+        "pattern": "/U1_SNS"
       },
       {
         "netclass": "ESTOP",
@@ -630,14 +610,6 @@
       {
         "netclass": "HV54",
         "pattern": "/V_L4"
-      },
-      {
-        "netclass": "HV54",
-        "pattern": "/V_L5"
-      },
-      {
-        "netclass": "HV54",
-        "pattern": "/V_L6"
       },
       {
         "netclass": "ESTOP",

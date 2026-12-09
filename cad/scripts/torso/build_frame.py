@@ -354,33 +354,56 @@ def build_lower_truss(sw, out_dir, fea_clean=False):
                 s.poly(pts, closed=True)
             K.extrude(d, s.feat, f'{tag}_{btag}', 10.0, mode=K.MID)
 
-    # 5. Lower open B5 tie-bar across front & rear (Y = 170..178; front bar stays behind Z=55.0 -> zero B5 PCB clash!)
+    # 5. Lower open B5 tie-bar across front & rear (Y = 170..178; front bar Z = 45.5..51.5 flush with B5 rails -> zero H1/H4 standoff clash!)
     pl_tie = K.plane(d, 'Y', 174.0, 'PL_TIE')
     with K.Sk(d, pl_tie, 'TIE_SK') as s:
-        s.rect((-xl, 174.0, 49.0), (xl, 174.0, 55.0))
+        s.rect((-xl, 174.0, 45.5), (xl, 174.0, 51.5))
         s.rect((-xl, 174.0, -76.0), (xl, 174.0, -55.0))
     K.extrude(d, s.feat, 'MID_TIE_BARS', 8.0, mode=K.MID)
     # Side tie tabs linking front B5 tie-bar into front corner columns (X=+-60..+-75 -> 10.5 mm/side clear of B5 PCB!)
     with K.Sk(d, pl_tie, 'TIE_TABS_SK') as s:
-        s.rect((-xl, 174.0, 52.0), (-60.0, 174.0, 70.0))
-        s.rect((60.0, 174.0, 52.0), (xl, 174.0, 70.0))
+        s.rect((-xl, 174.0, 45.5), (-60.0, 174.0, 70.0))
+        s.rect((60.0, 174.0, 45.5), (xl, 174.0, 70.0))
     K.extrude(d, s.feat, 'MID_TIE_TABS', 8.0, mode=K.MID)
+    # 5b. Mandatory 40x40x10 mm heatsink fan mount ledge below 104 mm heatsink (Y = 194, Z = 7.0..51.5, fan center Z = 30.0)
+    #     Fan envelope Z = 10.0..50.0 clears PCB bottom face (Z = 55.0) by 5.0 mm & THT tails (Z = 52.5) by 2.5 mm;
+    #     all 4 M3 holes (Z = 14.0 / 46.0) sit >= 5.5 mm inside solid PETG-CF, and Ø38 bore (Z = 11..49) has >= 2.5 mm walls!
+    pl_hfan = K.plane(d, 'Y', 194.0, 'PL_HS_FAN')
+    with K.Sk(d, pl_hfan, 'HS_FAN_LEDGE_SK') as s:
+        s.rect((-41.5, 194.0, 7.0), (41.5, 194.0, 51.5))
+    K.extrude(d, s.feat, 'HS_FAN_LEDGE', 4.0, mode=K.MID)
+    if not fea_clean:
+        with K.Sk(d, pl_hfan, 'HS_FAN_HOLES_SK') as s:
+            s.circle((0.0, 194.0, 30.0), 19.0)
+            for dx in (-16.0, +16.0):
+                for dz in (-16.0, +16.0):
+                    s.circle((dx, 194.0, 30.0 + dz), 1.65)
+        K.extrude(d, s.feat, 'CUT_HS_FAN_HOLES', 14.0, cut=True, mode=K.MID)
 
-    # 6. Power Board B5 standoff rails BEHIND PCB (X = +-45.5 +- 4.5 -> +-41..+-50, Z = +49.0..+55.0)
-    #    Clears B5 PCB (Z=55..56.6) with 0 overlap AND clears Option-D heatsink (X=+-34.5) by 6.5 mm/side!
-    pl_b5 = K.plane(d, 'Z', 52.0, 'PL_B5_RAILS')
+    # 6. Upper-Body Power Board rev B6 standoff rails BEHIND PCB (X = +-46.0 +- 4.5 -> +-41.5..+-50.5, Z = +45.5..+51.5)
+    #    3.5 mm M3 standoffs span Z = 51.5..55.0 so B6_Z_BACK stays 55.0 while clearing 2.5 mm THT leads by >= 1.0 mm!
+    #    Exact PCB hole centers: X = +-46.0, Y_torso = 175.0 / 266.0 / 337.0 (Y_fp = 174 / 265 / 336).
+    pl_b5 = K.plane(d, 'Z', 48.5, 'PL_B5_RAILS')
     with K.Sk(d, pl_b5, 'B5_RAILS_SK') as s:
-        for sx in (-45.5, +45.5):
-            s.rect((sx - 4.5, 170.0, 52.0), (sx + 4.5, D.Y_STEP, 52.0))
+        for sx in (-46.0, +46.0):
+            s.rect((sx - 4.5, 170.0, 48.5), (sx + 4.5, D.Y_STEP, 48.5))
     K.extrude(d, s.feat, 'B5_RAILS', 6.0, mode=K.MID)
     if not fea_clean:
         with K.Sk(d, pl_b5, 'B5_HOLES_SK') as s:
-            for sx in (-45.5, +45.5):
-                for by in (180.0, 260.0, 336.0):
-                    s.circle((sx, by, 52.0), 1.65)
+            for (sx, by) in D.B6_HOLES_XY:
+                s.circle((sx, by, 48.5), 1.65)
         K.extrude(d, s.feat, 'CUT_B5_HOLES', 20.0, cut=True, mode=K.MID)
+        # 4 mm front-face relief pockets under J8-J11 limb pigtails & TH zip-tie holes (Y = 216..254 -> 7.5 mm total clearance)
+        pl_b5r = K.plane(d, 'Z', 49.5, 'PL_B5_RELIEF')
+        with K.Sk(d, pl_b5r, 'B5_RELIEF_SK') as s:
+            for sx in (-46.0, +46.0):
+                s.rect((sx - 4.8, 216.0, 49.5), (sx + 4.8, 254.0, 49.5))
+        K.extrude(d, s.feat, 'CUT_B5_PIGTAIL_RELIEF', 4.0, cut=True, mode=K.MID)
 
     # 7. Dedicated clash-free buck12 rear-side carrier (X = -51..+13, Y = 200..285, Z = -59.5..-54.5)
+    #    Solid backed carrier plate under central 40 x 57 x 3 mm 6061-T6 spreader (X = -41..-1, Y = 213..270, Z = -54.5..-51.5)
+    #    plus 0.5 mm TGP 3000 gap pad compressed 20% to 0.4 mm (Z = -51.5..-51.1 -> 3.4 mm M3 standoffs from plate Z=-54.5 to PCB Z=-51.1).
+    #    Mount buck12 with J1 UP (top edge Y = 285): all 24 J1-J6 PTH tails clear the spreader by >= 4.1 mm!
     pl_bk = K.plane(d, 'Z', -57.0, 'PL_BUCK')
     with K.Sk(d, pl_bk, 'BUCK_RAILS_SK') as s:
         s.rect((-51.0, 170.0, -57.0), (-43.0, D.Y_STEP, -57.0))
@@ -389,13 +412,11 @@ def build_lower_truss(sw, out_dir, fea_clean=False):
     with K.Sk(d, pl_bk, 'BUCK_PLATE_SK') as s:
         s.rect((-51.0, 200.0, -57.0), (13.0, 285.0, -57.0))
     K.extrude(d, s.feat, 'BUCK12_PLATE', 5.0, mode=K.MID)
-    with K.Sk(d, pl_bk, 'BUCK_HOLES_SK') as s:
-        s.rect((-38.0, 214.0, -57.0), (0.0, 271.0, -57.0))
-        if not fea_clean:
-            for bx in (-46.0, +6.0):
-                for by in (206.0, 279.0):
-                    s.circle((bx, by, -57.0), 1.65)
-    K.extrude(d, s.feat, 'CUT_BUCK_HOLES', 20.0, cut=True, mode=K.MID)
+    if not fea_clean:
+        with K.Sk(d, pl_bk, 'BUCK_HOLES_SK') as s:
+            for (bx, by) in D.BUCK12_HOLES_XY:
+                s.circle((bx, by, -57.0), 1.65)
+        K.extrude(d, s.feat, 'CUT_BUCK_HOLES', 20.0, cut=True, mode=K.MID)
 
     # 8. Skeleton-mounted rear 48 V bench PSU XT90S inlet bracket (X = +-22, Y = 120..176, Z = -80..-74)
     pl_xt = K.plane(d, 'Z', -77.0, 'PL_XT90')
@@ -613,7 +634,7 @@ def build_hs50_plate(sw, out_dir):
         for sx in (-41.0, +41.0):
             for sy in (399.0, 465.0):
                 s.circle((sx, sy, z_mid), 2.15)
-        # 2x M3 holes for Airpax 67L120 TO-220 brake-resistor thermostats, one directly at the foot of each HS50
+        # 2x M3 holes for Airpax 67L085 TO-220 brake-resistor thermostats, one directly at the foot of each HS50
         for tx in (-21.0, +21.0):
             s.circle((tx, 400.0, z_mid), 1.65)
     K.extrude(d, s.feat, 'CUT_HS50_HOLES', 16.0, cut=True, mode=K.MID)

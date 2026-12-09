@@ -23,6 +23,22 @@ cp "$BRD" "$RF/buck12.kicad_pcb" && cp "$B/layout/buck12.kicad_pro" "$RF/" && cp
 { [ "$rc" = 0 ] && [ -s "$RF/drc.json" ]; } || { cat "$RF/drc.log"; echo "refill failed (kicad-cli exit $rc)"; exit 1; }
 if grep -qi 'error' "$RF/drc.log"; then cat "$RF/drc.log"; echo 'refill: kicad-cli reported an error (a malformed .kicad_dru is ignored silently otherwise)'; exit 1; fi
 P="$RF/buck12.kicad_pcb"
+# Strip F.Paste from DNP footprints in the temp export copy so the stencil has zero DNP openings
+"$KP" - "$P" <<'PYEOF' || exit 1
+import pcbnew, sys
+b = pcbnew.LoadBoard(sys.argv[1])
+stripped = 0
+for f in b.GetFootprints():
+    if f.IsDNP():
+        for pd in f.Pads():
+            ls = pd.GetLayerSet()
+            if ls.Contains(pcbnew.F_Paste):
+                ls.RemoveLayer(pcbnew.F_Paste)
+                pd.SetLayerSet(ls)
+                stripped += 1
+b.Save(sys.argv[1])
+print(f'stencil hygiene: stripped F.Paste from {stripped} DNP pads')
+PYEOF
 LAYERS=F.Cu,In1.Cu,In2.Cu,In3.Cu,In4.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,Edge.Cuts
 "$KC" pcb export gerbers -l "$LAYERS" --subtract-soldermask --no-netlist -o "$OUT/gerbers/" "$P" > "$OUT/export.log" 2>&1 || { cat "$OUT/export.log"; echo 'gerber export failed'; exit 1; }
 "$KC" pcb export drill --format excellon --excellon-units mm --excellon-separate-th --generate-map --map-format gerberx2 -o "$OUT/gerbers/" "$P" >> "$OUT/export.log" 2>&1 || { cat "$OUT/export.log"; echo 'drill export failed'; exit 1; }

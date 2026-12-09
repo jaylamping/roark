@@ -19,6 +19,13 @@ B=$(wp "$(dirname "$0")/.."); PB=$(wp "$B/.."); T="$PB/schematic/tools"
 BRD=${1:-$B/layout/buck12.kicad_pcb}; BRD=$(wp "$(dirname "$BRD")")/$(basename "$BRD")
 KP="/c/Program Files/KiCad/10.0/bin/python.exe"; KCLI="/c/Program Files/KiCad/10.0/bin/kicad-cli.exe"
 [ -x "$KP" ] || { KP=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3; KCLI=/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli; }
+kp_exec() {
+  "$KP" -c "import os,sys,runpy,traceback; sys.argv=sys.argv[1:]; rc=0
+try: runpy.run_path(sys.argv[0],run_name='__main__')
+except SystemExit as e: rc=e.code if isinstance(e.code,int) else (1 if e.code else 0)
+except BaseException: traceback.print_exc(); rc=1
+sys.stdout.flush(); sys.stderr.flush(); os._exit(rc)" "$@"
+}
 KC=${KC:-$KCLI}
 PY=python3; "$PY" -c "" 2>/dev/null || PY=python
 export MSYS_NO_PATHCONV=1
@@ -53,12 +60,12 @@ if un: print(f'FAIL: {un} open connections')
 sys.exit(1 if hard or par or un else 0)
 PYEOF
 run() { local label=$1; shift; "$@" > "$W/tool.txt" 2>&1; local rc=$?; q < "$W/tool.txt"; [ "$rc" = 0 ] || { echo "FAIL: $label (exit $rc)"; fail=1; }; }
-run spacing_buck "$KP" "$B/tools/spacing_buck.py" "$W/buck12.kicad_pcb"
-run kelvin_buck "$KP" "$B/tools/kelvin_buck.py" "$W/buck12.kicad_pcb"
-run holes_buck "$KP" "$B/tools/holes_buck.py" "$W/buck12.kicad_pcb"
-run joint_check "$KP" "$T/joint_check.py" "$W/buck12.kicad_pcb"
-MODE=check run 'designed copper differs from copper_buck.py' "$KP" "$B/tools/copper_buck.py" "$W/buck12.kicad_pcb"
-run pour_buck "$KP" "$B/tools/pour_buck.py" "$W/buck12.kicad_pcb"
+run spacing_buck kp_exec "$B/tools/spacing_buck.py" "$W/buck12.kicad_pcb"
+run kelvin_buck kp_exec "$B/tools/kelvin_buck.py" "$W/buck12.kicad_pcb"
+run holes_buck kp_exec "$B/tools/holes_buck.py" "$W/buck12.kicad_pcb"
+run joint_check kp_exec "$T/joint_check.py" "$W/buck12.kicad_pcb"
+MODE=check run 'designed copper differs from copper_buck.py' kp_exec "$B/tools/copper_buck.py" "$W/buck12.kicad_pcb"
+run pour_buck kp_exec "$B/tools/pour_buck.py" "$W/buck12.kicad_pcb"
 [ "$BRD" = "$B/layout/buck12.kicad_pcb" ] && run 'the buck order package in fab/ does not match the board: run tools/fab_package_buck.sh' bash "$B/tools/fab_check_buck.sh"
 "$KCLI" sch export netlist --format kicadsexpr -o "$W/buck.net" "$B/buck12.kicad_sch" > /dev/null 2>&1 && "$KCLI" sch export netlist --format kicadsexpr -o "$W/main.net" "$PB/schematic/power_board_revb.kicad_sch" > /dev/null 2>&1 \
   && run bom_check "$PY" -I "$T/bom_check.py" "$T" "$W/main.net" "$PB" "$W/buck.net" || { echo 'FAIL: netlist export'; fail=1; }

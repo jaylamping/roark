@@ -462,13 +462,13 @@ Not built before milestone 4; when it is, the sim drive gains a power-board mode
 - Heartbeat toggled every 50 to 100 ms from the same health decision that feeds the systemd watchdog, never from its own timer;
   a falling edge at least every 270 ms or the latch drops and needs a manual reset.
 - E-stop input is information only; software never sits in or delays the hardware E-stop path.
-- Port-fault reporting that names the port; INA237 meters on one I²C controller (limb shunts 2 mΩ).
+- Port-fault reporting that names the port; INA237 meters on one I²C controller at **100 kHz Standard-mode** (limb shunts 2 mΩ; `J21` pin 1–5 = `+3V3_PI / SDA / GND / SCL / GND`, pin 6 = `ESTOP_PI_N`, pin 7 = `WD_FEED`, pin 8 = `PORT_FLT_N`, pin 9 = `PWR_FAIL_N`, pin 10 = `GND`).
 - Refuse enable while the BMS shows charge current or its telemetry is stale; no drive load until the bus is above 45 V; shut
   compute down at min cell ≤ 3.0 V, filtered pack ≤ 38 V, or BMS telemetry lost for more than 5 s.
 - Self-test only with VBUS below 3 V, at least 5 s after the last stop, pack at least 40 V; tell the operator to wait for VBUS below
   3 V before pressing reset.
-- Brake clamp caps: 30 W average over 60 s until the heat test, 3 kJ per burst. Brown-out budget per STATUS.md.
-- **Power-fail warning:** `PWR_FAIL_N` (J21 pin 8, active low, open drain, pulled up to the Pi's 3.3 V) goes low when the pack
+- Brake clamp caps: 30 W average over 60 s until the heat test, 3 kJ per burst (rev B6.1 fitted `2× 10 Ω` in parallel = **`5 Ω`**, `P ≈ V²/5 Ω ≈ 641 W` at `56.6 V`, `11.3 A`). Brown-out budget per STATUS.md.
+- **Power-fail warning:** `PWR_FAIL_N` (**J21 pin 9**, active low, open drain, pulled up to the Pi's 3.3 V) goes low when the pack
   falls under 31.4 V and re-arms at 34.4 V. Read it as an edge-triggered GPIO. On assert, run the one shutdown path in
   [deploy.md](conventions/deploy.md): stop the motors, record the event, close the recording, sync, remount data read-only,
   power off. There is no hold-up capacitance, so a sudden total loss (pulled plug, BMS trip) gives only about 70 µs: the
