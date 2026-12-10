@@ -70,6 +70,7 @@ Live 640×480 frames captured and JPEG-encoded on `robot-jetson` (`2.7–3.2 ms`
 | `joey-pc` (RTX 5080, 16 GB) | Ollama `0.18.2`, `qwen2.5vl:3b` (100% GPU) | 2 ms avg (2–4 ms) | 319.4 ms | **434.9 ms (2.30 Hz)** | **283.1 tok/s** | `qwen2.5vl:7b` spilled 20% to CPU (40 tok/s, 1,370 ms E2E) due to ~4.7 GB desktop VRAM use |
 | MacBook Pro (128 GB, other room) | `oMLX 0.8.5`, `Qwen4-35B-A3B-oQ4e-mtp` (35B / 3B active + MTP) | 7.6 ms avg (6.6–9.8 ms) | **249.7 ms** | **450.6 ms (2.22 Hz)** | **161.7 tok/s** | Peak 164.7 tok/s across 5 frames |
 | MacBook Pro (128 GB, other room) | `oMLX 0.8.5`, `Inkling-2-Mini-oQ4e-mtp` (26.4B / 3.4B 3× looped + MTP) | 7.6 ms avg (6.6–9.8 ms) | 288.4 ms | 602.3 ms (1.66 Hz) | 103.2 tok/s | Emits thinking tokens first; peak 112.5 tok/s |
+| MacBook Pro (128 GB, local frame) | `mlx-vlm 0.8.4`, `VisualInference/Molmo3-8B-MLX-4bit` (8B dense, 6.5 GB) | local | — | **619.0 ms (1.62 Hz)** (5-run warm `"Point to the dog."`) | **58.1–66.2 tok/s** (prompt **2,149 tok/s**) | Emits Molmo3 `<\|POINT_PATCH\|>`/`<\|POINT_LOC\|>` tokens (needs Molmo3 coord decoder for numeric x/y) |
 
 ## 5. Observations scoped to these runs
 
