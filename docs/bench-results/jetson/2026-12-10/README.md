@@ -22,6 +22,8 @@ Each row states the exact configuration tested; rows with different precision or
 | cuBLAS GEMM (4096×4096, 30 iters, 5 warmup) | FP16 inputs, **FP16 acc**, TensorOp | Locked | **15.36 TFLOPS** (8.9 ms/iter) | `CUBLAS_COMPUTE_16F` |
 | TensorRT ResNet-50 v2 (`data:1x3x224x224`, `--warmUp=1000 --duration=5 --noDataTransfers`) | **FP16** | DVFS | **2.44 ms** mean (**409 FPS**), p99 2.45 ms | `resnet50-v2-7.onnx` |
 | TensorRT ResNet-50 v2 (`data:1x3x224x224`, `--warmUp=1000 --duration=5 --noDataTransfers`) | **INT8 + FP16 + `--useCudaGraph`** | Locked | **1.227 ms** mean (**815 FPS**), p99 1.231 ms | `resnet50-v2-7.onnx`, GPU compute time only |
+| TensorRT YOLOv8n (`images:1x3x640x640`, `--warmUp=1000 --duration=5 --noDataTransfers`) | **FP16 + `--useCudaGraph`** | Locked | **3.400 ms** mean (**293.9 FPS**), p99 3.408 ms | `yolov8n.onnx` (8.7 MB engine), GPU compute only |
+| Live webcam YOLOv8n pipeline (`/dev/video0`, 640×480, 60 frames, Python + OpenCV + TensorRT) | **FP16** (CPU preprocess + TRT + CPU NMS) | Locked | **13.09 ms** mean (**76.4 FPS** ceiling), p99 13.21 ms | Pre 5.20 ms · TRT (H2D+GPU+D2H) 5.49 ms · NMS 2.40 ms |
 | NVMe sequential read (`dd if=/dev/nvme0n1 bs=4M count=256 iflag=direct`) | Temporary 256 GB Phison E12 | Locked | **1.6 GB/s** | 2280 Gen3 ×4 slot |
 | `tegrastats` idle / post-load snapshot | Stock cooler | DVFS → Locked | 4.6 W idle (`46.9 °C` GPU) → `52.8 °C` GPU / `50.5 °C` CPU | Snapshot after the locked benchmark script |
 
@@ -41,10 +43,32 @@ All runs below used `jetson_clocks`, `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACH
 | `qwen2.5:1.5b` | `65ec06548149` | Dense (1.5B) | 1.3 GB | 49.6 ms | 679.1 ms | 46.1 | — |
 | `qwen2.5:3b` | `357c53fb659c` | Dense (3.0B) | 2.2 GB | 85.4 ms | 1,124.5 ms | 27.9 | 789.6 (DVFS 114-tok run) |
 | `moondream:latest` (VLM) | `55fc3abd3867` | Vision + LM | 1.7 GB | **260.0 ms** (incl. vision encode) | **373.3 ms** (2.68 Hz) | 26.8 | — |
+| `qwen2.5vl:3b` (VLM) | `fb90415cde1e` | Vision + LM (3B) | 2.7 GB | **101–113 ms** (incl. vision encode) | 1,511 ms (2D bbox JSON) | 26.5 | — |
 
-## 3. Observations scoped to these runs
+## 3. Local PyTorch vision grounding (`Florence-2-Large`, locked clocks)
+
+Measured in `~/venvs/vision` (`PyTorch 2.11.0`, CUDA `12.6`, `transformers 4.49.0`, FP16, `attn_implementation="eager"`, uncompiled) on a 640×480 `/dev/video0` JPEG frame (`1.55 GB` GPU allocation).
+
+| Task (`microsoft/Florence-2-large`) | Latency | Rate | Notes |
+|---|---|---|---|
+| `<CAPTION_TO_PHRASE_GROUNDING>` (`"a stuffed llama on a stool and a 3D printer"`) | **1,045.9 ms** | **0.96 Hz** | Grounded all 3 phrases into distinct bounding boxes |
+| `<OD>` (zero-shot object detection, 5-run warm mean) | **2,075.6 ms** (min 2,073.6 ms) | **0.48 Hz** | 12 detections (`door handle`, `fire alarm`, 5× `hinge`, `power plugs and sockets`, `toy`, `vent`, `television`) |
+| `<MORE_DETAILED_CAPTION>` | 2,941.6 ms | 0.34 Hz | Single warm run |
+
+## 4. Off-board LAN round-trip from Jetson `/dev/video0` (5-frame loops)
+
+Live 640×480 frames captured and JPEG-encoded on `robot-jetson` (`2.7–3.2 ms`, `~22 KB` at quality 75), sent over home Wi-Fi to an off-board host, returning a 32-token JSON response.
+
+| Compute Host | Server & Model | Wi-Fi RTT (4-pkt ICMP) | Mean E2E TTFT | Mean E2E Total (32 tok) | Mean Decode | Notes |
+|---|---|---|---|---|---|---|
+| `joey-pc` (RTX 5080, 16 GB) | Ollama `0.18.2`, `qwen2.5vl:3b` (100% GPU) | 2 ms avg (2–4 ms) | 319.4 ms | **434.9 ms (2.30 Hz)** | **283.1 tok/s** | `qwen2.5vl:7b` spilled 20% to CPU (40 tok/s, 1,370 ms E2E) due to ~4.7 GB desktop VRAM use |
+| MacBook Pro (128 GB, other room) | `oMLX 0.8.5`, `Qwen4-35B-A3B-oQ4e-mtp` (35B / 3B active + MTP) | 7.6 ms avg (6.6–9.8 ms) | **249.7 ms** | **450.6 ms (2.22 Hz)** | **161.7 tok/s** | Peak 164.7 tok/s across 5 frames |
+| MacBook Pro (128 GB, other room) | `oMLX 0.8.5`, `Inkling-2-Mini-oQ4e-mtp` (26.4B / 3.4B 3× looped + MTP) | 7.6 ms avg (6.6–9.8 ms) | 288.4 ms | 602.3 ms (1.66 Hz) | 103.2 tok/s | Emits thinking tokens first; peak 112.5 tok/s |
+
+## 5. Observations scoped to these runs
 
 - **MoE vs. dense decode on this board:** `OLMoE-1B-7B` (`Q4_K_M`, 6.9B total / 1.3B active, 4.5 GB RAM) decoded 2.3× faster than dense `qwen2.5:3b` (65.1 vs. 27.9 tok/s) while staying 100% in unified RAM. Prompt eval was slower than dense `qwen2.5:3b` (384 vs. 790 tok/s), and output quality was not systematically evaluated.
 - **VLM tuning effect:** `moondream` warm frame-to-text latency dropped from 830 ms (DVFS, default Ollama) to 373 ms (`jetson_clocks` + Flash Attention + Q8 KV).
 - **Residency limit:** With default Ollama settings, keeping three models loaded concurrently reached `6997/7607 MiB` and spilled into zram swap. Set `OLLAMA_MAX_LOADED_MODELS=1` when testing single-model residency.
-- **Not measured here:** End-to-end camera-to-policy latency, VLA models (`SmolVLA`, `ACT`, `π0`), Wi-Fi tail latency (only a 4-packet ICMP ping from `joey-pc` was run: min 2 ms / max 4 ms / avg 2 ms), and sustained thermal soak.
+- **Closed-set vs. open-vocabulary vision:** TensorRT FP16 YOLOv8n ran at 76.4 FPS live E2E (294 FPS raw GPU) with 0.12 ms p50–p99 spread, but COCO-80 labels missed non-COCO workshop objects. `Florence-2-Large` (1.55 GB) grounded arbitrary phrases and fine fixtures locally at ~0.5–1.0 Hz.
+- **Not measured here:** VLA policies (`SmolVLA`, `ACT`, `π0`), long-run Wi-Fi tail latency, and sustained thermal soak.
