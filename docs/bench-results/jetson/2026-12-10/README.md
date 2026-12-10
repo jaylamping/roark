@@ -24,6 +24,9 @@ Each row states the exact configuration tested; rows with different precision or
 | TensorRT ResNet-50 v2 (`data:1x3x224x224`, `--warmUp=1000 --duration=5 --noDataTransfers`) | **INT8 + FP16 + `--useCudaGraph`** | Locked | **1.227 ms** mean (**815 FPS**), p99 1.231 ms | `resnet50-v2-7.onnx`, GPU compute time only |
 | TensorRT YOLOv8n (`images:1x3x640x640`, `--warmUp=1000 --duration=5 --noDataTransfers`) | **FP16 + `--useCudaGraph`** | Locked | **3.400 ms** mean (**293.9 FPS**), p99 3.408 ms | `yolov8n.onnx` (8.7 MB engine), GPU compute only |
 | Live webcam YOLOv8n pipeline (`/dev/video0`, 640×480, 60 frames, Python + OpenCV + TensorRT) | **FP16** (CPU preprocess + TRT + CPU NMS) | Locked | **13.09 ms** mean (**76.4 FPS** ceiling), p99 13.21 ms | Pre 5.20 ms · TRT (H2D+GPU+D2H) 5.49 ms · NMS 2.40 ms |
+| Depth Anything V2 Metric Indoor Small (518×518 ViT-S, PyTorch 2.11, 25 frames) | **FP16** (uncompiled) | Locked | **163.39 ms** GPU (**6.1 FPS**), **182.76 ms** E2E (**5.5 FPS**) | 99.1 MB GPU alloc; metric depth in meters |
+| TensorRT Depth Anything V2 Metric Indoor Small (`518×518`, `--warmUp=1000 --duration=5 --noDataTransfers`) | **FP16 + `--useCudaGraph`** | Locked | **17.27 ms** GPU (**57.9 FPS**), p99 17.65 ms | 51 MB engine (`depth_v2_small_fp16.engine`); **9.5×** GPU speedup over PyTorch |
+| Live TensorRT Depth Anything V2 Metric Indoor Small (640×480 E2E, 30 frames, CPU resize/norm + TRT) | **FP16** | Locked | **28.29 ms** mean (**35.4 FPS**), p99 28.76 ms | Ran concurrently with `Florence-2-Large` in unified RAM |
 | NVMe sequential read (`dd if=/dev/nvme0n1 bs=4M count=256 iflag=direct`) | Temporary 256 GB Phison E12 | Locked | **1.6 GB/s** | 2280 Gen3 ×4 slot |
 | `tegrastats` idle / post-load snapshot | Stock cooler | DVFS → Locked | 4.6 W idle (`46.9 °C` GPU) → `52.8 °C` GPU / `50.5 °C` CPU | Snapshot after the locked benchmark script |
 
@@ -45,15 +48,18 @@ All runs below used `jetson_clocks`, `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACH
 | `moondream:latest` (VLM) | `55fc3abd3867` | Vision + LM | 1.7 GB | **260.0 ms** (incl. vision encode) | **373.3 ms** (2.68 Hz) | 26.8 | — |
 | `qwen2.5vl:3b` (VLM) | `fb90415cde1e` | Vision + LM (3B) | 2.7 GB | **101–113 ms** (incl. vision encode) | 1,511 ms (2D bbox JSON) | 26.5 | — |
 
-## 3. Local PyTorch vision grounding (`Florence-2-Large`, locked clocks)
+## 3. Local PyTorch vision grounding & edge VLA (`Florence-2`, `SmolVLA`, locked clocks)
 
-Measured in `~/venvs/vision` (`PyTorch 2.11.0`, CUDA `12.6`, `transformers 4.49.0`, FP16, `attn_implementation="eager"`, uncompiled) on a 640×480 `/dev/video0` JPEG frame (`1.55 GB` GPU allocation).
+Measured in `~/venvs/vision` (`PyTorch 2.11.0`, CUDA `12.6`, uncompiled) on 640×480 `/dev/video0` frames.
 
-| Task (`microsoft/Florence-2-large`) | Latency | Rate | Notes |
-|---|---|---|---|
-| `<CAPTION_TO_PHRASE_GROUNDING>` (`"a stuffed llama on a stool and a 3D printer"`) | **1,045.9 ms** | **0.96 Hz** | Grounded all 3 phrases into distinct bounding boxes |
-| `<OD>` (zero-shot object detection, 5-run warm mean) | **2,075.6 ms** (min 2,073.6 ms) | **0.48 Hz** | 12 detections (`door handle`, `fire alarm`, 5× `hinge`, `power plugs and sockets`, `toy`, `vent`, `television`) |
-| `<MORE_DETAILED_CAPTION>` | 2,941.6 ms | 0.34 Hz | Single warm run |
+| Model & Task | GPU RAM | Latency (Mean / p99) | Rate | Notes |
+|---|---|---|---|---|
+| `microsoft/Florence-2-large` (0.77B, FP16) · `<CAPTION_TO_PHRASE_GROUNDING>` | 1.55 GB | **1,045.9 ms** | **0.96 Hz** | Grounded llama, stool, 3D printer into distinct boxes |
+| `microsoft/Florence-2-large` (0.77B, FP16) · `<OD>` (5-run warm) | 1.55 GB | **2,075.6 ms** (min 2,073.6 ms) | **0.48 Hz** | 12 detections (`door handle`, `fire alarm`, 5× `hinge`, outlet, `toy`, `vent`, `television`) |
+| `microsoft/Florence-2-large` (0.77B, FP16) · `<MORE_DETAILED_CAPTION>` | 1.55 GB | 2,941.6 ms | 0.34 Hz | Single warm run |
+| `microsoft/Florence-2-base` (0.23B, FP16) · `<OD>` (5-run warm) | **474.5 MB** | **445.0 ms** (min 444.2 ms) | **2.25 Hz** | **4.7× faster** than Large on `<OD>` |
+| `microsoft/Florence-2-base` (0.23B, FP16) · `<CAPTION_TO_PHRASE_GROUNDING>` (5-run warm) | **474.5 MB** | **524.5 ms** | **1.91 Hz** | **2.0× faster** than Large |
+| `lerobot/smolvla_base` (`SmolVLA` 450M, BF16 autocast, 15-run warm) | **0.97 GB peak** | **947.00 ms** / **948.30 ms** | **1.06 Hz** (50-step chunks = 52.8 steps/s) | 3× `256×256` camera inputs + 6-DoF state → `(1, 50, 6)` continuous actions |
 
 ## 4. Off-board LAN round-trip from Jetson `/dev/video0` (5-frame loops)
 
@@ -71,4 +77,4 @@ Live 640×480 frames captured and JPEG-encoded on `robot-jetson` (`2.7–3.2 ms`
 - **VLM tuning effect:** `moondream` warm frame-to-text latency dropped from 830 ms (DVFS, default Ollama) to 373 ms (`jetson_clocks` + Flash Attention + Q8 KV).
 - **Residency limit:** With default Ollama settings, keeping three models loaded concurrently reached `6997/7607 MiB` and spilled into zram swap. Set `OLLAMA_MAX_LOADED_MODELS=1` when testing single-model residency.
 - **Closed-set vs. open-vocabulary vision:** TensorRT FP16 YOLOv8n ran at 76.4 FPS live E2E (294 FPS raw GPU) with 0.12 ms p50–p99 spread, but COCO-80 labels missed non-COCO workshop objects. `Florence-2-Large` (1.55 GB) grounded arbitrary phrases and fine fixtures locally at ~0.5–1.0 Hz.
-- **Not measured here:** VLA policies (`SmolVLA`, `ACT`, `π0`), long-run Wi-Fi tail latency, and sustained thermal soak.
+- **Not measured here:** Larger off-board VLAs (`π0`, `GR00T`), single-camera compiled `SmolVLA`, long-run Wi-Fi tail latency, and sustained thermal soak.
