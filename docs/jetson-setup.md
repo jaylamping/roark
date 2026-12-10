@@ -1,53 +1,100 @@
 # Setting up the robot's Jetson Orin Nano
 
-**Status:** brought up and benchmarked 2026-12-09/10 (Joey). Follows [conventions/remote-access.md](../conventions/remote-access.md) and [conventions/architecture.md](../conventions/architecture.md). Where this page and a convention disagree, the convention wins and this page gets fixed.
+**Status:** first version 2026-12-10 (Joey). Follows [conventions/remote-access.md](../conventions/remote-access.md), [conventions/deploy.md](../conventions/deploy.md) and [conventions/architecture.md](../conventions/architecture.md). Where this page and a convention disagree, the convention wins and this page gets fixed.
 
-The Jetson is the on-robot perception and local inference computer. It is an `api` client to the Pi's realtime process and never owns a CAN bus ([architecture.md](../conventions/architecture.md#1-the-map)).
+The Jetson is the robot's future perception computer, intended to talk to the Pi's runtime as an `api` client and never write to a CAN bus ([architecture.md section 1](../conventions/architecture.md#1-the-map)). This page covers bringing the board up on the bench; dated bring-up records live in [jetson-setup-log.md](jetson-setup-log.md), and benchmark records live under [bench-results/jetson/](bench-results/jetson/2026-12-10/README.md).
 
-## 1. Hardware & storage
+## 1. Hardware
 
-| Component | Spec / State (2026-12-10) | Notes |
-|---|---|---|
-| Board | Jetson Orin Nano 8 GB Developer Kit (`p3768-0000+p3767-0005`) | Ampere `SM 8.7`, 8 SMs, 6× Cortex-A78AE, 7.43 GiB usable unified RAM |
-| Power rail | 12 V / 5 A fused on `buck12` J2 (bench: DC barrel supply) | `MAXN_SUPER` mode locks GPU to 1020 MHz, EMC to 3199 MHz, CPU to 1728 MHz |
-| M.2 Key M slot | **PCIe Gen3 ×4** (`8.0 GT/s × 4`, ~3.4–3.5 GB/s real ceiling) | Gen5 NVMe drives downshift to Gen3 ×4 and draw extra heat/power; skip them |
-| Current bench NVMe | 256 GB Phison E12 (`1987:5012`), **1.6 GB/s** `O_DIRECT` read | Temporary drive (~200 GB free); fine for RAM-resident benchmarks |
-| Target NVMe upgrade | **1 TB Samsung 990 Pro** (Gen4 ×4, DRAM) | Saturates Gen3 ×4 (~3.4 GB/s) with top 4K random IOPS and low power. Alternatives: SK hynix Platinum P41, SK hynix Gold P31 (lowest wattage), WD Black SN850X |
-| Bench test camera | Logitech CrystalCam (`046d:0894`, `/dev/video0`) | Used for VLM/vision tests; calibration rig uses Logitech BRIO |
+- **Board:** Jetson Orin Nano 8 GB Developer Kit (`p3768-0000` carrier + `p3767-0005` module, Ampere SM 8.7, 8 SMs, 6× Cortex-A78AE, 7.43 GiB usable unified RAM).
+- **NVMe slot:** The carrier has two M.2 Key-M slots: the **2280** slot is **PCIe Gen3 ×4** (~3.4–3.5 GB/s real ceiling), and the **2230** slot is **PCIe Gen3 ×2**. Install the OS NVMe in the **2280** slot. Gen5 drives downshift to Gen3 ×4 and draw extra heat/power.
+- **Power:** Use the DC barrel supply on the bench. On the robot, the Jetson runs off `buck12` J2 ([REV_B_PARTS.md](../hardware/power-board/REV_B_PARTS.md), [BUCK_LAYOUT.md](../hardware/power-board/buck12/BUCK_LAYOUT.md)).
+- **Cooling:** Stock active cooler fitted and unobstructed.
 
-## 2. Flashing JetPack 6.2.2 Super from `joey-pc` (WSL2 + `usbipd`)
+## 2. Flash JetPack 6.2.2 Super to QSPI and NVMe
 
-Direct NVMe + QSPI flashing runs from `joey-pc` using the `Nvidia_SDKM_Ubuntu_22.04_JetPack_6.2.2` WSL2 distro and `usbipd-win` (5.3.0), avoiding microSD bootstrap.
+Flashing updates the module's QSPI (Quad SPI) bootloader and formats the NVMe drive in one step. The primary path is an Ubuntu x86_64 host with NVIDIA SDK Manager or `l4t_initrd_flash.sh`. On Windows (`joey-pc`), flashing works from WSL2 using `usbipd-win` with the three WSL2 fixes below.
 
-### Physical recovery mode
+### Put the board in Force Recovery Mode
 
 1. Unplug DC barrel power from the Jetson.
 2. Jumper **`FC REC` to `GND`** on pins 9 and 10 of the 12-pin `J14` header underneath the Orin Nano module.
-3. Connect USB-C data cable from the Jetson to `joey-pc`.
-4. Plug in DC power. `usbipd list` on `joey-pc` shows `0955:7523 APX` (on bus `1-4`).
+3. Connect a USB-C data cable from the Jetson's USB-C port to the flashing host.
+4. Plug in DC power. On Linux, `lsusb` shows `0955:7523 NVIDIA Corp. APX` (NVIDIA's recovery bootloader interface). On Windows, `usbipd list` shows `0955:7523 APX`.
+5. Remove the `FC REC` jumper once `APX` is detected, before flashing, so the post-flash reboot boots into the NVMe instead of recovery.
 
-### Pre-configure headless user & SSH key
+### Pre-configure headless user and SSH key
 
-In `Nvidia_SDKM_Ubuntu_22.04_JetPack_6.2.2` as `root`:
+In the JetPack 6.2.2 (`R36.5.0`) `Linux_for_Tegra` directory as `root`:
 
 ```bash
 cd /home/nvidia/nvidia/nvidia_sdk/JetPack_6.2.2_Linux_JETSON_ORIN_NANO_TARGETS/Linux_for_Tegra
 ./tools/l4t_create_default_user.sh -u joey -n robot-jetson --accept-license
 ```
 
-Copy the Mac's `~/.ssh/id_ed25519.pub` into `rootfs/home/joey/.ssh/authorized_keys` (`chown -R 1000:1000`, `chmod 700 ~/.ssh`, `chmod 600 authorized_keys`).
+`l4t_create_default_user.sh` prints the randomly generated initial password for `joey`; save it until you rotate it on first boot. Stage your Mac's public SSH key directly into the **target rootfs** (not the host's `/root/.ssh`):
 
-### Three WSL2 flashing fixes (bench lessons, 2026-12-09)
+```bash
+install -d -m 700 -o 1000 -g 1000 rootfs/home/joey/.ssh
+install -m 600 -o 1000 -g 1000 /path/to/id_ed25519.pub rootfs/home/joey/.ssh/authorized_keys
+ls -la rootfs/home/joey/.ssh
+```
 
-1. **Disable WSL2 USB autosuspend before flashing.** Stock WSL2 defaults to `autosuspend = 2`, which causes a 10-second `urb->status -104` timeout on `Sending bct_br`. Once `tegrarcm_v2` fails mid-handshake, the Orin Nano BootROM stays wedged until a clean DC power-cycle back into recovery mode.
+Verify that UID 1000 matches `joey` in `rootfs/etc/passwd` before flashing.
+
+### WSL2 + `usbipd` fixes (when flashing from Windows)
+
+1. **Disable USB autosuspend in WSL2** (resets after `wsl --shutdown`). Linux defaults to `autosuspend = 2`, which causes a 10-second `urb->status -104` timeout during `Sending bct_br`. If `tegrarcm_v2` fails mid-handshake, power-cycle the Jetson back into recovery mode before retrying.
    ```bash
    echo -1 > /sys/module/usbcore/parameters/autosuspend
    for f in /sys/bus/usb/devices/*/power/control; do echo on > "$f" 2>/dev/null || true; done
    ```
-2. **Bind both USB identities in `usbipd` and use `--auto-attach`.** During `l4t_initrd_flash.sh`, the Jetson disconnects `0955:7523` (APX) and re-enumerates as `0955:7035` (initrd USB gadget) on the same bus ID. Both must be bound (`usbipd bind --busid 1-4`) while `usbipd attach --wsl --busid 1-4 --auto-attach` runs on Windows.
-3. **Patch initrd USB gadget from RNDIS to CDC-ECM for WSL2 6.18+.** Microsoft's stock WSL2 6.18 kernel disables `CONFIG_USB_NET_RNDIS_HOST` while keeping `CONFIG_USB_NET_CDCETHER=m` (`cdc_ether`). In `tools/kernel_flash/initrd_flash/nv_enable_remote.sh` (backup saved as `.bak`), switch `functions/rndis.usb0` to `functions/ecm.usb0` and remove the RNDIS-only `os_desc` lines, **keeping `cfg_str="${cfg_str}+RNDIS+L4T${instance}"`** so `l4t_initrd_flash_internal.sh` (line 551) still matches the configuration string. Note that `--flash-only` reuses `bootloader/boot0.img` without rebuilding it, so if editing `nv_enable_remote.sh` after Step 1, repack `boot0.img` with `abootimg -x`, `cpio`, and `bootloader/mkbootimg`.
+2. **Bind both USB identities and run `--auto-attach` on Windows.** During initrd flashing, the Jetson disconnects `0955:7523` (APX) and re-enumerates as `0955:7035` (initrd USB gadget) on the same bus ID (`<busid>` from `usbipd list`).
+   ```powershell
+   usbipd bind --busid <busid>
+   usbipd attach --wsl --busid <busid> --auto-attach
+   ```
+   When `0955:7035` appears for the first time as `Not shared`, run `usbipd bind --busid <busid>` again so `--auto-attach` attaches it automatically.
+3. **Switch the initrd gadget from RNDIS to CDC-ECM on WSL2 6.x kernels.** Upstream Linux disabled `CONFIG_USB_NET_RNDIS_HOST` for security; check your WSL2 kernel with `zgrep CONFIG_USB_NET /proc/config.gz` (`CONFIG_USB_NET_CDCETHER=m` is present). Before generating flash images, patch `tools/kernel_flash/initrd_flash/nv_enable_remote.sh` (save a `.bak` first) to use `ecm.usb0` while keeping the `+RNDIS+L4T` configuration string that `l4t_initrd_flash_internal.sh` matches:
+   ```diff
+   --- a/tools/kernel_flash/initrd_flash/nv_enable_remote.sh
+   +++ b/tools/kernel_flash/initrd_flash/nv_enable_remote.sh
+   @@ -140,17 +140,10 @@
+        cfg_str=""
 
-### Flash command (QSPI + NVMe, Super mode)
+        cfg_str="${cfg_str}+RNDIS+L4T${instance}"
+   -    func=functions/rndis.usb0
+   +    func=functions/ecm.usb0
+        mkdir -p "${func}"
+        ln -sf "${func}" "${cfg}"
+
+   -    echo 1 > os_desc/use
+   -    echo 0xcd > os_desc/b_vendor_code
+   -    echo MSFT100 > os_desc/qw_sign
+   -    echo RNDIS > "${func}/os_desc/interface.rndis/compatible_id"
+   -    echo 5162001 > "${func}/os_desc/interface.rndis/sub_compatible_id"
+   -    ln -sf "${cfg}" os_desc
+   -
+   @@ -173,9 +166,9 @@
+        # enable rndis0 for usb device mode
+   -    /bin/ip link set dev "$(cat functions/rndis.usb0/ifname)" up
+   -    /bin/ip a add fe80::1 dev "$(cat functions/rndis.usb0/ifname)"
+   -    /bin/ip a add fc00:1:1:"${instance}"::2/64 dev "$(cat functions/rndis.usb0/ifname)"
+   +    /bin/ip link set dev "$(cat functions/ecm.usb0/ifname)" up
+   +    /bin/ip a add fe80::1 dev "$(cat functions/ecm.usb0/ifname)"
+   +    /bin/ip a add fc00:1:1:"${instance}"::2/64 dev "$(cat functions/ecm.usb0/ifname)"
+   ```
+   If you apply this patch after `bootloader/boot0.img` was already generated, `--flash-only` reuses the old `boot0.img`. Either run a full flash or repack `boot0.img`:
+   ```bash
+   WORK=/tmp/repack_boot0
+   rm -rf "${WORK}" && mkdir -p "${WORK}/initrd" && cd "${WORK}"
+   abootimg -x "${L4T}/bootloader/boot0.img"
+   (cd initrd && zcat ../initrd.img | cpio -id && cp "${L4T}/tools/kernel_flash/initrd_flash/nv_enable_remote.sh" bin/ && chmod +x bin/nv_enable_remote.sh && find . | cpio -H newc -o | gzip -9 -n > ../initrd_new.img)
+   "${L4T}/bootloader/mkbootimg" --kernel zImage --ramdisk initrd_new.img --cmdline "$(sed -n 's/^cmdline = //p' bootimg.cfg)" -o "${L4T}/bootloader/boot0.img"
+   rm -rf "${WORK}"
+   ```
+
+### Run the flash
 
 ```bash
 modprobe cdc_ether
@@ -60,81 +107,100 @@ ADDITIONAL_DTB_OVERLAY_OPT="BootOrderNvme.dtbo" ./tools/kernel_flash/l4t_initrd_
   jetson-orin-nano-devkit-super internal
 ```
 
-Pull the `FC REC` jumper before the post-flash reboot completes. Once booted, stop the `usbipd --auto-attach` process on `joey-pc` so Windows exposes the booted USB-C Ethernet gadget (`0955:7020`, `192.168.55.1`).
+During initrd boot, confirm WSL sees a new USB Ethernet interface (`ip link` shows an `enx*` / `usb*` interface). After flashing completes and the Jetson reboots, stop the `usbipd --auto-attach` process on Windows so the booted USB-C gadget (`0955:7020`, `192.168.55.1`) is available to Windows.
 
-**Swapping to the 1 TB Samsung 990 Pro:** QSPI is already updated to JetPack 6.2.2 Super, and the generated images plus patched `boot0.img` remain cached on `joey-pc`. Re-flashing a new NVMe with `--flash-only` takes ~4 minutes.
+## 3. First boot, network & packages
 
-## 3. First boot, packages, power & hardening
-
-First-boot headless access over USB-C (before Wi-Fi/Ethernet):
+Before Ethernet or Wi-Fi is configured, reach the board over USB-C via `joey-pc`:
 
 ```bash
 ssh -J joey-pc joey@192.168.55.1
 ```
 
-Once connected to Wi-Fi via `sudo nmcli dev wifi connect "<SSID>" password "<PASS>"`, the board is directly reachable on the LAN as `joey@robot-jetson.local`.
+1. **Rotate `joey`'s password** from the generated initial password (`passwd`) and add `joey` to `video` (`sudo usermod -aG video joey`).
+2. **Verify NVMe root:** `df -h /` shows `/dev/nvme0n1p1` expanded to the full drive.
+3. **Connect to Wi-Fi** (using `--ask` so the passphrase stays out of shell history) or plug in Ethernet:
+   ```bash
+   sudo nmcli --ask dev wifi connect "<SSID>"
+   ```
+   After connecting, reach the board directly on the LAN as `ssh joey@<jetson-name>.local`.
+4. **Power mode:** Enable `MAXN_SUPER` (persists across reboots; raises frequency ceilings under dynamic voltage/frequency scaling, DVFS):
+   ```bash
+   sudo nvpmodel -m 2
+   sudo nvpmodel -q
+   ```
+   To lock clocks at their maximum (GPU 1020 MHz, EMC external memory controller 3199 MHz, CPU 1728 MHz) for a benchmark session, run `sudo jetson_clocks`. **Note:** `jetson_clocks` does not persist across reboot unless stored and restored via a systemd unit.
+5. **Install JetPack SDK and tools:**
+   ```bash
+   sudo apt-get update
+   sudo apt-get install -y nvidia-jetpack chrony ufw v4l-utils python3-pip ffmpeg htop curl
+   sudo pip3 install --no-cache-dir -U jetson-stats
+   ```
+   Add CUDA and TensorRT to `PATH` in `/etc/profile.d/cuda.sh`:
+   ```bash
+   export PATH="/usr/local/cuda/bin:/usr/src/tensorrt/bin:${PATH}"
+   export LD_LIBRARY_PATH="/usr/local/cuda/lib64:${LD_LIBRARY_PATH:-}"
+   ```
+6. **Freeze L4T packages** ([deploy.md section 6](../conventions/deploy.md)) so `apt upgrade` cannot rewrite QSPI or the kernel unattended:
+   ```bash
+   sudo apt-get purge -y unattended-upgrades
+   sudo apt-mark hold 'nvidia-l4t-*'
+   ```
+7. **Swap:** JetPack 6 enables zram swap by default (6 zram partitions, 3.7 GiB total). Unlike the Pi's realtime runtime, the Jetson is non-realtime; leave zram enabled unless a workload requires disabling it, and verify benchmark runs do not spill into swap.
 
-### Installed & configured (2026-12-09/10)
+## 4. Accounts, SSH, journald, Tailscale, firewall & time
 
-- **Power & clocks:** `sudo nvpmodel -m 2` (`MAXN_SUPER`) and `sudo jetson_clocks` (GPU locked 1020 MHz, EMC locked 3199 MHz, 6× CPU locked 1728 MHz).
-- **AI stack:** `nvidia-jetpack` (CUDA 12.6.68, TensorRT 10.3, cuDNN 9, OpenCV 4.8, VPI 3.2, `nvidia-container-toolkit`), `jetson-stats` (`jtop`), `v4l-utils`, `ffmpeg`, `htop`. CUDA and TensorRT binaries added to `PATH` via `/etc/profile.d/cuda.sh`.
-- **Ollama:** Installed natively (JetPack 6 / CUDA 12) with systemd override `/etc/systemd/system/ollama.service.d/jetson-tune.conf`:
-  ```ini
-  [Service]
-  Environment="OLLAMA_FLASH_ATTENTION=1"
-  Environment="OLLAMA_KV_CACHE_TYPE=q8_0"
-  ```
-- **Accounts & SSH (matches [pi-setup.md](pi-setup.md) section 7):**
-  - `joey` password rotated from initial generated password; added to `video` group.
-  - `agent` user created with passwordless sudo (`/etc/sudoers.d/020_agent`).
-  - `/etc/ssh/sshd_config.d/00-robot.conf` sets `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no` (`00-` prefix ensures it wins over cloud-init; verified via `sshd -T`).
-- **Logs & time:** `chrony` synced (Stratum 2, ~4.5 µs offset); persistent `journald` capped at 512 MB (`/etc/systemd/journald.conf.d/robot.conf`); `unattended-upgrades` not installed.
-- **Tailscale & firewall (matches [remote-access.md](../conventions/remote-access.md)):**
-  - `sudo tailscale up --ssh --advertise-tags=tag:robot` and `sudo tailscale set --auto-update=false`.
-  - Verified node: `robot-jetson.tail0b414.ts.net` (`100.70.236.39`), tag `tag:robot`, key expiry disabled, direct peer-to-peer reachable from Mac, outbound tailnet connections blocked by ACL.
-  - `ufw` active: default deny incoming; allow `tailscale0`, LAN SSH (`22/tcp`) and mDNS (`5353/udp`), and USB-C SSH (`192.168.55.0/24`).
+Follow the same conventions as [pi-setup.md sections 6–10](pi-setup.md) and [remote-access.md](../conventions/remote-access.md):
 
-## 4. Benchmarks (2026-12-09/10)
+1. **Accounts & SSH:** Create `agent` with passwordless sudo (`/etc/sudoers.d/020_agent`, checked with `visudo -cf`), and write `/etc/ssh/sshd_config.d/00-robot.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`). Reload `ssh` and confirm with `sudo sshd -T | grep -i -E '^(passwordauthentication|permitrootlogin)'`.
+2. **Journald:** Cap persistent logs at 512 MB in `/etc/systemd/journald.conf.d/robot.conf` ([pi-setup.md section 6](pi-setup.md#6-journald)).
+3. **Tailscale:** Confirm `tag:robot` is in `tagOwners` and has an `ssh` rule in the tailnet policy ([pi-setup.md section 8](pi-setup.md#8-tailscale)), then install from Tailscale's official apt repository and join:
+   ```bash
+   curl -fsSL https://tailscale.com/install.sh | sh
+   sudo tailscale up --ssh --advertise-tags=tag:robot
+   sudo tailscale set --auto-update=false
+   ```
+   Approve the node in the Tailscale admin console and confirm `tag:robot` and disabled key expiry.
+4. **Firewall (`ufw`):** Scope SSH and mDNS to the LAN subnet (matching [pi-setup.md section 9](pi-setup.md#9-firewall)), plus optional bench-only USB-C fallback:
+   ```bash
+   sudo ufw default deny incoming
+   sudo ufw default allow outgoing
+   sudo ufw allow in on tailscale0
+   sudo ufw allow from <lan-subnet> to any port 22 proto tcp
+   sudo ufw allow from <lan-subnet> to any port 5353 proto udp
+   sudo ufw allow from 192.168.55.0/24 to any port 22 proto tcp   # bench USB-C gadget fallback
+   sudo ufw --force enable
+   ```
+5. **Time (`chrony`):** Check `chronyc tracking`. On the bench, `chrony` syncs to public NTP pools; when deployed alongside the Pi without internet, point `chrony` at the Pi's clock source ([PLAN "Observability"](../PLAN.md#observability-tenet-8)).
 
-All tuned numbers measured in `MAXN_SUPER` with `jetson_clocks` locked, Ollama Flash Attention + Q8 KV enabled, and each model loaded alone (100% GPU, zero swap).
+## 5. Optional: Ollama (local LLM/VLM benchmarking)
 
-### Compute, memory & TensorRT vision
+Ollama binds to `127.0.0.1:11434` by default (local only). To enable Flash Attention, Q8 KV cache (requires Flash Attention), and single-model residency in unified RAM, add `/etc/systemd/system/ollama.service.d/jetson-tune.conf`:
 
-| Benchmark | DVFS (`MAXN_SUPER` default) | Locked (`jetson_clocks`) | Notes |
-|---|---|---|---|
-| Unified RAM bandwidth (CUDA D2D) | 54.2 GB/s | **78.4 GB/s** | +45% (EMC locked 3199 MHz) |
-| FP16 TensorCore GEMM (4096×4096) | 7.29 TFLOPS (FP32 acc) | **15.36 TFLOPS** (FP16 acc) | 8.9 ms/iter, GPU locked 1020 MHz |
-| ResNet-50 (224×224) TensorRT 10.3 | 2.44 ms (**409 FPS**, FP16) | **1.227 ms (815 FPS, INT8 + CUDA Graph)** | p99 = 1.231 ms (4 µs jitter) |
-| Power & thermals | 4.6 W idle (`46.9 °C` GPU) | `52.8 °C` GPU / `50.5 °C` CPU post-load | Well below thermal throttle |
-| Local LAN RTT to `joey-pc` | — | **2 ms avg** (min 2 ms / max 4 ms) | Home 2.5G+ Wi-Fi |
+```ini
+[Service]
+Environment="OLLAMA_FLASH_ATTENTION=1"
+Environment="OLLAMA_KV_CACHE_TYPE=q8_0"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+```
 
-### Dense vs. RAM-resident MoE & live webcam VLM
+Then `sudo systemctl daemon-reload && sudo systemctl restart ollama`.
 
-| Model | Architecture (Total / Active) | GPU RAM | TTFT | Short Output / Frame | Decode Speed | Prompt Eval |
-|---|---|---|---|---|---|---|
-| `granite3.1-moe:1b` | MoE (1.3B / 400M) | 1.6 GB | **42.4 ms** | **316.9 ms** (32-tok JSON) | **109.8 tok/s** | 2,129 tok/s |
-| `OLMoE-1B-7B` (Q4_K_M) | MoE (6.9B / 1.3B) | 4.5 GB | 112.9 ms | 684.2 ms (32-tok JSON) | **65.1 tok/s** | 384 tok/s |
-| `granite3.1-moe:3b` | MoE (3.3B / 800M) | 2.2 GB | 83.9 ms | 585.0 ms (32-tok JSON) | **60.0 tok/s** | 994 tok/s |
-| `qwen2.5:1.5b` | Dense (1.5B) | 1.3 GB | 49.6 ms | 679.1 ms (32-tok JSON) | 46.1 tok/s | — |
-| `qwen2.5:3b` | Dense (3.0B) | 2.2 GB | 85.4 ms | 1,124.5 ms (32-tok JSON) | 27.9 tok/s | 790 tok/s |
-| `moondream` VLM | Vision + LM (live `/dev/video0`) | 1.7 GB | **260.0 ms** | **373.3 ms (2.68 Hz)** | 26.8 tok/s | — |
+## 6. Checks when done
 
-**Key memory constraint:** Keeping three models loaded simultaneously pushed RAM to `6997/7607 MiB` and touched swap. Production workloads on the Jetson must keep one resident model (or explicitly set `keep_alive`) so active memory stays comfortably below ~5 GiB.
+- `df -h /` shows `/dev/nvme0n1p1` mounted as `/` and expanded.
+- `nvpmodel -q` reports `MAXN_SUPER`.
+- `apt-mark showhold` includes `nvidia-l4t-*`.
+- `sudo sshd -T | grep -i -E '^(passwordauthentication|permitrootlogin)'` reports `no` for both; key SSH works.
+- `tailscale status --json` shows `Tags: ["tag:robot"]`, `KeyExpiry: null`, and auto-update off; Tailscale SSH check mode works for `joey`.
+- `sudo ufw status verbose` shows incoming denied, `tailscale0` allowed, and SSH/mDNS scoped to `<lan-subnet>`.
+- `chronyc tracking` is synced.
+- `nvcc --version` and `/usr/src/tensorrt/bin/trtexec --help` succeed.
 
-## 5. Compute split & model-design takeaways (Joey, 2026-12-10)
+## Sources
 
-Because the robot operates at home/office with 2 ms Wi-Fi RTT to `joey-pc` (RTX 5080, 16 GB GDDR7, ~960 GB/s, native FP4/FP8), heavy non-latency-critical or large-parameter workloads offload to `joey-pc` rather than fighting the Jetson's 7.43 GiB RAM limit.
-
-| Tier | Host | Rate | Workload & Models |
-|---|---|---|---|
-| Hard realtime control & safety | Pi 5 | 250 Hz | Rust `runtime`, CAN loops, limits, gravity FF. Zero network dependency |
-| Local perception & reflex | `robot-jetson` (8 GB) | 60–120+ Hz vision; 10–50 Hz local policy | TensorRT INT8/FP16 vision (YOLO, AprilTags, depth), camera compression/streaming, local fallback VLA (`SmolVLA` ~450M / `ACT` / Diffusion Policy), fast RAM-resident MoE router |
-| Heavy VLA & reasoning | `joey-pc` (RTX 5080, 2 ms LAN) | 20–50 Hz action chunks; 1–5 Hz reasoning | Large generalist VLAs (`π0` / `π0.5`, `OpenVLA-OFT`, `Isaac GR00T`), sharp VLMs (`Qwen2.5-VL` / `Qwen3-VL`), large MoEs |
-| Optional cloud System-2 | Cloud API | 0.5–2 Hz | `Gemini Robotics-ER 2` (`gemini-robotics-er-2-streaming-preview`) for long-horizon spatial planning and failure recovery |
-
-### Practical rules for quantization, MoEs & NVMe offloading
-
-- **Mixed precision for VLAs:** Quantizing the language/vision backbone to Q4/INT8 (calibrated on real robot camera frames for INT8 vision) loses very little. **Keep continuous VLA action heads and spatial projection layers in FP16**; sub-FP16 action heads introduce trajectory jitter and grasp misses while saving almost no memory.
-- **RAM-resident MoEs beat dense models on Orin Nano:** Because decode is memory-bandwidth-bound, a 6.9B-total / 1.3B-active MoE (`OLMoE-1B-7B`) runs 2.3× faster than dense 3B while staying 100% in unified RAM.
-- **NVMe KV-cache yes; NVMe weight streaming no (for realtime loops):** PCIe Gen3 ×4 (~3.4 GB/s) is ~25–30× slower than unified RAM (78.4 GB/s), so streaming cold model weights/experts from NVMe causes 200–800 ms jitter spikes. By contrast, **4 KiB-aligned sparse KV-cache / prefix caching** (the technique behind `MiniMax-AI/MFlashKV`) only fetches small blocks per token and pairs well with Orin Nano's unified memory (zero PCIe copy between `O_DIRECT`/`io_uring` reads and GPU) and a high-4K-IOPS NVMe like the Samsung 990 Pro.
-- **Network direction with Tailscale ACL:** `tag:robot` cannot initiate outbound tailnet connections ([remote-access.md](../conventions/remote-access.md#2-the-access-policy-lives-in-git)). For the Jetson ↔ `joey-pc` 5080 inference link, either have `joey-pc` initiate the connection to `robot-jetson` or use the direct local LAN (`192.168.1.x`).
+- NVIDIA Jetson Linux R36.5 Quick Start (Orin Nano Super NVMe/QSPI): https://docs.nvidia.com/jetson/archives/r36.5/DeveloperGuide/IN/QuickStart.html
+- NVIDIA Jetson Orin Nano Dev Kit Carrier Board Hardware Layout (M.2 2280 ×4 / 2230 ×2, J14 recovery): https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html
+- NVIDIA Jetson Linux R36.5 Power Management (`nvpmodel`, `jetson_clocks`): https://docs.nvidia.com/jetson/archives/r36.5/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html
+- NVIDIA SDK Manager WSL2 notes: https://docs.nvidia.com/sdk-manager/wsl-systems/
+- Ollama environment configuration: https://github.com/ollama/ollama/blob/main/envconfig/config.go
