@@ -1,0 +1,50 @@
+# Jetson Orin Nano 8 GB Super baseline benchmarks (2026-12-10)
+
+Measured on `robot-jetson` ([jetson-setup-log.md](../../../jetson-setup-log.md)) on 2026-12-09 to 2026-12-10.
+
+## Environment
+
+- **Board:** Jetson Orin Nano 8 GB Dev Kit (`p3768-0000` + `p3767-0005`), stock active cooler, DC barrel supply
+- **OS / SDK:** JetPack 6.2.2 (`R36.5.0`, kernel `5.15.185-tegra`), CUDA `12.6.68`, TensorRT `10.3.0.30`, Ollama `0.40.21`
+- **Power mode:** `MAXN_SUPER` (`nvpmodel -m 2`). Runs marked **locked** had `sudo jetson_clocks` active (GPU 1020 MHz, EMC 3199 MHz, CPU 1728 MHz); runs marked **DVFS** did not.
+- **Swap:** Default JetPack zram enabled (3.7 GiB). Each LLM/MoE run unloaded the prior model (`keep_alive: 0`) so only one model was resident (100% GPU).
+- **Ollama overrides (tuned runs):** `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0`.
+
+## 1. Compute, memory bandwidth & TensorRT vision
+
+Each row states the exact configuration tested; rows with different precision or CUDA Graph flags are separate configurations, not clock-only deltas.
+
+| Workload | Configuration | Clocks | Result | Notes |
+|---|---|---|---|---|
+| CUDA D2D `cudaMemcpy` (256 MiB × 20, read + write counted) | FP/raw bytes | DVFS | **54.2 GB/s** | `2 * 256 MiB * 20 / elapsed` |
+| CUDA D2D `cudaMemcpy` (256 MiB × 20, read + write counted) | FP/raw bytes | Locked | **78.4 GB/s** | +45% over DVFS (EMC 3199 MHz) |
+| cuBLAS GEMM (4096×4096, 20 iters, 3 warmup) | FP16 inputs, **FP32 acc**, TensorOp | DVFS | **7.29 TFLOPS** (18.9 ms/iter) | `CUBLAS_COMPUTE_32F` |
+| cuBLAS GEMM (4096×4096, 30 iters, 5 warmup) | FP16 inputs, **FP16 acc**, TensorOp | Locked | **15.36 TFLOPS** (8.9 ms/iter) | `CUBLAS_COMPUTE_16F` |
+| TensorRT ResNet-50 v2 (`data:1x3x224x224`, `--warmUp=1000 --duration=5 --noDataTransfers`) | **FP16** | DVFS | **2.44 ms** mean (**409 FPS**), p99 2.45 ms | `resnet50-v2-7.onnx` |
+| TensorRT ResNet-50 v2 (`data:1x3x224x224`, `--warmUp=1000 --duration=5 --noDataTransfers`) | **INT8 + FP16 + `--useCudaGraph`** | Locked | **1.227 ms** mean (**815 FPS**), p99 1.231 ms | `resnet50-v2-7.onnx`, GPU compute time only |
+| NVMe sequential read (`dd if=/dev/nvme0n1 bs=4M count=256 iflag=direct`) | Temporary 256 GB Phison E12 | Locked | **1.6 GB/s** | 2280 Gen3 ×4 slot |
+| `tegrastats` idle / post-load snapshot | Stock cooler | DVFS → Locked | 4.6 W idle (`46.9 °C` GPU) → `52.8 °C` GPU / `50.5 °C` CPU | Snapshot after the locked benchmark script |
+
+## 2. Ollama LLM, MoE & live webcam VLM (locked clocks)
+
+All runs below used `jetson_clocks`, `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0`, context `4096`, `temperature: 0.1`, one warmup call before timing, and 100% GPU offload verified via `ollama ps`.
+
+- **Short command prompt (`num_predict=32`):** `'Return JSON only: {"action":"reach","target":[0.4,0.2,0.8]} for picking up a red mug on a table.'` (dense Qwen runs used `"picking up a cup."`)
+- **Long generation prompt (`num_predict=128`):** `"In 4 concise bullet points, explain how a humanoid robot coordinates a 250 Hz motor controller with a 20 Hz vision-language-action model."`
+- **VLM input:** Single 640×480 JPEG frame captured from `/dev/video0` (Logitech CrystalCam) with `ffmpeg`; prompt `"List objects in 8 words."` (`num_predict=32`).
+
+| Model (exact Ollama tag) | Digest | Arch (Total / Active) | Unified RAM (`ollama ps`) | Short Cmd TTFT | Short Cmd Wall (32 tok) | Decode (tok/s) | Prompt Eval (tok/s, 128-tok run) |
+|---|---|---|---|---|---|---|---|
+| `granite3.1-moe:1b` | `3269ce3e31ea` | MoE (1.3B / 400M) | 1.6 GB | **42.4 ms** | **316.9 ms** | **109.8** (short) / **109.1** (long) | 2,129.2 |
+| `hf.co/allenai/OLMoE-1B-7B-0125-Instruct-GGUF:Q4_K_M` | `15c5f348f7c6` | MoE (6.9B / 1.3B) | 4.5 GB | 191.9 ms (short) / 112.9 ms (long) | 684.2 ms | **65.1** (short) / **63.9** (long) | 384.2 |
+| `granite3.1-moe:3b` | `b43d80d7fca7` | MoE (3.3B / 800M) | 2.2 GB | 83.9 ms | 585.0 ms | **60.0** (short) / **59.2** (long) | 993.6 |
+| `qwen2.5:1.5b` | `65ec06548149` | Dense (1.5B) | 1.3 GB | 49.6 ms | 679.1 ms | 46.1 | — |
+| `qwen2.5:3b` | `357c53fb659c` | Dense (3.0B) | 2.2 GB | 85.4 ms | 1,124.5 ms | 27.9 | 789.6 (DVFS 114-tok run) |
+| `moondream:latest` (VLM) | `55fc3abd3867` | Vision + LM | 1.7 GB | **260.0 ms** (incl. vision encode) | **373.3 ms** (2.68 Hz) | 26.8 | — |
+
+## 3. Observations scoped to these runs
+
+- **MoE vs. dense decode on this board:** `OLMoE-1B-7B` (`Q4_K_M`, 6.9B total / 1.3B active, 4.5 GB RAM) decoded 2.3× faster than dense `qwen2.5:3b` (65.1 vs. 27.9 tok/s) while staying 100% in unified RAM. Prompt eval was slower than dense `qwen2.5:3b` (384 vs. 790 tok/s), and output quality was not systematically evaluated.
+- **VLM tuning effect:** `moondream` warm frame-to-text latency dropped from 830 ms (DVFS, default Ollama) to 373 ms (`jetson_clocks` + Flash Attention + Q8 KV).
+- **Residency limit:** With default Ollama settings, keeping three models loaded concurrently reached `6997/7607 MiB` and spilled into zram swap. Set `OLLAMA_MAX_LOADED_MODELS=1` when testing single-model residency.
+- **Not measured here:** End-to-end camera-to-policy latency, VLA models (`SmolVLA`, `ACT`, `π0`), Wi-Fi tail latency (only a 4-packet ICMP ping from `joey-pc` was run: min 2 ms / max 4 ms / avg 2 ms), and sustained thermal soak.
