@@ -67,7 +67,7 @@ CASES = {
         layer_axis=1,
         material="PET-GF15",
         fixtures=[
-            ("fixed", (X0 - 30, -56.5, -11, X0 + 30, -55.5, 11), "plane"),
+            ("fixed", (X0 - 30, -59.0, -11, X0 + 30, -58.0, 11), "plane"),
         ],
         loads=[
             # True neutral peak Pitch stall FBD (2x HLS3915M @ 1.39 N.m / 21 mm = 66.2 N/rod -> 2.25 N.m Pitch)

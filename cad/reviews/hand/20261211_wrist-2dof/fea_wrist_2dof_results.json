@@ -18,28 +18,28 @@
     "sf_layer": 3.33,
     "max_disp_mm": null,
     "pass_wrist_gate": true,
-    "elapsed_s": 26.5
+    "elapsed_s": 26.7
   },
   "palm_yoke_ear_stall": {
     "case": "palm_yoke_ear_stall",
     "file": "hand_wrist_palm_yoke_left.SLDPRT",
     "material": "PET-GF15",
-    "nodes": 11408,
-    "elements": 6358,
-    "vm_raw_mpa": 40.11,
-    "vm_p999_mpa": 29.45,
-    "vm_away_mpa": 40.11,
+    "nodes": 14336,
+    "elements": 8388,
+    "vm_raw_mpa": 39.13,
+    "vm_p999_mpa": 28.78,
+    "vm_away_mpa": 37.98,
     "peak_xyz_mm": [
-      185.0,
-      -51.5,
-      2.8
+      227.0,
+      -58.5,
+      -6.2
     ],
-    "layer_tensile_mpa": 40.11,
-    "sf_bulk": 1.25,
-    "sf_layer": 0.95,
+    "layer_tensile_mpa": 37.98,
+    "sf_bulk": 1.32,
+    "sf_layer": 1.0,
     "max_disp_mm": null,
     "pass_wrist_gate": false,
-    "elapsed_s": 36.6
+    "elapsed_s": 38.6
   },
   "spider_6061_fbd_stall": {
     "case": "spider_6061_fbd_stall",
@@ -60,6 +60,6 @@
     "sf_layer": 7.13,
     "max_disp_mm": null,
     "pass_wrist_gate": true,
-    "elapsed_s": 9.4
+    "elapsed_s": 9.3
   }
 }

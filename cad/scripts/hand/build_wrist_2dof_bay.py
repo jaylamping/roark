@@ -278,15 +278,15 @@ def build_palm_yoke():
     name = "hand_wrist_palm_yoke_left"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
 
-    # 1. Slim 19x56 mm palm root flange at Y = -56.0..-51.5 (15.5 mm below Y_UJ -> clears Pitch ears at +-28 deg dev!)
-    extrude(d, ysk(d, -56.0, "PALM_FLANGE",
-                   lambda s: s.rpoly(rect_pts((X0, -56.0, Z0), X, Z, 56.0, 19.0), [4.5] * 4)),
-            "PALM_FLANGE", 4.5, Y)
+    # 1. Slim 19x56 mm palm root flange at Y = -58.5..-51.5 (7.0 mm thick, top at -51.5 -> unchanged 0-clash clearance!)
+    extrude(d, ysk(d, -58.5, "PALM_FLANGE",
+                   lambda s: s.rpoly(rect_pts((X0, -58.5, Z0), X, Z, 56.0, 19.0), [4.5] * 4)),
+            "PALM_FLANGE", 7.0, Y)
 
-    # 2. Central Deviation-fork base bridge (X = X0 +- 6.0, Z = -15.0..+15.0, Y = -56.0..-49.5)
-    extrude(d, ysk(d, -56.0, "DEV_BRIDGE",
-                   lambda s: s.rpoly(rect_pts((X0, -56.0, Z0), X, Z, 12.0, 30.0), [2.5] * 4)),
-            "DEV_BRIDGE", 6.5, Y)
+    # 2. Central Deviation-fork base bridge (X = X0 +- 6.0, Z = -15.0..+15.0, Y = -58.5..-49.5)
+    extrude(d, ysk(d, -58.5, "DEV_BRIDGE",
+                   lambda s: s.rpoly(rect_pts((X0, -58.5, Z0), X, Z, 12.0, 30.0), [2.5] * 4)),
+            "DEV_BRIDGE", 9.0, Y)
 
     # 3. Twin sculpted Deviation clevis forks rising to Y_UJ = -36.0 at Z = +-10.2..+-15.0 mm (4.8 mm thick, 12 mm wide!)
     for side, z0 in (("REAR", -15.0), ("FRONT", 10.2)):
@@ -296,9 +296,9 @@ def build_palm_yoke():
 
     # 4. Twin outboard X-aligned M3 ball-stud ears at |X| = 10.5..14.8 (4.3 mm thick), Z = +14.0..+21.0 (7.0 mm wide!)
     # A 3.2 mm standoff M3 steel ball stud on the outer X = +-14.8 face puts the ball center at EXACT (+-18.0, 0, +17.0)!
-    extrude(d, ysk(d, -56.0, "EAR_APRON",
-                   lambda s: s.rpoly(rect_pts((X0, -56.0, Z0 + 14.0), X, Z, 29.6, 14.0), [2.5] * 4)),
-            "EAR_APRON", 4.5, Y)
+    extrude(d, ysk(d, -58.5, "EAR_APRON",
+                   lambda s: s.rpoly(rect_pts((X0, -58.5, Z0 + 14.0), X, Z, 29.6, 14.0), [2.5] * 4)),
+            "EAR_APRON", 7.0, Y)
     for side, x0 in (("L", X0 - 14.8), ("R", X0 + 10.5)):
         extrude(d, xsk(d, x0, f"PUSHROD_EAR_{side}",
                        lambda s, x=x0: s.rpoly(rect_pts((x, -44.0, Z0 + 17.5), Y, Z, 21.0, 7.0), [3.2] * 4)),
@@ -313,7 +313,7 @@ def build_palm_yoke():
 
     # 5. Central Ø10 mm hollow Bowden tunnel + 6x distal PTFE sheath anchor pockets
     rev_y(d, "PALM_BOWDEN_BORE", [
-        (0.0, -56.5), (5.0, -56.5), (5.0, -49.0), (0.0, -49.0),
+        (0.0, -59.0), (5.0, -59.0), (5.0, -49.0), (0.0, -49.0),
     ], cx=X0, cz=Z0, cut=True)
 
     # 6. MR84ZZ (Ø8.08 x 3.1 mm) outer bearing pockets + Ø4.8 mm inner pin clearance bores + M2 cap holes
@@ -331,10 +331,10 @@ def build_palm_yoke():
             "DEV_CAP_M2", 32.0, Z, cut=True)
 
     # 7. 4x M3 palm root mounting clearance holes at (X0 +- 21.0, Z = +-4.5)
-    extrude(d, ysk(d, -56.5, "PALM_MOUNT_M3",
-                   lambda s: [s.circle((X0 + dx, -56.5, dz), 1.7)
+    extrude(d, ysk(d, -59.0, "PALM_MOUNT_M3",
+                   lambda s: [s.circle((X0 + dx, -59.0, dz), 1.7)
                               for dx in (-21.0, 21.0) for dz in (-4.5, 4.5)]),
-            "PALM_MOUNT_M3", 6.0, Y, cut=True)
+            "PALM_MOUNT_M3", 8.5, Y, cut=True)
 
     return finish_part(d, name, "2-DOF sculpted palm output yoke (MR84ZZ Deviation fork + X-aligned M3 ball-stud ears)")
 
