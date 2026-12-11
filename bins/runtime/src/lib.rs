@@ -26,6 +26,8 @@ mod realtime;
 mod request;
 mod roster;
 #[cfg(target_os = "linux")]
+mod server;
+#[cfg(target_os = "linux")]
 mod start;
 
 #[cfg(target_os = "linux")]
@@ -43,5 +45,7 @@ pub use request::{
     BusStop, Clear, ClearAt, ClearRefused, Reply, Scope, StopAt, route_clear, route_stop,
 };
 pub use roster::{JointSet, MAX_JOINTS, Roster, RosterJoint, TooManyJoints, UnknownJoint, Wire};
+#[cfg(target_os = "linux")]
+pub use server::{ApiServer, ApiServerConfig, ApiServerError};
 #[cfg(target_os = "linux")]
 pub use start::{BusEnd, EndError, Runtime, RuntimeConfig, RuntimeExit, StartError, StartInfo};

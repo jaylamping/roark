@@ -121,11 +121,11 @@ api       (message types; used by runtime, ui bridge, mcp, robot-cli)
 telemetry (leaf for producers: takes events, depends on nothing above; can hands it each tick's frames)
 
 can --> robstride, telemetry        safety --> can, robstride, skeleton
-runtime --> can, robstride, safety, skeleton, telemetry
+runtime --> api, can, robstride, safety, skeleton, telemetry
 
 can-bench (bin) --> nothing in the workspace      candump-rotate (bin) --> nothing in the workspace
-robot-cli (bin) --> robstride, skeleton        sim-drive (bin) --> robstride, skeleton
-sim-suite (tests only) --> can, runtime, safety, sim-drive, skeleton, robstride, telemetry
+robot-cli (bin) --> api, robstride, skeleton      sim-drive (bin) --> robstride, skeleton
+sim-suite (tests only) --> api, can, runtime, safety, sim-drive, skeleton, robstride, telemetry
 ```
 
 - Arrows only point toward the leaves. No cycles, no "utils" or "common" crate that everything imports.

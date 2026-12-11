@@ -16,6 +16,7 @@ rtrb.workspace = true
 thiserror = { workspace = true, features = ["std"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+api.workspace = true
 nix.workspace = true
 telemetry.workspace = true
 thread-priority.workspace = true

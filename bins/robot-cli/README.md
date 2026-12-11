@@ -1,8 +1,8 @@
 # robot-cli
 
-The operator's command line. Today it has one command, `disable`: the independent stop that systemd runs after the
-runtime exits (`ExecStopPost`, PLAN item 3). Scan, set-ID, parameter reads and checks join it as clients of the runtime's
-`api` once that socket exists (PLAN item 3a).
+The operator's command line. It talks to `runtime` over its local Unix-domain `api` socket (`status`, `stop`, `clear`,
+`enable`, `scan`, `set-id`, PLAN item 3a), and keeps the independent `disable` command that systemd runs after the
+runtime exits (`ExecStopPost`, PLAN item 3).
 
 ## What it does
 

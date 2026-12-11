@@ -462,6 +462,7 @@ dependencies = [
 name = "robot-cli"
 version = "0.1.0"
 dependencies = [
+ "api",
  "nix",
  "robstride",
  "serde_json",
@@ -487,6 +488,7 @@ checksum = "5974e397833d890f2f74963408e0d4a6cd8eda2f6a445ae06750291b5d7a997e"
 name = "runtime"
 version = "0.1.0"
 dependencies = [
+ "api",
  "can",
  "mcap",
  "nix",
@@ -635,6 +637,7 @@ dependencies = [
 name = "sim-suite"
 version = "0.1.0"
 dependencies = [
+ "api",
  "can",
  "mcap",
  "nix",

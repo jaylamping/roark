@@ -10,6 +10,7 @@ publish.workspace = true
 build = "../runtime/build.rs"
 
 [dependencies]
+api.workspace = true
 robstride.workspace = true
 skeleton.workspace = true
 serde_json.workspace = true

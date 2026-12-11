@@ -34,7 +34,10 @@ mod linux {
     use nix::fcntl::{Flock, FlockArg};
     use nix::sys::signal::{SigSet, Signal, kill};
     use nix::unistd::getpid;
-    use runtime::{BUS_PRIORITY, CONTROL_PRIORITY, Realtime, Runtime, RuntimeConfig, RuntimeExit};
+    use runtime::{
+        ApiServer, ApiServerConfig, BUS_PRIORITY, CONTROL_PRIORITY, Realtime, Runtime,
+        RuntimeConfig, RuntimeExit,
+    };
 
     use crate::notify::{Notify, watchdog};
 
@@ -50,7 +53,7 @@ mod linux {
     const LOCK_PATH: &str = "/run/robot/runtime.lock";
 
     const USAGE: &str = "usage: runtime [--skeleton <file>] [--sessions <dir>] [--hz <n>] [--lock <file>] \
-                         [--no-realtime]";
+                         [--socket <path>] [--operator-uid <uid>] [--no-realtime]";
 
     /// Take the lock at `path` without waiting. It is never released before the process ends: leaked, so no drop can
     /// let it go early.
@@ -75,24 +78,40 @@ mod linux {
         }
     }
 
-    fn args() -> Result<(RuntimeConfig, PathBuf), String> {
+    struct ParsedArgs {
+        config: RuntimeConfig,
+        lock: PathBuf,
+        socket: PathBuf,
+        operator_uid: Option<u32>,
+    }
+
+    fn args() -> Result<ParsedArgs, String> {
         let mut config = RuntimeConfig {
             skeleton: PathBuf::from("config/skeleton.yaml"),
             sessions: PathBuf::from("/var/lib/robot/sessions"),
             hz: 250,
             operator: std::env::var("USER").unwrap_or_else(|_| "unknown".to_owned()),
             git_revision: env!("ROARK_GIT_REVISION").to_owned(),
-            // Nothing in the binary reads them until the `api` does.
-            views: false,
+            views: true,
             // The robot's; a start that can't have it is refused.
             realtime: Realtime::Fifo,
         };
         let mut lock = PathBuf::from(LOCK_PATH);
+        let mut socket = PathBuf::from(api::DEFAULT_SOCKET_PATH);
+        let mut operator_uid = None;
         let mut it = std::env::args().skip(1);
         while let Some(flag) = it.next() {
             let mut value = || it.next().ok_or(format!("{flag} needs a value"));
             match flag.as_str() {
                 "--lock" => lock = PathBuf::from(value()?),
+                "--socket" => socket = PathBuf::from(value()?),
+                "--operator-uid" => {
+                    operator_uid = Some(
+                        value()?
+                            .parse()
+                            .map_err(|e| format!("--operator-uid: {e}"))?,
+                    );
+                }
                 "--skeleton" => config.skeleton = PathBuf::from(value()?),
                 "--sessions" => config.sessions = PathBuf::from(value()?),
                 "--hz" => config.hz = value()?.parse().map_err(|e| format!("--hz: {e}"))?,
@@ -100,7 +119,12 @@ mod linux {
                 other => return Err(format!("unknown argument {other}; {USAGE}")),
             }
         }
-        Ok((config, lock))
+        Ok(ParsedArgs {
+            config,
+            lock,
+            socket,
+            operator_uid,
+        })
     }
 
     /// What was checked at startup (logging.md section 4).
@@ -309,7 +333,12 @@ mod linux {
         // Panics abort the process (Cargo.toml, rust.md section 4); the hook makes sure the reason reaches the journal
         // first, once, naming the thread. The drives go limp 50 ms after the last command (`drive.can_timeout`).
         std::panic::set_hook(Box::new(panic_line));
-        let (config, lock_path) = match args() {
+        let ParsedArgs {
+            config,
+            lock: lock_path,
+            socket: socket_path,
+            operator_uid,
+        } = match args() {
             Ok(c) => c,
             Err(e) => {
                 say(&e);
@@ -359,39 +388,45 @@ mod linux {
         }
         // Without the watcher a run that ends on its own goes unnoticed until a signal, and the watchdog is never fed:
         // end now rather than run blind.
-        let mut clean = true;
         let finished = runtime.finished();
+        let progress = runtime.progress();
         let notify = notify.map(Arc::new);
         let ending = Arc::new(AtomicBool::new(false));
+        let api_server = match spawn_api(
+            runtime,
+            &socket_path,
+            operator_uid,
+            &config,
+            Arc::clone(&ending),
+        ) {
+            Ok(s) => s,
+            Err(e) => {
+                say(&format!("{e}: ending"));
+                return ExitCode::FAILURE;
+            }
+        };
         // Every thread runs: systemd may now count the service started, and its watchdog starts. Here, before the
         // signal wait, so this send comes before STOPPING=1. If it fails, the watcher retries it, and a retry can
         // rarely land after STOPPING=1 (see `watch`).
         let ready = tell(notify.as_deref(), "READY=1");
-        if let Err(e) = watch(
+        let clean = if let Err(e) = watch(
             Arc::clone(&finished),
             Arc::clone(&ending),
-            runtime.progress(),
+            progress,
             notify.clone(),
             ready,
         ) {
             say(&format!("can't start the watcher ({e}): ending"));
-            clean = false;
+            false
         } else {
-            match signals.wait() {
-                // The watcher's, unless someone else sent it: then it is a request to end like the others.
-                Ok(Signal::SIGUSR1) if finished.load(Ordering::Acquire) => {
-                    say("the run ended on its own: ending");
-                    clean = false;
-                }
-                Ok(signal) => say(&format!("{signal}: ending")),
-                Err(e) => {
-                    say(&format!("signal wait failed ({e}): ending"));
-                    clean = false;
-                }
-            }
-        }
+            wait_for_signal(&signals, &finished)
+        };
         ending.store(true, Ordering::Release);
         tell(notify.as_deref(), "STOPPING=1");
+        let Ok(runtime) = api_server.stop() else {
+            say("api-server thread panicked");
+            return ExitCode::FAILURE;
+        };
         match runtime.end() {
             Ok(exit) => {
                 if report(&exit) && clean {
@@ -403,6 +438,42 @@ mod linux {
             Err(e) => {
                 say(&e.to_string());
                 ExitCode::FAILURE
+            }
+        }
+    }
+
+    fn spawn_api(
+        runtime: Runtime,
+        socket_path: &Path,
+        operator_uid: Option<u32>,
+        config: &RuntimeConfig,
+        ending: Arc<AtomicBool>,
+    ) -> Result<ApiServer, runtime::ApiServerError> {
+        let api_config = ApiServerConfig {
+            socket: socket_path.to_path_buf(),
+            operator_uid,
+            hz: u32::try_from(config.hz).unwrap_or(u32::MAX),
+            build: config.git_revision.clone(),
+        };
+        let server = ApiServer::spawn(runtime, api_config, ending)?;
+        say(&format!("api listening on {}", socket_path.display()));
+        Ok(server)
+    }
+
+    fn wait_for_signal(signals: &SigSet, finished: &AtomicBool) -> bool {
+        match signals.wait() {
+            // The watcher's, unless someone else sent it: then it is a request to end like the others.
+            Ok(Signal::SIGUSR1) if finished.load(Ordering::Acquire) => {
+                say("the run ended on its own: ending");
+                false
+            }
+            Ok(signal) => {
+                say(&format!("{signal}: ending"));
+                true
+            }
+            Err(e) => {
+                say(&format!("signal wait failed ({e}): ending"));
+                false
             }
         }
     }
