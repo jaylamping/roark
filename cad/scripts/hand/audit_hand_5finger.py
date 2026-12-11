@@ -1,4 +1,4 @@
-"""Comprehensive v4 Mesh-Mesh Collision, Cylinder/Driver-Path, Pin/Coupler, and Deterministic Pinch Audit.
+"""Comprehensive v5 Mesh-Mesh Collision, Cylinder/Driver/Seat, Pin/Coupler, and Deterministic Pinch Audit.
 
 Verifies all 22 watertight SolidWorks STLs + wrist palm yoke with trimesh + manifold3d:
   - Strict palm envelope (Z <= 19.00 mm, X <= 76.00 mm; also reports full X with CMC turret)
@@ -237,14 +237,15 @@ def main() -> int:
             ])
             pct = 100.0 * float(chassis.contains(ring_pts).mean())
             min_seat_pct = min(min_seat_pct, pct)
-    ok_drv = ok_drv_all and worst_drv <= 0.05 and min_seat_pct >= 99.0
+    ok_drv = ok_drv_all and worst_drv <= 0.05 and min_seat_pct == 100.0
     all_ok &= ok_drv
     print(f"  [CYL]   8x MCP M2.5 head+seat   : worst={worst_drv:.2f} mm^3, min_seat={min_seat_pct:.1f}% -> {'PASS' if ok_drv else 'FAIL'}")
 
-    # 3f. 2x Thumb CMC radial M2.5 cap heads (Ø4.5 x 2.5 on flange face X0+33.85) + full radial insertion paths + 100% seat!
+    # 3f. 2x Thumb CMC radial M2.5 cap heads (Ø4.5 x 2.5 on flange face X0+33.85) + radial insertion + 100% flange seat + 100% chassis insert backing!
     worst_cmc_scr = 0.0
     ok_cmc_scr_all = True
     min_cmc_seat = 100.0
+    min_cmc_ins_wall = 100.0
     for sy in (-78.5, -92.5):
         head_ins = make_cyl_mesh((H5.X0 + 33.85, sy, -2.2), (H5.X0 + 56.0, sy, -2.2), radius=2.25)
         shank_c = make_cyl_mesh((H5.X0 + 30.65, sy, -2.2), (H5.X0 + 33.85, sy, -2.2), radius=1.25)
@@ -259,9 +260,14 @@ def main() -> int:
             for r in (1.65, 2.15) for a in ang
         ])
         min_cmc_seat = min(min_cmc_seat, 100.0 * float(cmc.contains(ring_c).mean()))
-    ok_cmc_scr = ok_cmc_scr_all and worst_cmc_scr <= 0.05 and min_cmc_seat >= 99.0
+        ins_ring = np.array([
+            [H5.X0 + x_off, sy + 1.95 * math.cos(a), -2.2 + 1.95 * math.sin(a)]
+            for x_off in (24.5, 26.5, 28.5, 30.0) for a in ang
+        ])
+        min_cmc_ins_wall = min(min_cmc_ins_wall, 100.0 * float(chassis.contains(ins_ring).mean()))
+    ok_cmc_scr = ok_cmc_scr_all and worst_cmc_scr <= 0.05 and min_cmc_seat == 100.0 and min_cmc_ins_wall == 100.0
     all_ok &= ok_cmc_scr
-    print(f"  [CYL]   2x CMC M2.5 head+seat   : worst={worst_cmc_scr:.2f} mm^3, min_seat={min_cmc_seat:.1f}% -> {'PASS' if ok_cmc_scr else 'FAIL'}")
+    print(f"  [CYL]   2x CMC M2.5 head+seat   : worst={worst_cmc_scr:.2f} mm^3, seat={min_cmc_seat:.1f}%, ins_wall={min_cmc_ins_wall:.1f}% -> {'PASS' if ok_cmc_scr else 'FAIL'}")
 
     # 4. All 4 size-specific fingers across 0/20/45/70/90 deg + Pin A/C + Bar 1 (prox & mid) + Bar 2 (mid & dist)
     finger_meshes = {}
@@ -396,7 +402,7 @@ def main() -> int:
                     best = (d, mcp, max_ov)
         ok_p = (not had_p_err) and (best[0] <= 1.5)
         all_ok &= ok_p
-        print(f"  [PINCH]  thumb <-> {target:6s} full : deterministic gap = {best[0]:.2f} mm, max 6-pair overlap = {best[2]:.2f} mm^3 "
+        print(f"  [PINCH]  thumb <-> {target:6s} full : upper-bound gap = {best[0]:.2f} mm, max 6-pair overlap = {best[2]:.2f} mm^3 "
               f"@ ({target}={best[1]} deg, opp={opp0:.0f}, tflex={tf0:.0f}) -> {'PASS' if ok_p else 'FAIL'}")
 
     print(f"  OVERALL v5 HAND AUDIT: {'PASS' if all_ok else 'FAIL'}")
