@@ -34,7 +34,7 @@ HAND_STL = REPO / "cad" / "_wip" / "hand_5finger" / "stl"
 WRIST_STL = REPO / "cad" / "_wip" / "wrist_2dof" / "stl"
 
 TILE_SCREW_Y = -123.5
-POD_M25_PTS = [(H5.X0 + 28.0, -76.5), (H5.X0 + 28.0, -88.5)]
+POD_M25_PTS = [(H5.X0 + 28.0, -82.5), (H5.X0 + 28.0, -94.5)]
 
 
 def mat4(R: np.ndarray, t) -> np.ndarray:
@@ -185,7 +185,7 @@ def main() -> int:
     u_flex = np.array(H5.thumb_flex_axis_in_carrier(), dtype=np.float64)
 
     # 3a. Ø1.96 mm CMC turret shaft through thenar_pod
-    cyl_ts = make_cyl_mesh((cx, -96.0, cz), (cx, -70.0, cz), radius=0.98)
+    cyl_ts = make_cyl_mesh((cx, -100.0, cz), (cx, -76.0, cz), radius=0.98)
     ok_ts_b, v_ts = overlap_vol_mm3(cyl_ts, pod)
     ok_ts = ok_ts_b and v_ts <= 0.05
     all_ok &= ok_ts
@@ -372,8 +372,8 @@ def main() -> int:
 
     # 6. Deterministic Mesh-to-Mesh Precision Pinch (ALL thumb bodies incl. TPU tip vs ALL finger bodies incl. TPU tip!)
     for target, opp0, tf0, mcp_range in (
-        ("index", 65.0, 5.0, range(50, 70, 1)),
-        ("middle", 95.0, 15.0, range(58, 78, 1)),
+        ("index", 65.0, 9.0, range(28, 56, 1)),
+        ("middle", 95.0, 21.0, range(38, 66, 1)),
     ):
         f = H5.FINGERS[target]
         m_prox, m_mid, m_dist, m_cap = finger_meshes[target]

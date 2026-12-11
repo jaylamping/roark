@@ -14,12 +14,12 @@ Compact absolute-radius concentric-drum double-4-bar linkage (`r ~ 3.7–3.8 mm`
 | Middle (`86`) | 89.0 | 42.0 / 25.0 / 22.0 | `0°..90°` | `42.8°` | `7.9 mm` |
 | Ring (`80`) | 83.0 | 39.0 / 23.0 / 21.0 | `0°..90°` | `43.4°` | `7.9 mm` |
 | Pinky (`64`) | 67.0 | 30.0 / 18.0 / 19.0 | `0°..90°` | `44.8°` | `7.9 mm` |
-| Thumb (2-DOF) | 62.0 | 34.0 / 28.0 | Opp `0°..95°` (`-28°` bias → `+21.5°` open-hand splay) | — | — |
+| Thumb (2-DOF) | 72.0 | 39.0 / 33.0 (`17.6 × 15.2 mm`) | Opp `0°..95°` (`-26°` bias → `+18.3°` open-hand splay, `66%` index prox reach) | — | — |
 
-- **Integrated 2-DOF Thumb CMC:** Radial thenar pod (`hand_thenar_pod_left`) sliced directly from the master G1 pebble palm loft around `cmc_xyz = (X0 + 34.5, -86.0, +4.5)` (`71.0 mm` circular arc / `63.2 mm` chord over `0°..95°`, fully inside the `19.0 × 76.0 mm` envelope) + stout 3D-swept moving carrier (`hand_thumb_cmc_carrier_left`, `602 mm³`, `Ø1.96 mm` flexion pin verified `0.00 mm³` overlap through both carrier and `thumb_prox`).
+- **Integrated 2-DOF Thumb CMC:** Radial thenar pod (`hand_thenar_pod_left`) sliced directly from the master G1 pebble palm loft around `cmc_xyz = (X0 + 34.5, -92.0, +4.5)` (`76.6 mm` circular arc / `68.2 mm` chord over `0°..95°`, fully inside the `19.0 × 76.0 mm` envelope) + stout 3D-swept moving carrier (`hand_thumb_cmc_carrier_left`, `754 mm³`, `Ø1.96 mm` flexion pin verified `0.00 mm³` overlap through both carrier and `thumb_prox`).
 - **Deterministic 12-Pair TPU Mesh Pinch Gate (`audit_hand_5finger.py`, all 3 thumb bodies vs all 4 target finger bodies, `0.00 mm³` overlap + 64-vertex shortlisted deterministic surface-distance upper bound):**
-  - **Thumb-to-Index (mesh pose):** `0.72 mm` upper-bound surface gap, `0.00 mm³` max 12-pair overlap at `index=52°`, `opp=65°`, `tflex=5°` (analytic pad-point optimum: `1.06 mm`, `n·n = -0.77` at `index=62°`).
-  - **Thumb-to-Middle (mesh pose):** `0.87 mm` upper-bound surface gap, `0.00 mm³` max 12-pair overlap at `middle=62°`, `opp=95°`, `tflex=15°` (analytic pad-point optimum: `0.55 mm`, `n·n = -0.94` at `middle=70°`).
+  - **Thumb-to-Index (mesh pose):** `0.62 mm` upper-bound surface gap, `0.00 mm³` max 12-pair overlap at `index=39°`, `opp=65°`, `tflex=9°` (analytic pad-point optimum: `0.58 mm` at `index=52°`).
+  - **Thumb-to-Middle (mesh pose):** `0.54 mm` upper-bound surface gap, `0.00 mm³` max 12-pair overlap at `middle=49°`, `opp=95°`, `tflex=21°` (analytic pad-point optimum: `0.58 mm` at `middle=62°`).
 
 ## SolidWorks Parts (30 Size-Specific Parts, `cad/scripts/hand/build_hand_5finger.py`)
 
@@ -37,26 +37,26 @@ Exact watertight STL boolean intersections (`trimesh` + `manifold3d`) including 
 
 | Check | Measured Result | Gate |
 | --- | --- | --- |
-| Palm envelope (`chassis + cover + 3 pads + thenar pod`) | `Z = [-9.42, +9.52]` (`18.94 mm`), `X = 75.39 mm` | **PASS** (`<= 19.00 × 76.00 mm`) |
+| Palm envelope (`chassis + cover + 3 pads + thenar pod`) | `Z = [-9.42, +9.52]` (`18.94 mm`), `X = 75.52 mm` | **PASS** (`<= 19.00 × 76.00 mm`) |
 | All 20 fixed palm/cover/pad/pod/tile/wrist/tip pairs | `0.00 mm³` across all 20 pairs | **PASS** |
-| CMC turret shaft `Ø1.96 mm` & thumb flex pin `Ø1.96 mm` | `0.00 mm³` pod, `0.00 mm³` carrier, `0.00 mm³` `thumb_prox` (`602 mm³`) | **PASS** |
+| CMC turret shaft `Ø1.96 mm` & thumb flex pin `Ø1.96 mm` | `0.00 mm³` pod, `0.00 mm³` carrier, `0.00 mm³` `thumb_prox` (`754 mm³`) | **PASS** |
 | 4× Finger PTFE `Ø1.60 mm` sheaths | `0.00 mm³` worst across chassis + all 4 knuckle tiles | **PASS** |
 | 8× Dorsal knuckle-tile `M2.5` heads + 100% seats + inserts | `0.00 mm³` worst, `seat = 100.0%`, `ins = 100.0%` | **PASS** |
 | 2× Dorsal thenar-pod `M2.5` heads + 100% seats + inserts | `0.00 mm³` worst, `seat = 100.0%`, `ins = 100.0%` | **PASS** |
 | 4 Fingers + 3D dog-bone stainless links + palm clearance (`0..90°`) | `0.00 / 0.00 / 0.00 / 0.00 mm³` worst | **PASS** (`<= 0.15 mm³`) |
 | 2-DOF Thumb (`19` poses × `10` pairs incl. pod/cover/chassis/pad) | `0.00 mm³` worst | **PASS** (`<= 0.15 mm³`) |
-| Deterministic 12-pair TPU mesh pinch (`index` / `middle`) | `0.72 mm` (`0.00 mm³`) / `0.87 mm` (`0.00 mm³`) | **PASS** (`<= 1.5 mm`) |
+| Deterministic 12-pair TPU mesh pinch (`index` / `middle`) | `0.62 mm` (`0.00 mm³`) / `0.54 mm` (`0.00 mm³`) | **PASS** (`<= 1.5 mm`) |
 
 ## Printed Mass Summary (30 Exported SolidWorks STLs)
 
 | Group | 100% Solid | Printed (~70% PET-GF15 / ~80% TPU 95A) |
 | --- | ---: | ---: |
-| Palm chassis + cover + thenar pod + carrier (PET-GF15) | 86.0 g | 60.2 g |
+| Palm chassis + cover + thenar pod + carrier (PET-GF15) | 86.1 g | 60.3 g |
 | 4× Flush Dorsal Knuckle Tiles (`78/86/80/64`, PET-GF15) | 17.0 g | 11.9 g |
 | 4× Size-Specific Finger Cores (`78/86/80/64`, PET-GF15) | 50.2 g | 35.1 g |
-| Opposable Thumb Cores (`prox + dist`, PET-GF15) | 11.1 g | 7.8 g |
-| 8× Real Matte-Black TPU 95A Pads & Tip Caps | 8.1 g | 6.5 g |
-| **Total Printed Plastic + TPU** | **172.3 g** | **121.4 g** (`~160 g` w/ hardware + stainless links, target `< 175 g`) |
+| Opposable Thumb Cores (`prox + dist`, PET-GF15) | 16.1 g | 11.3 g |
+| 8× Real Matte-Black TPU 95A Pads & Tip Caps | 8.3 g | 6.7 g |
+| **Total Printed Plastic + TPU** | **177.7 g** | **125.2 g** (`~164 g` w/ hardware + stainless links, target `< 175 g`) |
 
 ## Scope & Pre-Print Follow-Ups
 

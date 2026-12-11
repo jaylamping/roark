@@ -50,20 +50,20 @@ BASE_B_R, BASE_B_ANG = 3.80, 145.0
 BASE_C = (0.00, -3.50)
 BASE_D_R, BASE_D_ANG = 3.70, 140.0
 
-# 2-DOF Opposable Thumb geometry (Left Hand, integrated thenar pod inside 19 mm envelope + stout canted-bore carrier)
+# 2-DOF Opposable Thumb geometry (Left Hand, proportional 72 mm stout thumb from integrated radial thenar pod)
 THUMB = dict(
-    cmc_xyz=(X0 + 34.5, -86.0, 4.5),
-    carrier_off=(10.0, -13.5, 1.8),  # Flexion hinge origin in turret-rotated frame
-    opp_bias_deg=-28.0,              # Natural +21.5 deg radial splay at open hand (opp=0 deg)
-    pitch_deg=40.0,                  # Permanent palmar pitch cant in carrier
+    cmc_xyz=(X0 + 34.5, -92.0, 4.5),
+    carrier_off=(10.0, -14.5, 1.8),  # Flexion hinge origin in turret-rotated frame
+    opp_bias_deg=-26.0,              # Natural +18.3 deg radial splay at open hand (opp=0 deg)
+    pitch_deg=37.0,                  # Permanent palmar pitch cant in carrier
     abduct_deg=0.0,                  # Zero secondary abduction needed
     pronation_deg=60.0,              # Permanent pad pronation in carrier so thumb pad opposes fingers
-    l_prox=34.0,
-    l_dist=28.0,
-    w=16.0,
-    r_cmc=7.0,
-    r_ip=6.5,
-    r_tip=4.9,
+    l_prox=39.0,
+    l_dist=33.0,
+    w=17.6,
+    r_cmc=7.6,
+    r_ip=7.2,
+    r_tip=5.4,
     opp_max_deg=95.0,
     flex_max_deg=80.0,
     ip_ratio=0.65,

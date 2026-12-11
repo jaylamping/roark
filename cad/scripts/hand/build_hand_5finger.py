@@ -67,7 +67,7 @@ PALM_PEBBLE = [
     (-64.0,  29.2, 29.0, 9.25, 9.15, 7.5, 0.4,  0.2),   # Smooth wrist-to-heel transition
     (-76.0,  35.6, 33.0, 9.15, 8.75, 9.0, 1.0,  0.3),   # Lower thenar / hypothenar sweep
     (-88.0,  38.7, 35.8, 9.25, 8.75, 9.5, 1.2,  0.2),   # Sculpted radial thenar fullness (total X <= 75.5 mm!)
-    (-100.0, 37.8, 36.6, 9.25, 8.35, 9.5, 1.3, -0.4),   # Subtle anatomical palmar cup + dorsal crown
+    (-100.0, 38.4, 36.6, 9.25, 8.35, 9.5, 1.3, -0.4),   # Subtle anatomical palmar cup + lower thenar pod backing
     (-112.0, 37.2, 36.6, 9.25, 8.35, 9.0, 1.3, -0.4),   # Mid-metacarpal palm fullness
     (-124.0, 36.8, 36.6, 9.15, 8.75, 8.5, 1.2,  0.2),   # Dorsal knuckle-tile seam zone
     (-136.0, 36.0, 35.4, 8.95, 8.75, 8.5, 1.0,  0.2),   # Arched MCP knuckle hood
@@ -90,8 +90,8 @@ COVER_M25_PTS = [
 
 # 2x dorsal M2.5 screws securing the integrated radial thenar pod into palm_chassis
 POD_M25_PTS = [
-    (X0 + 28.0, -76.5),
-    (X0 + 28.0, -88.5),
+    (X0 + 28.0, -82.5),
+    (X0 + 28.0, -94.5),
 ]
 
 
@@ -327,14 +327,14 @@ def _pad_hypothenar_pts(z: float):
 
 
 def _pad_distal_pts(z: float):
-    """Full-width smooth single-arch North Star distal knuckle pad (non-wavy, tight to knuckle brow)."""
+    """Full-width smooth single-arch North Star distal knuckle pad (tucked cleanly past lower thenar cove)."""
     return [
         (X0 - 32.5, -112.0, z),
         (X0 - 16.5, -110.5, z),
-        (X0 +  0.0, -110.0, z),
-        (X0 + 16.5, -110.5, z),
-        (X0 + 32.0, -112.0, z),
-        (X0 + 33.4, -118.5, z),
+        (X0 +  0.0, -110.2, z),
+        (X0 + 16.0, -111.2, z),
+        (X0 + 27.5, -113.8, z),
+        (X0 + 32.5, -118.8, z),
         (X0 + 28.0, -124.2, z),
         (X0 + 10.0, -125.2, z),
         (X0 - 10.0, -125.2, z),
@@ -408,28 +408,28 @@ def build_palm_chassis():
                    ])),
             "HEEL_SKIN_STEP", 6.0, Z, cut=True)
 
-    # 4. Integrated radial thenar pod pocket (X >= X0 + 25.0, Y in [-91.6, -71.0], Z <= -3.25)
+    # 4. Integrated radial thenar pod pocket (X >= X0 + 25.0, Y in [-97.6, -77.0], Z <= -3.25)
     extrude(d, xsk(d, X0 + 25.0, "POD_RECESS_DORSAL",
                    lambda s: s.poly([
-                       (X0 + 25.0, -71.0, -12.0),
-                       (X0 + 25.0, -91.6, -12.0),
-                       (X0 + 25.0, -91.6,  -3.25),
-                       (X0 + 25.0, -71.0,  -3.25),
+                       (X0 + 25.0, -77.0, -12.0),
+                       (X0 + 25.0, -97.6, -12.0),
+                       (X0 + 25.0, -97.6,  -3.25),
+                       (X0 + 25.0, -77.0,  -3.25),
                    ])),
             "POD_RECESS_DORSAL", 20.0, X, cut=True)
     extrude(d, xsk(d, X0 + 31.2, "POD_RECESS_OUTER",
                    lambda s: s.poly([
-                       (X0 + 31.2, -71.0, -12.0),
-                       (X0 + 31.2, -91.6, -12.0),
-                       (X0 + 31.2, -91.6,  12.0),
-                       (X0 + 31.2, -71.0,  12.0),
+                       (X0 + 31.2, -77.0, -12.0),
+                       (X0 + 31.2, -97.6, -12.0),
+                       (X0 + 31.2, -97.6,  12.0),
+                       (X0 + 31.2, -77.0,  12.0),
                    ])),
             "POD_RECESS_OUTER", 16.0, X, cut=True)
 
-    # 5. Circular concentric thenar hub/arm cove (R=7.2 mm around cmc_xyz, Y in [-105.5, -91.2])
-    extrude(d, ysk(d, -91.2, "THENAR_HUB_CLR",
-                   lambda s: s.circle((cx, -91.2, cz), 7.2)),
-            "THENAR_HUB_CLR", 14.5, NY, cut=True)
+    # 5. Circular concentric thenar hub/arm cove (R=7.8 mm around cmc_xyz, Y in [-112.5, -97.2])
+    extrude(d, ysk(d, -97.2, "THENAR_HUB_CLR",
+                   lambda s: s.circle((cx, -97.2, cz), 7.8)),
+            "THENAR_HUB_CLR", 15.5, NY, cut=True)
 
     # 6. Continuous internal motor-free Bowden routing bay (Z in [-1.5, +2.5], Y in [-119.0, -68.0])
     extrude(d, zsk(d, 3.0, "BOWDEN_BAY",
@@ -472,12 +472,12 @@ def build_palm_chassis():
                        lambda s_, x=fx: s_.circle((x, -118.0, 1.0), R_PTFE)),
                 f"PTFE_CH_{fname}", 10.5, NY, cut=True)
 
-    # 10. 2x dorsal M2.5 Ruthex inserts for the thenar pod + centered thumb Bowden channel at Y=-82.5 (6 mm clear of both inserts!)
+    # 10. 2x dorsal M2.5 Ruthex inserts for the thenar pod + centered thumb Bowden channel at Y=-88.5 (6 mm clear of both inserts!)
     extrude(d, zsk(d, -3.5, "POD_M25_INS",
                    lambda s: [s.circle((px, py, -3.5), 1.8) for px, py in POD_M25_PTS]),
             "POD_M25_INS", 4.5, Z, cut=True)
     extrude(d, xsk(d, X0 + 21.0, "THUMB_BOWDEN_CH",
-                   lambda s: s.circle((X0 + 21.0, -82.5, -0.5), 1.8)),
+                   lambda s: s.circle((X0 + 21.0, -88.5, -0.5), 1.8)),
             "THUMB_BOWDEN_CH", 12.0, X, cut=True)
 
     # 11. Subtle R0.5 split-plane reveal fillet + R0.8 root edge blend
@@ -508,18 +508,18 @@ def build_palm_cover():
                    ])),
             "HEEL_LAP", 5.65, Z, cut=True)
 
-    # Match thenar pod radial boundary (X >= X0 + 31.3, Y in [-91.6, -71.0]) + circular concentric carrier cove (R=7.2 mm)!
+    # Match thenar pod radial boundary (X >= X0 + 31.3, Y in [-97.6, -77.0]) + circular concentric carrier cove (R=7.8 mm)!
     extrude(d, xsk(d, X0 + 31.3, "POD_COVER_STEP",
                    lambda s: s.poly([
-                       (X0 + 31.3, -71.0,  0.0),
-                       (X0 + 31.3, -91.6,  0.0),
-                       (X0 + 31.3, -91.6, 14.0),
-                       (X0 + 31.3, -71.0, 14.0),
+                       (X0 + 31.3, -77.0,  0.0),
+                       (X0 + 31.3, -97.6,  0.0),
+                       (X0 + 31.3, -97.6, 14.0),
+                       (X0 + 31.3, -77.0, 14.0),
                    ])),
             "POD_COVER_STEP", 16.0, X, cut=True)
-    extrude(d, ysk(d, -91.2, "COVER_HUB_CLR",
-                   lambda s: s.circle((cx, -91.2, cz), 7.2)),
-            "COVER_HUB_CLR", 14.5, NY, cut=True)
+    extrude(d, ysk(d, -97.2, "COVER_HUB_CLR",
+                   lambda s: s.circle((cx, -97.2, cz), 7.8)),
+            "COVER_HUB_CLR", 15.5, NY, cut=True)
 
     # 3 real 1.2 mm flat-floor organic spline TPU 95A pad pockets (floor at Z = 7.45)
     for pname, fn in (("PKT_THENAR", _pad_thenar_pts), ("PKT_HYPO", _pad_hypothenar_pts), ("PKT_DIST", _pad_distal_pts)):
@@ -558,8 +558,8 @@ def build_palmar_pad(pad_key: str):
     pts_in = _inset_closed_pts(pts_fn(12.0), 0.25)
     _cut_outside_spline(d, pts_in, 12.0, 10.0, NZ, "PAD_TRIM")
 
-    # Fillet top proud perimeter R0.45 (clean watertight tessellation across loft curvature!)
-    fillet(d, edges_where(d, lambda p: p[2] > 7.65), [0.45, 0.35], "PAD_TOP_FIL")
+    # Fillet top proud perimeter R0.30 (clean watertight tessellation across loft curvature!)
+    fillet(d, edges_where(d, lambda p: p[2] > 7.65), [0.30, 0.25], "PAD_TOP_FIL")
 
     # 2x Ø4.7 x 2.2 mm press-in retention pegs seating into cover screw counterbores (Z = 5.30..7.50)
     extrude(d, zsk(d, 7.50, "PAD_PEGS",
@@ -570,33 +570,33 @@ def build_palmar_pad(pad_key: str):
 
 
 def build_thenar_pod():
-    """Integrated radial thenar pod sliced from master pebble loft around cmc_xyz=(X0+34.5,-86,+4.5) inside 19 mm."""
+    """Integrated radial thenar pod sliced from master pebble loft around cmc_xyz=(X0+34.5,-92,+4.5) inside 19 mm."""
     name = "hand_thenar_pod_left"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
     cx, cy, cz = H5.THUMB["cmc_xyz"]
 
     # 1. Start from the exact master pebble palm loft so exterior is 100% flush with palm chassis & cover!
     loft_pebble_y(d, PALM_PEBBLE, "POD_LOFT", cx=X0, cz=Z0, n=64)
-    cut_half_space(d, "Y", -71.2, -1, "POD_TRIM_PROX")
-    cut_half_space(d, "Y", -91.5, +1, "POD_TRIM_DIST")
+    cut_half_space(d, "Y", -77.2, -1, "POD_TRIM_PROX")
+    cut_half_space(d, "Y", -97.5, +1, "POD_TRIM_DIST")
     cut_half_space(d, "X", X0 + 25.15, +1, "POD_TRIM_IN")
 
     # 2. Cut out space occupied by chassis mounting shelf (X in [25.0, 31.3], Z >= -3.35 -> 0.10 mm clear of -3.25!)
     extrude(d, xsk(d, X0 + 24.5, "POD_SHELF_CLR",
                    lambda s: s.poly([
-                       (X0 + 24.5, -70.0, -3.35),
-                       (X0 + 24.5, -93.0, -3.35),
-                       (X0 + 24.5, -93.0,  14.0),
-                       (X0 + 24.5, -70.0,  14.0),
+                       (X0 + 24.5, -76.0, -3.35),
+                       (X0 + 24.5, -99.0, -3.35),
+                       (X0 + 24.5, -99.0,  14.0),
+                       (X0 + 24.5, -76.0,  14.0),
                    ])),
             "POD_SHELF_CLR", 6.85, X, cut=True)
 
     # 3. Coaxial world-Y MR52ZZ turret shaft bore + top/bottom bearing seats at (cx, cy, cz)
-    extrude(d, ysk(d, -93.0, "POD_SHAFT_CLR",
-                   lambda s: s.circle((cx, -93.0, cz), R_PIN2_CLR)),
+    extrude(d, ysk(d, -99.0, "POD_SHAFT_CLR",
+                   lambda s: s.circle((cx, -99.0, cz), R_PIN2_CLR)),
             "POD_SHAFT_CLR", 24.0, Y, cut=True)
-    rev_y(d, "POD_BRG_TOP", [(0.0, -76.0), (R_MR52, -76.0), (R_MR52, -71.0), (0.0, -71.0)], cx=cx, cz=cz, cut=True)
-    rev_y(d, "POD_BRG_BOT", [(0.0, -92.0), (R_MR52, -92.0), (R_MR52, -88.8), (0.0, -88.8)], cx=cx, cz=cz, cut=True)
+    rev_y(d, "POD_BRG_TOP", [(0.0, -82.0), (R_MR52, -82.0), (R_MR52, -77.0), (0.0, -77.0)], cx=cx, cz=cz, cut=True)
+    rev_y(d, "POD_BRG_BOT", [(0.0, -98.0), (R_MR52, -98.0), (R_MR52, -94.8), (0.0, -94.8)], cx=cx, cz=cz, cut=True)
 
     # 4. 2x dorsal M2.5 flush counterbored screws at POD_M25_PTS into palm_chassis shelf
     extrude(d, zsk(d, -11.0, "POD_M25_CLR",
@@ -606,31 +606,31 @@ def build_thenar_pod():
                    lambda s: [s.circle((px, py, -11.0), 2.5) for px, py in POD_M25_PTS]),
             "POD_M25_CB", 5.4, Z, cut=True)  # floor at Z = -5.6 -> 2.25 mm solid seat above -3.35!
 
-    # 5. Distal thumb Bowden exit channel routed cleanly out of pod distal face at (X0+32.8, -91.5, -2.0)
-    extrude(d, ysk(d, -85.0, "POD_BOWDEN_OUT",
-                   lambda s: s.circle((X0 + 32.8, -85.0, -2.0), 1.6)),
+    # 5. Distal thumb Bowden exit channel routed cleanly out of pod distal face at (X0+32.8, -97.5, -2.0)
+    extrude(d, ysk(d, -91.0, "POD_BOWDEN_OUT",
+                   lambda s: s.circle((X0 + 32.8, -91.0, -2.0), 1.6)),
             "POD_BOWDEN_OUT", 8.0, NY, cut=True)
 
-    return finish_part(d, name, "North Star v7 integrated radial thenar pod (inside 19 mm pebble loft, dorsal M2.5)")
+    return finish_part(d, name, "North Star v7 integrated radial thenar pod (lower CMC, inside 19 mm pebble loft)")
 
 
 def build_thumb_cmc_carrier():
-    """Stout moving thumb CMC carrier in turret frame (origin = cmc_xyz, rotated by rot_y(-opp_deg))."""
+    """Stout moving thumb CMC carrier in turret frame (origin = cmc_xyz, rotated by rot_y(-(opp+bias)))."""
     name = "hand_thumb_cmc_carrier_left"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
-    ox, oy, oz = H5.THUMB["carrier_off"]    # (9.0, -13.0, 2.0)
+    ox, oy, oz = H5.THUMB["carrier_off"]    # (10.0, -14.5, 1.8)
     ux, uy, uz = H5.thumb_flex_axis_in_carrier()
 
-    # 1. Turret shaft hub cleanly below pod bottom (Y_world=-94.2 -> Y_loc=-8.2 -> hub Y in [-14.8, -8.6])
+    # 1. Turret shaft hub cleanly below pod bottom (Y_world=-97.5 -> Y_loc=-5.5 -> hub Y in [-15.8, -6.0])
     rev_y(d, "CARRIER_HUB", [
-        (R_PIN2_FIT, -14.8),
-        (3.8,        -14.8),
-        (3.8,         -8.6),
-        (R_PIN2_FIT,  -8.6),
+        (R_PIN2_FIT, -15.8),
+        (3.8,        -15.8),
+        (3.8,         -6.0),
+        (R_PIN2_FIT,  -6.0),
     ], cx=0.0, cz=0.0, radii=[0.2, 0.7, 0.7, 0.2])
 
     # 2. Stout Ø5.2 mm 3D-swept structural arm connecting hub to flexion boss
-    sweep_cyl_3d(d, (0.0, -12.0, 0.0), (ox, oy, oz), 5.2, "CARRIER_ARM", cut=False)
+    sweep_cyl_3d(d, (0.0, -12.5, 0.0), (ox, oy, oz), 5.2, "CARRIER_ARM", cut=False)
 
     # 3. Stout Ø7.8 x 6.4 mm 3D-swept flexion tang centered at (ox, oy, oz) along exact u_flex
     half_w = 3.2
@@ -643,10 +643,10 @@ def build_thumb_cmc_carrier():
     c_b = (ox + 6.0 * ux, oy + 6.0 * uy, oz + 6.0 * uz)
     sweep_cyl_3d(d, c_a, c_b, 2.0 * R_PIN2_FIT, "CARRIER_FLEX_BORE", cut=True)
 
-    # 5. Re-clear turret Y shaft bore cleanly through hub
-    extrude(d, ysk(d, -15.5, "CARRIER_Y_PIN",
-                   lambda s: s.circle((0.0, -15.5, 0.0), R_PIN2_FIT)),
-            "CARRIER_Y_PIN", 8.0, Y, cut=True)
+    # 5. Re-clear turret Y shaft bore cleanly through full hub [-15.8, -6.0]
+    extrude(d, ysk(d, -16.2, "CARRIER_Y_PIN",
+                   lambda s: s.circle((0.0, -16.2, 0.0), R_PIN2_FIT)),
+            "CARRIER_Y_PIN", 11.0, Y, cut=True)
 
     return finish_part(d, name, "North Star v7 stout 2-DOF thumb CMC carrier (exact 3D-swept flexion bore)")
 
@@ -1001,7 +1001,7 @@ def build_finger_tip_cap(fname: str):
 
 # ---------------------------------------------------------------------------------------------------- sleek thumb phalanges
 def build_thumb_prox():
-    """Sleek pill 34 mm opposable thumb proximal phalanx: hull2 + side fillets + concentric CMC & IP forks."""
+    """Stout sleek pill 39 mm opposable thumb proximal phalanx: hull2 + side fillets + concentric CMC & IP forks."""
     name = "hand_thumb_prox"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
     L1, W = H5.THUMB["l_prox"], H5.THUMB["w"]
@@ -1010,35 +1010,35 @@ def build_thumb_prox():
     extrude(d, xsk(d, -W * 0.5, "TPROX_HULL",
                    lambda s: hull2(s, -W * 0.5, (0.0, 0.0), R_cmc, (-L1, 0.0), R_ip)),
             "TPROX_HULL", W, X)
-    fillet(d, edges_where(d, lambda p: abs(abs(p[0]) - W * 0.5) < 0.08), [4.2, 3.6, 3.0], "TPROX_SIDE_FIL")
+    fillet(d, edges_where(d, lambda p: abs(abs(p[0]) - W * 0.5) < 0.08), [4.6, 4.0, 3.4], "TPROX_SIDE_FIL")
 
     # 1. Proximal CMC fork (9.2 mm wide -> fits 6.4 mm Ø7.8 carrier boss) + concentric rear-sector -X arm relief (r>=3.25)
     extrude(d, xsk(d, -4.6, "TCMC_FORK",
-                   lambda s: s.rpoly(rect_pts((-4.6, -1.5, 0.0), Y, Z, 18.0, 18.0), [2.0] * 4)),
+                   lambda s: s.rpoly(rect_pts((-4.6, -1.5, 0.0), Y, Z, 19.0, 19.0), [2.0] * 4)),
             "TCMC_FORK", 9.2, X, cut=True)
-    H.arc_band_x(d, "TCMC_ARM_RELIEF", 3.25, 8.5, -120.0, 60.0, -4.5, -9.0, cut=True, cy=0.0, cz=0.0, n=36)
-    # 2. Distal IP concentric fork (7.4 mm wide -> fits 6.8 mm thumb_dist tongue with 0.3 mm/side!)
-    extrude(d, xsk(d, -3.7, "TIP_FORK",
-                   lambda s: draw_fork_cut(s, -3.7, -L1, R_ip, clr=0.45, pal_extra=0.35)),
-            "TIP_FORK", 7.4, X, cut=True)
+    H.arc_band_x(d, "TCMC_ARM_RELIEF", 3.25, 9.2, -125.0, 65.0, -4.5, -10.0, cut=True, cy=0.0, cz=0.0, n=36)
+    # 2. Distal IP concentric fork (8.2 mm wide -> fits 7.6 mm thumb_dist tongue with 0.3 mm/side!)
+    extrude(d, xsk(d, -4.1, "TIP_FORK",
+                   lambda s: draw_fork_cut(s, -4.1, -L1, R_ip, clr=0.45, pal_extra=0.35)),
+            "TIP_FORK", 8.2, X, cut=True)
     # 3. Enclosed internal tendon tunnel
-    extrude(d, xsk(d, -1.8, "TPROX_TUN",
-                   lambda s: s.rpoly(rect_pts((-1.8, -L1 * 0.5, 0.0), Y, Z, L1 - 4.0, 7.2), [1.5] * 4)),
-            "TPROX_TUN", 3.6, X, cut=True)
-    # 4. CMC + IP Ø2.06 pin bores + cosmetic recesses
+    extrude(d, xsk(d, -2.0, "TPROX_TUN",
+                   lambda s: s.rpoly(rect_pts((-2.0, -L1 * 0.5, 0.0), Y, Z, L1 - 4.0, 8.0), [1.6] * 4)),
+            "TPROX_TUN", 4.0, X, cut=True)
+    # 4. CMC + IP Ø2.06 pin bores
     extrude(d, xsk(d, -W * 0.5 - 1.0, "TPROX_PINS",
                    lambda s: [s.circle((-W * 0.5 - 1.0, 0.0, 0.0), R_PIN2_FIT),
                               s.circle((-W * 0.5 - 1.0, -L1, 0.0), R_PIN2_FIT)]),
             "TPROX_PINS", W + 2.0, X, cut=True)
 
-    return finish_part(d, name, "North Star v7 sleek pill 34 mm thumb prox (hull2 + concentric forks)")
+    return finish_part(d, name, "North Star v7 stout 39 mm thumb prox (17.6x15.2 mm hull2 + concentric forks)")
 
 
 def build_thumb_dist():
-    """Sleek 28 mm thumb distal core with concentric IP shoulder + stepped peg for Matte-Black TPU thumb-tip cap."""
+    """Stout sleek 33 mm thumb distal core with concentric IP shoulder + stepped peg for Matte-Black TPU thumb-tip cap."""
     name = "hand_thumb_dist"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
-    L2, W = H5.THUMB["l_dist"], 15.2
+    L2, W = H5.THUMB["l_dist"], 16.8
     R_ip, R_tip = H5.THUMB["r_ip"], H5.THUMB["r_tip"]
     y_seam = -(R_ip + 1.5)
     y_tip_c = -(L2 - R_tip)
@@ -1046,31 +1046,31 @@ def build_thumb_dist():
     extrude(d, xsk(d, -W * 0.5, "TDIST_HULL",
                    lambda s: hull2(s, -W * 0.5, (0.0, 0.0), R_ip, (y_tip_c, 0.0), R_tip)),
             "TDIST_HULL", W, X)
-    _apply_dist_plan_taper(d, W, L2, taper_mm=1.2)
-    fillet(d, edges_where(d, lambda p: abs(p[0]) > W * 0.5 - 1.5), [3.6, 3.0, 2.4], "TDIST_FIL")
+    _apply_dist_plan_taper(d, W, L2, taper_mm=1.6)
+    fillet(d, edges_where(d, lambda p: abs(p[0]) > W * 0.5 - 1.9), [3.8, 3.2, 2.6], "TDIST_FIL")
     cut_half_space(d, "Y", y_seam, +1, "TDIST_SEAM")
 
-    w_peg = W - 4.2
+    w_peg = W - 4.8
     extrude(d, xsk(d, -w_peg * 0.5, "TDIST_PEG",
-                   lambda s: hull2(s, -w_peg * 0.5, (y_seam + 1.0, 0.0), R_ip - 1.7, (y_tip_c + 0.4, 0.0), R_tip - 1.6)),
+                   lambda s: hull2(s, -w_peg * 0.5, (y_seam + 1.0, 0.0), R_ip - 1.7, (y_tip_c + 0.4, 0.0), R_tip - 1.5)),
             "TDIST_PEG", w_peg, X)
     fillet(d, edges_where(d, lambda p: abs(abs(p[0]) - w_peg * 0.5) < 0.08 and p[1] < y_seam - 0.2), [1.6, 1.0], "TPEG_FIL")
 
-    for side, x0, xdir in (("L", -3.4, NX), ("R", 3.4, X)):
+    for side, x0, xdir in (("L", -3.8, NX), ("R", 3.8, X)):
         extrude(d, xsk(d, x0, f"TIP_SH_{side}",
                        lambda s_, x=x0: draw_shoulder_cut(s_, x, R_ip, clr=0.45, pal_extra=0.35)),
-                f"TIP_SH_{side}", W * 0.5 - 3.4 + 1.5, xdir, cut=True)
+                f"TIP_SH_{side}", W * 0.5 - 3.8 + 1.5, xdir, cut=True)
     extrude(d, xsk(d, -5.0, "TDIST_PIN", lambda s: s.circle((-5.0, 0.0, 0.0), R_PIN2_FIT)),
             "TDIST_PIN", 10.0, X, cut=True)
 
-    return finish_part(d, name, "North Star v7 sleek 28 mm thumb distal core (concentric IP + TPU peg)")
+    return finish_part(d, name, "North Star v7 stout 33 mm thumb distal core (concentric IP + TPU peg)")
 
 
 def build_thumb_tip_cap():
     """Flush Matte-Black TPU 95A soft-touch thumb-tip thimble cap."""
     name = "hand_thumb_tip_cap"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
-    L2, W = H5.THUMB["l_dist"], 15.2
+    L2, W = H5.THUMB["l_dist"], 16.8
     R_ip, R_tip = H5.THUMB["r_ip"], H5.THUMB["r_tip"]
     y_seam = -(R_ip + 1.5)
     y_tip_c = -(L2 - R_tip)
@@ -1078,16 +1078,16 @@ def build_thumb_tip_cap():
     extrude(d, xsk(d, -W * 0.5, "TCAP_HULL",
                    lambda s: hull2(s, -W * 0.5, (0.0, 0.0), R_ip, (y_tip_c, 0.0), R_tip)),
             "TCAP_HULL", W, X)
-    _apply_dist_plan_taper(d, W, L2, taper_mm=1.2)
-    fillet(d, edges_where(d, lambda p: abs(p[0]) > W * 0.5 - 1.5), [3.6, 3.0, 2.4], "TCAP_FIL")
+    _apply_dist_plan_taper(d, W, L2, taper_mm=1.6)
+    fillet(d, edges_where(d, lambda p: abs(p[0]) > W * 0.5 - 1.9), [3.8, 3.2, 2.6], "TCAP_FIL")
     cut_half_space(d, "Y", y_seam - 0.15, -1, "TCAP_SEAM")
 
-    w_cav = (W - 4.2) + 0.40
+    w_cav = (W - 4.8) + 0.40
     extrude(d, xsk(d, -w_cav * 0.5, "TCAP_CAV",
-                   lambda s: hull2(s, -w_cav * 0.5, (y_seam + 1.0, 0.0), R_ip - 1.5, (y_tip_c + 0.4, 0.0), R_tip - 1.4)),
+                   lambda s: hull2(s, -w_cav * 0.5, (y_seam + 1.0, 0.0), R_ip - 1.5, (y_tip_c + 0.4, 0.0), R_tip - 1.3)),
             "TCAP_CAV", w_cav, X, cut=True)
 
-    return finish_part(d, name, "North Star v7 Matte-Black TPU 95A thumb-tip cap")
+    return finish_part(d, name, "North Star v7 Matte-Black TPU 95A thumb-tip cap (proportional 33 mm)")
 
 
 JOBS = {
