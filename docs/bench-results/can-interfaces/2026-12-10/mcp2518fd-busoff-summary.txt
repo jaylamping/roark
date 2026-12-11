@@ -1,0 +1,20 @@
+can-bench host, build e6732961d1e328b9c61a652bc54e147ca1adb6d0
+bus can1 driver mcp251xfd, hardware timestamps yes
+250 Hz, 6 slots, 60 s, collect deadline 60% = 2400 us, send window 1000 us
+
+wake late              n=15000     p50=     2 p99=     4 p99.9=     6 p99.99=    19 max=    32 us
+round trip             n=25718     p50=  1927 p99=  2268 p99.9=  2294 p99.99=  2309 max=  2319 us
+reply after tick start n=25718     p50=  1938 p99=  2280 p99.9=  2307 p99.99=  2323 max=  2333 us
+last reply of tick     n=4286      p50=  2180 p99=  2294 p99.9=  2318 p99.99=  2333 max=  2333 us
+
+replies by the deadline: 25718 of 88486 (29.0645 %)
+missing 62768  late 0  duplicate 0  tx queue full 1514
+wakes past the send window 0  ticks skipped 0
+error frames 2  bus-off 1  foreign frames 0
+
+kernel counters, change over the run:
+  rx: packets 51440  errors 0  dropped 0  over_errors 0
+  tx: packets 25722  errors 0  dropped 62748
+  restarts 0
+
+FAIL: 29.0645 % of replies by the deadline, need 99.9 %; 62768 replies missing; 1514 requests refused by a full queue
