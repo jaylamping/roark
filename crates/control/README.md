@@ -2,20 +2,20 @@
 
 ## What it does
 
-Pure, allocation-free per-joint control modes run on the `runtime` control thread:
+Pure, allocation-free per-joint control modes designed for the `runtime` control thread (standalone library at this head; not yet wired into `bins/runtime`):
 
 - Converts joint-space impedance targets (`position`, `velocity`, `kp`, `kd`, `torque_ff`, with a monotonic `expires_at_ns` deadline; PLAN Open #19) into motor-space `robstride::MitCommand`s using the skeleton's `direction` and `zero_rad`.
-- Enforces `host.soft_limit` (PLAN item 1 & 6: explicit `soft_rad`, or `hard_rad` inset by 3° supervised / 5° unattended), `host.total_torque` (`|kp*(q_des - q) + kd*(dq_des - dq) + tau_ff| <= torque_cap`), and `host.sign` (refuses non-zero feed-forward when `direction` is unknown).
-- Returns a neutral MIT command automatically when a target expires (`now_ns > expires_at_ns`), never holding a stale target.
+- Enforces `host.soft_limit` (PLAN items 1 & 6: explicit `soft_rad`, or `hard_rad` inset by 3° supervised / 5° unattended; fails closed on collapsed windows, unattended missing limits, outward approach speed past the braking margin, and measured overruns even on `Neutral`/`Expired` ticks), `host.total_torque` on the **wire-quantized** MIT command (`robstride::MitRange::code` → `value`), model MIT range checks, and `host.sign`.
+- Returns a zero-gain neutral MIT command automatically at or after expiry (`now_ns >= expires_at_ns`, matching `can::Batch`).
 
 ## Must never
 
 - Open a CAN socket, perform I/O, allocate in the tick, or read wall/monotonic clocks directly.
-- Clamp an out-of-range target or bypass `host.soft_limit` or `host.total_torque` checks.
+- Clamp an out-of-range target, emit an unencodable `MitCommand`, or bypass `host.soft_limit` or `host.total_torque` checks.
 
 ## Talks to
 
-Uses `robstride`, `safety`, and `skeleton`; called by `runtime`'s control thread. See the [architecture map](https://github.com/jaylamping/roark/blob/main/conventions/architecture.md).
+Uses `robstride`, `safety`, and `skeleton`; standalone at this head (will be called by `runtime`'s control thread once gain modes are wired). See the [architecture map](https://github.com/jaylamping/roark/blob/main/conventions/architecture.md).
 
 ## Using it
 
