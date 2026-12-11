@@ -1,0 +1,38 @@
+=== END 2026-12-11T11:52:50Z ===
+build 164fd9257907f9bd9ea5328c5a4c6286f2f5f0a0 | 250 Hz | skeleton /etc/robot/skeleton.yaml (939509ca20133306ace3b9673925b3e335ae151215fc9fb4f742bd284faea007)
+session /var/lib/robot/sessions/2026-12-11T10:33:42Z
+bus can0: tick=1187039 bus_off=false errors=0
+bus can1: tick=1187039 bus_off=false errors=0
+limb right_arm (can0): stopped
+limb left_arm (can1): idle
+joint left_shoulder_pitch      (can1 id 11): mode=reset       pos=-0.074 rad  temp=23.0 C  age=3652259.9 ms
+joint left_shoulder_roll       (can1 id 12): mode=reset       pos=+1.441 rad  temp=22.0 C  age=3652235.8 ms
+joint left_upper_arm_yaw       (can1 id 13): mode=reset       pos=+3.038 rad  temp=23.0 C  age=3652240.0 ms
+joint left_elbow_pitch         (can1 id 14): mode=-           pos=-           temp=-       age=-
+joint left_lower_arm_yaw       (can1 id 15): mode=-           pos=-           temp=-       age=-
+joint right_shoulder_pitch     (can0 id  1): mode=-           pos=-           temp=-       age=-
+joint right_shoulder_roll      (can0 id  2): mode=-           pos=-           temp=-       age=-
+joint right_upper_arm_yaw      (can0 id  3): mode=-           pos=-           temp=-       age=-
+joint right_elbow_pitch        (can0 id  4): mode=-           pos=-           temp=-       age=-
+joint right_lower_arm_yaw      (can0 id  5): mode=-           pos=-           temp=-       age=-
+offline: waist_yaw, left_hip_yaw, left_hip_roll, left_hip_pitch, left_knee, left_ankle_pitch, left_ankle_roll, right_hip_yaw, right_hip_roll, right_hip_pitch, right_knee, right_ankle_pitch, right_ankle_roll
+can1 id  11: uid 457b30020c323817
+can1 id  12: uid a74030020c343701
+can1 id  13: uid 6069302110703015
+4: can1: <NOARP,UP,LOWER_UP,ECHO> mtu 16 qdisc pfifo_fast state UP mode DEFAULT group default qlen 10
+    link/can  promiscuity 0 allmulti 0 minmtu 16 maxmtu 16 
+    can state ERROR-ACTIVE (berr-counter tx 0 rx 0) restart-ms 0 
+	  bitrate 1000000 sample-point 0.750
+	  tq 25 prop-seg 14 phase-seg1 15 phase-seg2 10 sjw 5 brp 1
+	  mcp251xfd: tseg1 2..256 tseg2 1..128 sjw 1..128 brp 1..256 brp_inc 1
+	  mcp251xfd: dtseg1 1..32 dtseg2 1..16 dsjw 1..16 dbrp 1..256 dbrp_inc 1
+	  tdco 0..63
+	  clock 40000000 
+	  re-started bus-errors arbit-lost error-warn error-pass bus-off
+	  0          0          0          1          2          1         numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 parentbus spi parentdev spi1.0 
+    RX:  bytes  packets errors dropped  missed   mcast           
+     109524160 13690520      0       0       0       0 
+    TX:  bytes  packets errors dropped carrier collsns           
+      54708896  6838612      0   62753       0       0 
+throttled=0x0
+temp=47.2'C
