@@ -63,9 +63,12 @@ def _build_upper_master(d, include_ring_bonded: bool = False):
         (32.75, YAW_SKIRT_Y0), (40.85, YAW_SKIRT_Y0),
         (40.85, BICEP_TOP_Y + 1.0), (0.0, BICEP_TOP_Y + 1.0),
     ], radii=[0, 2.0, 1.5, 0.5, 0, 0], cut=True)
-    # 4x radial anti-rotation shear keys engaging yaw_collar_ring notches (0, 90, 180, 270 deg)
-    for a in (0.0, 90.0, 180.0, 270.0):
-        arc_band_y(d, f"YAW_KEY_{int(a)}", 38.4, 41.2, a - 5.2, a + 5.2, YAW_SKIRT_Y0, YAW_SKIRT_Y0 + 4.4, cut=False, n=10)
+    # 4x radial anti-rotation shear keys engaging yaw_collar_ring notches (45, 135, 225, 315 deg — clear of 90/270 RS02 connector bays!)
+    for a in (45.0, 135.0, 225.0, 315.0):
+        arc_band_y(d, f"YAW_KEY_{int(a)}", 38.4, 41.2, a - 4.2, a + 4.2, YAW_SKIRT_Y0, YAW_SKIRT_Y0 + 4.4, cut=False, n=10)
+    # Twin RS02 rear connector-housing relief notches at 90 (+Z) & 270 (-Z) deg (clears r=36.17 rear cover to Y=316.5!)
+    for a in (90.0, 270.0):
+        arc_band_y(d, f"YAW_RS02_CONN_{int(a)}", 31.5, 37.5, a - 26.0, a + 26.0, 313.0, YAW_SKIRT_Y0 + 0.5, cut=True, n=16)
     # 8x M3 through holes on PCD 73.0 (r=36.5) passing upward through bicep shelf & yaw collar into RS02 stator!
     extrude(d, ysk(d, 313.0, "YAW_RS02_HOLES",
                    lambda s: [s.circle(pt_y(36.5, a, 313.0), 1.7) for a in YAW_RS02_ANGLES]),
@@ -92,6 +95,9 @@ def _build_upper_master(d, include_ring_bonded: bool = False):
         # 4x radial key pockets in rib (45, 135, 225, 315 deg) locking arm_v2_elbow_rs02_ring_left against 17 N.m torque!
         for a in (45.0, 135.0, 225.0, 315.0):
             arc_band_x(d, f"ELBOW_KEY_SLOT_{int(a)}", 34.5, 39.2, a - 8.0, a + 8.0, ELBOW_RING_X0 - 0.2, ELBOW_RING_X1 + 0.2, cut=True, n=12)
+    # Twin RS02 rear connector-shroud relief notches at 90 (+Z) & 270 (-Z) deg (clears r=39.3 shroud & r=36.2 rear cover!)
+    for a in (90.0, 270.0):
+        arc_band_x(d, f"ELBOW_RS02_CONN_{int(a)}", 32.0, 39.8, a - 27.5, a + 27.5, ELBOW_RING_X0 - 0.5, ELBOW_RING_X1 + 0.5, cut=True, n=16)
 
     # (BICEP_CAVITY down to Y=220 already opens wide into ELBOW_BORE top Y=232.4 across X=183..230 -> clean wire pass-through!)
 
@@ -167,27 +173,29 @@ def build_upper_master_and_halves():
 def build_elbow_rs02_ring():
     name = "arm_v2_elbow_rs02_ring_left"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
-    # Stepped internal RS02 mounting ring (X = 194.0..201.0):
-    # r_in = 32.6 clears RS02 Ø65 rear body; r_out = 34.85 seats in bicep rib + 4 radial keys to r = 39.0!
+    # Stepped internal RS02 mounting ring (X = 190.5..201.0):
+    # - Continuous rear tie-ring at X=190.5..192.8 (r=33.2..37.2, behind RS02 connector bays z=-36.5 -> 1 solid body!)
+    # - Main stepped collar at X=192.8..201.0 (r_in=33.2 clears Ø65 RS02 rear cap; r_out=34.85 seats in bicep rib + 4 keys to r=39.0!)
     rev_x(d, "RING", [
-        (29.5, ELBOW_RING_X0),
-        (34.85, ELBOW_RING_X0),
+        (33.2, 190.5),
+        (37.2, 190.5),
+        (37.2, 192.8),
+        (34.85, 192.8),
         (34.85, ELBOW_RING_X1),
-        (32.6, ELBOW_RING_X1),
-        (32.6, ELBOW_RING_X0 + 3.0),
-        (29.5, ELBOW_RING_X0 + 3.0),
+        (33.2, ELBOW_RING_X1),
     ], cy=Y_ELBOW, cz=Z_ARM)
     for a in (45.0, 135.0, 225.0, 315.0):
         arc_band_x(d, f"KEY_{int(a)}", 34.0, 39.0, a - 7.2, a + 7.2, ELBOW_RING_X0, ELBOW_RING_X1, cut=False, n=12)
     # 8x M3 on PCD 73.0 (r = 36.5) with counterbores on -X side (M3x16 + Ø6 washer)
-    extrude(d, xsk(d, ELBOW_RING_X0 - 0.5, "RS02_HOLES",
-                   lambda s: [s.circle(pt_x(36.5, a, ELBOW_RING_X0 - 0.5, Y_ELBOW, Z_ARM), 1.7) for a in ELBOW_RING_HOLES]),
-            "RS02_HOLES", 9.0, X, cut=True)
-    extrude(d, xsk(d, ELBOW_RING_X0 - 0.5, "RS02_CB",
-                   lambda s: [s.circle(pt_x(36.5, a, ELBOW_RING_X0 - 0.5, Y_ELBOW, Z_ARM), 3.2) for a in ELBOW_RING_HOLES]),
-            "RS02_CB", 3.5, X, cut=True)
-    # Top cable exit window (12 mm wide around +Y = 0 deg) for RS02 XT30PB + GH1.25 harness!
-    arc_band_x(d, "CABLE_WIN", 28.0, 39.5, -14.0, 14.0, ELBOW_RING_X0 - 0.5, ELBOW_RING_X1 + 0.5, cut=True, n=12)
+    extrude(d, xsk(d, 190.0, "RS02_HOLES",
+                   lambda s: [s.circle(pt_x(36.5, a, 190.0, Y_ELBOW, Z_ARM), 1.7) for a in ELBOW_RING_HOLES]),
+            "RS02_HOLES", 12.0, X, cut=True)
+    extrude(d, xsk(d, 190.0, "RS02_CB",
+                   lambda s: [s.circle(pt_x(36.5, a, 190.0, Y_ELBOW, Z_ARM), 3.2) for a in ELBOW_RING_HOLES]),
+            "RS02_CB", 7.0, X, cut=True)
+    # Twin RS02 connector-shroud cutouts at 90 (+Z) & 270 (-Z) deg across X = 192.8..201.5 (rear tie-ring at 190.5..192.8 stays intact!)
+    for a in (90.0, 270.0):
+        arc_band_x(d, f"RING_RS02_CONN_{int(a)}", 32.0, 39.8, a - 27.5, a + 27.5, 192.8, ELBOW_RING_X1 + 0.5, cut=True, n=16)
     return finish_part(d, name, "Internal stepped RS02 elbow mounting ring (6x M3 PCD 73 + 4 shear keys)")
 
 

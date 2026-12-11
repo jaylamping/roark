@@ -1,13 +1,12 @@
-"""Real Vendor Actuator 3D Fit & Assembly Insertion-Path Audit.
+"""Real Vendor Actuator & Bearing 3D Fit + Assembly Insertion-Path Audit.
 
-Prevents simplified-cylinder blind spots (like the RS03 front housing boss) by testing
-the actual SolidWorks vendor actuator meshes against watertight printed housing STLs:
-  1. Seated 3D interference check (motor vertices inside printed housing mesh).
+Prevents simplified-cylinder blind spots (like the RS03 front housing boss, RS02 twin
+connector shrouds, and 6808-2RS root-fillet overlaps) by testing the actual SolidWorks
+vendor meshes against watertight printed housing STLs:
+  1. Seated 3D interference check (dual-axis +Z & +X ray-cast parity eliminates coplanar
+     mating-face grazing false positives while catching every real penetration).
   2. Swept assembly insertion-path check (sliding each enclosed motor from outside the
      housing to its seated pose in 3 mm increments).
-
-Run via `cad job submit` on the CAD VM to auto-export vendor STLs if missing, or run
-directly with Python + numpy once vendor STLs exist in `cad/_wip/arm_v2/vendor_stl/`.
 """
 from __future__ import annotations
 
@@ -35,6 +34,7 @@ VENDOR_PARTS = {
     "rs03": CAD / "vendor" / "robstride" / "vendor_robstride_rs03.SLDPRT",
     "rs02": CAD / "vendor" / "robstride" / "vendor_robstride_rs02.SLDPRT",
     "rs00": CAD / "vendor" / "robstride" / "vendor_robstride_rs00.SLDPRT",
+    "6808": CAD / "vendor" / "generic" / "vendor_generic_6808_2rs.SLDPRT",
 }
 
 
@@ -81,9 +81,24 @@ def resolve_housing_stl(wip_name: str, export_rel: str) -> Path | None:
     return None
 
 
-def check_motor_vs_housing(
+def points_strictly_inside(pts: np.ndarray, tris: np.ndarray, margin: float = 0.25) -> np.ndarray:
+    """Dual-axis (+Z then +X) ray-cast parity to eliminate coplanar mating-plane grazing."""
+    m_z = points_inside_mesh(pts, tris, margin=margin)
+    if not np.any(m_z):
+        return m_z
+    # Permute (x, y, z) -> (y, z, x) so +Z ray-cast tests along +X
+    cand = pts[m_z]
+    cand_x = cand[:, [1, 2, 0]]
+    tris_x = tris[:, :, [1, 2, 0]]
+    m_x = points_inside_mesh(cand_x, tris_x, margin=margin)
+    out = np.zeros(len(pts), dtype=bool)
+    out[np.flatnonzero(m_z)[m_x]] = True
+    return out
+
+
+def check_part_vs_housing(
     label: str,
-    motor_pts: np.ndarray,
+    part_pts: np.ndarray,
     housing_tris: np.ndarray,
     insert_vec: tuple[float, float, float] | None = None,
     insert_dist: float = 0.0,
@@ -104,13 +119,12 @@ def check_motor_vs_housing(
 
     worst = None
     for d in offsets:
-        pts = motor_pts - d * u
-        # Restrict to housing bbox
+        pts = part_pts - d * u
         in_box = np.all((pts >= hb0 - 0.1) & (pts <= hb1 + 0.1), axis=1)
         cand = pts[in_box]
         if len(cand) == 0:
             continue
-        hits = cand[points_inside_mesh(cand, housing_tris, margin=margin)]
+        hits = cand[points_strictly_inside(cand, housing_tris, margin=margin)]
         if len(hits) > 0:
             entry = dict(
                 offset_mm=round(float(d), 1),
@@ -135,85 +149,37 @@ def main() -> int:
     ensure_vendor_stls()
     v_tris = {k: load_stl(VENDOR_STL_DIR / f"{k}.STL") for k in VENDOR_PARTS}
 
-    # Motor placements from arm_manifest.py
     checks_spec = [
-        # (label, motor_key, matrix, wip_stem, export_rel, insert_dir, insert_dist_mm)
-        (
-            "Roll RS03 -> shoulder_roll_drum_left (rear -Z insertion)",
-            "rs03", AM.ROLL_MOTOR,
-            "arm_v2_shoulder_drum_left", "shoulder/shoulder_roll_drum_left.STL",
-            (0.0, 0.0, 1.0), 60.0,
-        ),
-        (
-            "Pitch RS03 -> torso_pitch_cup_left (inboard -X insertion)",
-            "rs03", AM.LEFT_PITCH_MOTOR,
-            "torso_pitch_cup_left", "torso/torso_pitch_cup_left.STL",
-            (1.0, 0.0, 0.0), 35.0,
-        ),
-        (
-            "Roll RS03 -> shoulder_roll_cap_left (seated)",
-            "rs03", AM.ROLL_MOTOR,
-            "arm_v2_shoulder_rear_cap_left", "shoulder/shoulder_roll_cap_left.STL",
-            None, 0.0,
-        ),
-        (
-            "Roll RS03 -> shoulder_yoke_front_left (seated)",
-            "rs03", AM.ROLL_MOTOR,
-            "arm_v2_shoulder_yoke_front_left", "shoulder/shoulder_yoke_front_left.STL",
-            None, 0.0,
-        ),
-        (
-            "Yaw RS02 -> shoulder_yaw_collar_ring_left (seated)",
-            "rs02", AM.YAW_MOTOR,
-            "arm_v2_yaw_collar_ring_left", "shoulder/shoulder_yaw_collar_ring_left.STL",
-            None, 0.0,
-        ),
-        (
-            "Yaw RS02 -> upper_arm_bicep_front_left (seated)",
-            "rs02", AM.YAW_MOTOR,
-            "arm_v2_bicep_front_left", "upper-arm/upper_arm_bicep_front_left.STL",
-            None, 0.0,
-        ),
-        (
-            "Yaw RS02 -> upper_arm_bicep_back_left (seated)",
-            "rs02", AM.YAW_MOTOR,
-            "arm_v2_bicep_back_left", "upper-arm/upper_arm_bicep_back_left.STL",
-            None, 0.0,
-        ),
-        (
-            "Elbow RS02 -> upper_arm_bicep_front_left (seated)",
-            "rs02", AM.ELBOW_MOTOR,
-            "arm_v2_bicep_front_left", "upper-arm/upper_arm_bicep_front_left.STL",
-            None, 0.0,
-        ),
-        (
-            "Elbow RS02 -> upper_arm_bicep_back_left (seated)",
-            "rs02", AM.ELBOW_MOTOR,
-            "arm_v2_bicep_back_left", "upper-arm/upper_arm_bicep_back_left.STL",
-            None, 0.0,
-        ),
-        (
-            "Forearm RS00 -> forearm_wrist_stub_ring_left (top +Y insertion)",
-            "rs00", AM.WRIST_MOTOR,
-            "arm_v2_wrist_stub_ring_left", "forearm/forearm_wrist_stub_ring_left.STL",
-            (0.0, -1.0, 0.0), 55.0,
-        ),
-        (
-            "Forearm RS00 -> forearm_shell_inboard_left (seated)",
-            "rs00", AM.WRIST_MOTOR,
-            "arm_v2_forearm_inboard_left", "forearm/forearm_shell_inboard_left.STL",
-            None, 0.0,
-        ),
-        (
-            "Forearm RS00 -> forearm_shell_outboard_left (seated)",
-            "rs00", AM.WRIST_MOTOR,
-            "arm_v2_forearm_outboard_left", "forearm/forearm_shell_outboard_left.STL",
-            None, 0.0,
-        ),
+        # --- Actuators (seated + swept insertion paths) ---
+        ("Roll RS03 -> shoulder_roll_drum_left (rear -Z insertion)", "rs03", AM.ROLL_MOTOR, "arm_v2_shoulder_drum_left", "shoulder/shoulder_roll_drum_left.STL", (0.0, 0.0, 1.0), 60.0),
+        ("Pitch RS03 -> torso_pitch_cup_left (inboard -X insertion)", "rs03", AM.LEFT_PITCH_MOTOR, "torso_pitch_cup_left", "torso/torso_pitch_cup_left.STL", (1.0, 0.0, 0.0), 35.0),
+        ("Roll RS03 -> shoulder_roll_cap_left (seated)", "rs03", AM.ROLL_MOTOR, "arm_v2_shoulder_rear_cap_left", "shoulder/shoulder_roll_cap_left.STL", None, 0.0),
+        ("Roll RS03 -> shoulder_yoke_front_left (seated)", "rs03", AM.ROLL_MOTOR, "arm_v2_shoulder_yoke_front_left", "shoulder/shoulder_yoke_front_left.STL", None, 0.0),
+        ("Yaw RS02 -> shoulder_yoke_front_left (seated)", "rs02", AM.YAW_MOTOR, "arm_v2_shoulder_yoke_front_left", "shoulder/shoulder_yoke_front_left.STL", None, 0.0),
+        ("Yaw RS02 -> shoulder_yaw_collar_ring_left (-Y slide-up)", "rs02", AM.YAW_MOTOR, "arm_v2_yaw_collar_ring_left", "shoulder/shoulder_yaw_collar_ring_left.STL", (0.0, 1.0, 0.0), 40.0),
+        ("Yaw RS02 -> upper_arm_bicep_front_left (seated)", "rs02", AM.YAW_MOTOR, "arm_v2_bicep_front_left", "upper-arm/upper_arm_bicep_front_left.STL", None, 0.0),
+        ("Yaw RS02 -> upper_arm_bicep_back_left (seated)", "rs02", AM.YAW_MOTOR, "arm_v2_bicep_back_left", "upper-arm/upper_arm_bicep_back_left.STL", None, 0.0),
+        ("Elbow RS02 -> upper_arm_bicep_front_left (seated)", "rs02", AM.ELBOW_MOTOR, "arm_v2_bicep_front_left", "upper-arm/upper_arm_bicep_front_left.STL", None, 0.0),
+        ("Elbow RS02 -> upper_arm_bicep_back_left (seated)", "rs02", AM.ELBOW_MOTOR, "arm_v2_bicep_back_left", "upper-arm/upper_arm_bicep_back_left.STL", None, 0.0),
+        ("Elbow RS02 -> upper_arm_elbow_rs02_ring_left (seated)", "rs02", AM.ELBOW_MOTOR, "arm_v2_elbow_rs02_ring_left", "upper-arm/upper_arm_elbow_rs02_ring_left.STL", None, 0.0),
+        ("Elbow RS02 -> forearm_elbow_disc_outboard_left (seated)", "rs02", AM.ELBOW_MOTOR, "arm_v2_elbow_disc_outboard_left", "forearm/forearm_elbow_disc_outboard_left.STL", None, 0.0),
+        ("Forearm RS00 -> forearm_wrist_stub_ring_left (top +Y insertion)", "rs00", AM.WRIST_MOTOR, "arm_v2_wrist_stub_ring_left", "forearm/forearm_wrist_stub_ring_left.STL", (0.0, -1.0, 0.0), 55.0),
+        ("Forearm RS00 -> forearm_wrist_drive_shaft_left (seated)", "rs00", AM.WRIST_MOTOR, "arm_v2_wrist_drive_shaft_left", "forearm/forearm_wrist_drive_shaft_left.STL", None, 0.0),
+        ("Forearm RS00 -> forearm_shell_inboard_left (seated)", "rs00", AM.WRIST_MOTOR, "arm_v2_forearm_inboard_left", "forearm/forearm_shell_inboard_left.STL", None, 0.0),
+        ("Forearm RS00 -> forearm_shell_outboard_left (seated)", "rs00", AM.WRIST_MOTOR, "arm_v2_forearm_outboard_left", "forearm/forearm_shell_outboard_left.STL", None, 0.0),
+        # --- 6808-2RS Bearings (stub + housing fit) ---
+        ("Roll 6808-2RS -> shoulder_roll_cap_left (rear -Z slide)", "6808", AM.ROLL_BEARING, "arm_v2_shoulder_rear_cap_left", "shoulder/shoulder_roll_cap_left.STL", (0.0, 0.0, 1.0), 12.0),
+        ("Roll 6808-2RS -> shoulder_yoke_rear_left (seated)", "6808", AM.ROLL_BEARING, "arm_v2_shoulder_yoke_rear_left", "shoulder/shoulder_yoke_rear_left.STL", None, 0.0),
+        ("Elbow 6808-2RS -> upper_arm_bicep_front_left (seated)", "6808", AM.ELBOW_BEARING, "arm_v2_bicep_front_left", "upper-arm/upper_arm_bicep_front_left.STL", None, 0.0),
+        ("Elbow 6808-2RS -> forearm_elbow_disc_inboard_left (seated)", "6808", AM.ELBOW_BEARING, "arm_v2_elbow_disc_inboard_left", "forearm/forearm_elbow_disc_inboard_left.STL", None, 0.0),
+        ("Wrist Upper 6808-2RS -> forearm_wrist_stub_ring_left (seated)", "6808", AM.WRIST_BEARING_UPPER, "arm_v2_wrist_stub_ring_left", "forearm/forearm_wrist_stub_ring_left.STL", None, 0.0),
+        ("Wrist Lower 6808-2RS -> forearm_wrist_stub_ring_left (seated)", "6808", AM.WRIST_BEARING_LOWER, "arm_v2_wrist_stub_ring_left", "forearm/forearm_wrist_stub_ring_left.STL", None, 0.0),
+        ("Wrist Upper 6808-2RS -> forearm_wrist_collar_left (seated)", "6808", AM.WRIST_BEARING_UPPER, "arm_v2_wrist_collar_left", "forearm/forearm_wrist_collar_left.STL", None, 0.0),
+        ("Wrist Lower 6808-2RS -> forearm_wrist_collar_left (seated)", "6808", AM.WRIST_BEARING_LOWER, "arm_v2_wrist_collar_left", "forearm/forearm_wrist_collar_left.STL", None, 0.0),
     ]
 
     results = []
-    print("=== Real Vendor Actuator 3D Fit & Insertion-Path Audit ===", flush=True)
+    print("=== Real Vendor Actuator & Bearing 3D Fit + Insertion-Path Audit ===", flush=True)
     for label, mkey, mat, wip_stem, exp_rel, ivec, idist in checks_spec:
         hp = resolve_housing_stl(wip_stem, exp_rel)
         if hp is None:
@@ -221,12 +187,12 @@ def main() -> int:
             continue
         m_pts = xform_pts(v_tris[mkey], mat)
         h_tris = load_stl(hp)
-        results.append(check_motor_vs_housing(label, m_pts, h_tris, ivec, idist))
+        results.append(check_part_vs_housing(label, m_pts, h_tris, ivec, idist))
 
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(results, indent=2))
     n_fail = sum(1 for r in results if not r["ok"])
-    print(f"\nMotor Fit & Insertion Audit: {len(results) - n_fail}/{len(results)} PASSED (fails={n_fail}) -> {OUT_JSON}", flush=True)
+    print(f"\nHardware Fit & Insertion Audit: {len(results) - n_fail}/{len(results)} PASSED (fails={n_fail}) -> {OUT_JSON}", flush=True)
     return 1 if n_fail else 0
 
 

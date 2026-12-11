@@ -1447,18 +1447,18 @@
       "source": "shoulder/left/shoulder_roll_cap_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP203 (Stage 1 torso frame)",
-      "sourceSha256": "5fd00955ce1732831b1fec5e5a2d14f2ea959406adfd42e71bb8f1b673f42667",
-      "exportSha256": "6752133e1fa66e7a20072ca49f32a268d4f75ae7b29b6d5e224adae9a80f12f2",
-      "recorded": "2026-12-08T06:52:43Z"
+      "sourceSha256": "3f066f8210300272c3136b55953157bb08c7c9f85c9b3704b94e956eddfe743b",
+      "exportSha256": "642a8d231a0d0f83c8837475e5261e0dbdf69a300b268e0565c5e0cbb6b106eb",
+      "recorded": "2026-12-11T19:44:44Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_cap_left.STL",
       "source": "shoulder/left/shoulder_roll_cap_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary mm custom 0.01 mm / 3 deg (Stage 1 torso frame)",
-      "sourceSha256": "5fd00955ce1732831b1fec5e5a2d14f2ea959406adfd42e71bb8f1b673f42667",
-      "exportSha256": "9d08ed369a95d19753dde762fc33e49e21b7ff847fe5e53333af9d63a5080c21",
-      "recorded": "2026-12-08T06:52:43Z"
+      "sourceSha256": "3f066f8210300272c3136b55953157bb08c7c9f85c9b3704b94e956eddfe743b",
+      "exportSha256": "d47b2decf210f733564b1e11486e344b87b1d68c55ac95f5795d83db55ebef11",
+      "recorded": "2026-12-11T19:44:44Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_cover_ring_left.STEP",
@@ -1537,18 +1537,18 @@
       "source": "shoulder/left/shoulder_yaw_collar_ring_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP203 (Stage 1 torso frame)",
-      "sourceSha256": "d22709920cc90ec8b60074a84d638c48a2bd6ed5da805ffb4401d0969ffff354",
-      "exportSha256": "7753518d6dfd35cf3f69cfdb72ea81dbe144f73c95c89e2fc7508abd899c80cf",
-      "recorded": "2026-12-08T06:52:44Z"
+      "sourceSha256": "4f1709334aa9d79026288c2fc378090f18cd36b767d3cd13bb6cf47da23225c4",
+      "exportSha256": "4e29e4b2e71c678f26b577d4c28bbb5e57b9e0dc5786d1fb98aad9ac98f6ae8e",
+      "recorded": "2026-12-11T19:44:45Z"
     },
     {
       "export": "exports/shoulder/shoulder_yaw_collar_ring_left.STL",
       "source": "shoulder/left/shoulder_yaw_collar_ring_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary mm custom 0.01 mm / 3 deg (Stage 1 torso frame)",
-      "sourceSha256": "d22709920cc90ec8b60074a84d638c48a2bd6ed5da805ffb4401d0969ffff354",
-      "exportSha256": "c725246aad94b3fc0f7a3c3f15bc4bbab2358014df8a4d2d11af3e62fcfc50c5",
-      "recorded": "2026-12-08T06:52:44Z"
+      "sourceSha256": "4f1709334aa9d79026288c2fc378090f18cd36b767d3cd13bb6cf47da23225c4",
+      "exportSha256": "ad40567935a9f2957c4f1df6e537b7ed33852068c2c151b7dbfe02a9f73e2ace",
+      "recorded": "2026-12-11T19:44:44Z"
     },
     {
       "export": "exports/shoulder/shoulder_yoke_front_cap_left.STEP",
@@ -1807,54 +1807,54 @@
       "source": "upper-arm/upper_arm_bicep_back_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP203 (Stage 1 torso frame)",
-      "sourceSha256": "bf2d26317be7a1cc912dcd9e626861b346890d2a943c9a7fe6a2d07b7a2235a0",
-      "exportSha256": "ba7ab0daf93106fc0774fa0fee651a6bf65667671ed3d4b362c9eebd3bc3c839",
-      "recorded": "2026-12-08T06:52:44Z"
+      "sourceSha256": "fa8d97f578333232db57ab6b90c367ab44c6b91db494e56c24235db52670d72f",
+      "exportSha256": "9576fe21b512267904443cbaeb326146e1c8779aa00ec4f7adb5a08e140d289f",
+      "recorded": "2026-12-11T19:44:48Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_bicep_back_left.STL",
       "source": "upper-arm/upper_arm_bicep_back_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary mm custom 0.01 mm / 3 deg (Stage 1 torso frame)",
-      "sourceSha256": "bf2d26317be7a1cc912dcd9e626861b346890d2a943c9a7fe6a2d07b7a2235a0",
-      "exportSha256": "6242893c3e2a36b2bf7630270039cf82eb3b6185e53ab0888859b7a573aa0467",
-      "recorded": "2026-12-08T06:52:44Z"
+      "sourceSha256": "fa8d97f578333232db57ab6b90c367ab44c6b91db494e56c24235db52670d72f",
+      "exportSha256": "5e1008774de2302bde6575fedd16aab87830da09c8dbd16d0894681ebae06d4f",
+      "recorded": "2026-12-11T19:44:47Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_bicep_front_left.STEP",
       "source": "upper-arm/upper_arm_bicep_front_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP203 (Stage 1 torso frame)",
-      "sourceSha256": "9d11703d4d5413909475674bd30cad7aa7c21b4dd5dac156dfad55670634c3ba",
-      "exportSha256": "f212a46e846617b8efa90f5dd34f036dc2099e031f5a70f6265a9ec414c673b6",
-      "recorded": "2026-12-08T06:52:44Z"
+      "sourceSha256": "fd3700d335fc4431deef4a9d3069e4428d24051a2029cd4aa69f5fe83b371ca2",
+      "exportSha256": "0cfa395031ad4864bb616c24e7e5fe50042b711ec12a445505550fed46840126",
+      "recorded": "2026-12-11T19:44:46Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_bicep_front_left.STL",
       "source": "upper-arm/upper_arm_bicep_front_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary mm custom 0.01 mm / 3 deg (Stage 1 torso frame)",
-      "sourceSha256": "9d11703d4d5413909475674bd30cad7aa7c21b4dd5dac156dfad55670634c3ba",
-      "exportSha256": "21f4138295f02a3720665797a78ab38a917a06e878fcaa0615314f5628e7614d",
-      "recorded": "2026-12-08T06:52:44Z"
+      "sourceSha256": "fd3700d335fc4431deef4a9d3069e4428d24051a2029cd4aa69f5fe83b371ca2",
+      "exportSha256": "7a4089b8c311ab8702eae37322ebdff12f71621c142d29ccbcbc0db6fc80ec9f",
+      "recorded": "2026-12-11T19:44:46Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_elbow_rs02_ring_left.STEP",
       "source": "upper-arm/upper_arm_elbow_rs02_ring_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP203 (Stage 1 torso frame)",
-      "sourceSha256": "0eb0b8b35b35b8920bb4aff62870809c3d9cf38c12bc00566e01cc2e5a5f3adb",
-      "exportSha256": "8dd187be83f689b6425a2e3720bfca590a7772ba06ff0ad76198928343419d6d",
-      "recorded": "2026-12-08T06:52:44Z"
+      "sourceSha256": "e42c4a0ee542154b67f02ddbf2d09aa6f523118449709e8001c686c0fd42ac2a",
+      "exportSha256": "ff1f3d6a1920001b3b4cdbf5b743f97134f96fce8be07d1726f92a26a8cee7f6",
+      "recorded": "2026-12-11T19:44:48Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_elbow_rs02_ring_left.STL",
       "source": "upper-arm/upper_arm_elbow_rs02_ring_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary mm custom 0.01 mm / 3 deg (Stage 1 torso frame)",
-      "sourceSha256": "0eb0b8b35b35b8920bb4aff62870809c3d9cf38c12bc00566e01cc2e5a5f3adb",
-      "exportSha256": "f5782c16d67cbbe25ec200601850b750b50d4692507f109eda8b644d730937c8",
-      "recorded": "2026-12-08T06:52:44Z"
+      "sourceSha256": "e42c4a0ee542154b67f02ddbf2d09aa6f523118449709e8001c686c0fd42ac2a",
+      "exportSha256": "17ff1cfe39b531844fb6f5e15c7ebe71a4d08713b1eae10a649d7018302d330c",
+      "recorded": "2026-12-11T19:44:48Z"
     },
     {
       "export": "exports/upper-arm/upper_arm_elbow_stub_retainer_left.STEP",
