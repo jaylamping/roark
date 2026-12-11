@@ -28,6 +28,7 @@ owner) updates this file in the same PR. Until code exists, the map shows the ta
  +--------------------------------------------------------------+
    systemd: watchdog on runtime (fed while control's progress count rises); ExecStopPost = robot-cli disable (independent of runtime)
    candump@<bus>: candump -L per bus, cut and pruned by candump-rotate: independent black box
+   cpu-governor: oneshot at boot before runtime, sets scaling_governor=performance on every core
 
  Dev box or CI: sim-drive on vcan can0..can4 (the skeleton's names) stands in for the drives; runtime runs unchanged.
  Later: Jetson (perception) is another api client, never a CAN writer. It sends goals; every target a drive gets is

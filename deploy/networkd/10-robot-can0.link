@@ -1,0 +1,10 @@
+# Pin Waveshare 2-CH CAN FD HAT channel 0 (SPI0 CS0 on Pi 5 RP1) to can0 (right arm).
+# Matched on udev ID_PATH from `udevadm info /sys/class/net/can0` (conventions/deploy.md section 4).
+
+[Match]
+Path=platform-1f00050000.spi-cs-0
+Driver=mcp251xfd
+
+[Link]
+Name=can0
+TransmitQueueLength=10
