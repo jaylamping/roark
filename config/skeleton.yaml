@@ -37,8 +37,8 @@ limbs:
       - name: left_shoulder_roll
         actuator: rs03                # STATUS.md
         bus: can1
-        id: 12                # STATUS.md
-        uid: null
+        id: 12                # STATUS.md; set-id 8 -> 12, session 2026-12-11T10:18:49Z
+        uid: "a74030020c343701"       # type-0 scan, session 2026-12-11T10:18:49Z
         direction: null
         zero_rad: null
         reference_pose: null
@@ -50,8 +50,8 @@ limbs:
       - name: left_upper_arm_yaw
         actuator: rs02                # STATUS.md
         bus: can1
-        id: 13                # STATUS.md
-        uid: null
+        id: 13                # STATUS.md; set-id 127 -> 13, session 2026-12-11T10:18:49Z
+        uid: "6069302110703015"       # type-0 scan, session 2026-12-11T10:18:49Z
         direction: null
         zero_rad: null
         reference_pose: null
