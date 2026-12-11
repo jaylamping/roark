@@ -128,6 +128,8 @@ pub struct StartInfo {
     pub skeleton: SkeletonRef,
     /// The session's directory.
     pub session: PathBuf,
+    /// The session's monotonic clock origin (same epoch as `Snapshot` `read_ns` timestamps).
+    pub epoch: telemetry::Epoch,
 }
 
 /// A running runtime: stops, clears, enables, scans and set-IDs in, their replies and each bus's newest snapshot out.
@@ -316,6 +318,7 @@ impl Runtime {
                 roster,
                 skeleton: skeleton_ref,
                 session: session_dir,
+                epoch,
             },
             threads,
         })

@@ -95,7 +95,26 @@ fn wait_limb_stopped(sock: &Path, limb: &str, deadline: Instant) -> bool {
     false
 }
 
+fn check_enabled_reply_age(sock: &Path, joint_name: &str) -> Result<f64, String> {
+    let ApiResult::Status(s) =
+        call(sock, "4b", None, Command::Status).map_err(|e| e.to_string())?
+    else {
+        return Err("expected Status reply".to_owned());
+    };
+    let j = s
+        .joints
+        .iter()
+        .find(|j| j.joint == joint_name)
+        .ok_or_else(|| format!("joint {joint_name} missing from status"))?;
+    if j.mode.as_deref() != Some("run") {
+        return Err(format!("expected mode=run, got {:?}", j.mode));
+    }
+    j.reply_age_ms
+        .ok_or_else(|| "reply_age_ms missing".to_owned())
+}
+
 /// Guards: protocol - the local Unix-domain api socket serves status, scan, enable, stop, clear, and enforces `skeleton_sha256` on mutating requests (PLAN item 3a).
+/// Guards: bug - `reply_age_ms` saturated to `u32::MAX / 1000` when compared against raw `CLOCK_MONOTONIC` instead of the session epoch (bench session `2026-12-11T10:00:22Z`).
 #[test]
 fn api_socket_round_trips_against_sim_drive() {
     ensure_vcan("can0").unwrap();
@@ -170,11 +189,13 @@ fn api_socket_round_trips_against_sim_drive() {
         "4",
         Some(&sha),
         Command::Enable {
-            joints: vec![joint_name],
+            joints: vec![joint_name.clone()],
         },
     )
     .unwrap();
     assert!(matches!(enabled, ApiResult::Enabled { .. }));
+    let age_ms = check_enabled_reply_age(&sock, &joint_name).unwrap();
+    assert!((0.0..500.0).contains(&age_ms), "unexpected age {age_ms} ms");
 
     let stopped = call(
         &sock,
