@@ -22,11 +22,13 @@ All runs used 224×224 RGB camera inputs, 2–3 warmup calls, synchronized devic
 | `nvidia/GR00T-N1.7-3B` | 3.14B | FP32 eager (MPS) | MacBook Pro | 3 | default (4) | chat | `(40, 10)` | **210.2 ms** | 210.8 ms | 4.76 Hz | 190.3 steps/s | 13.03 GB |
 | `MultiverseComputingCAI/Ash-DROID` | 1.51B | **FP16 CUDA Graph + live `/dev/video0` E2E** | **Jetson Orin Nano** | **1 (USB)** | **10** | **32** | `(15, 8)` | **218.0 ms** | **218.9 ms** | **4.59 Hz** | 68.8 steps/s | **2.84 GB** |
 | `MultiverseComputingCAI/Ash-DROID` | 1.51B | FP32 eager (MPS) | MacBook Pro | 3 | 5 | 200 | `(15, 8)` | 259.4 ms | — | 3.86 Hz | 57.8 steps/s | 6.87 GB |
+| `lerobot/xvla-base` | 0.88B | FP32 eager (MPS) | MacBook Pro | 3 | default (10) | 50 | `(30, 20)` | **263.5 ms** | 266.0 ms | **3.79 Hz** | 113.8 steps/s | 4.20 GB |
 | `MultiverseComputingCAI/Ash-DROID` | 1.51B | FP32 eager (MPS) | MacBook Pro | 3 | 10 | 200 | `(15, 8)` | 288.8 ms | 289.4 ms | 3.46 Hz | 51.9 steps/s | 6.87 GB |
 | `lerobot/pi05_base` | 4.14B | FP32 eager (MPS) | MacBook Pro | 3 | 5 | 200 | `(50, 32)` | 463.7 ms | — | 2.16 Hz | 107.8 steps/s | 16.24 GB |
 | `lerobot/pi05_base` | 4.14B | FP32 eager (MPS) | MacBook Pro | 3 | 10 | 200 | `(50, 32)` | 543.4 ms | 550.5 ms | 1.84 Hz | 92.0 steps/s | 16.24 GB |
 | `MultiverseComputingCAI/Ash-DROID` | 1.51B | BF16 eager (CUDA) | Jetson Orin Nano | 3 | 10 | 200 | `(15, 8)` | 883.8 ms | 886.3 ms | 1.13 Hz | 17.0 steps/s | 2.93 GB |
 | `lerobot/smolvla_base` | 450M | BF16 eager (CUDA) | Jetson Orin Nano | 3 | 10 | 48 | `(50, 6)` | 947.0 ms | — | 1.06 Hz | 52.8 steps/s | 0.97 GB |
+| `lerobot/wall-oss-0.5` | 4.16B | FP32 eager (MPS) | MacBook Pro | 2 | default | chat | `(32, 26)` | 2,224.8 ms | 2,332.7 ms | 0.45 Hz | 14.4 steps/s | 19.40 GB |
 
 ## 2. Jetson Orin Nano `Ash-DROID` optimization breakdown
 
@@ -52,4 +54,5 @@ Each row isolates one change on `MultiverseComputingCAI/Ash-DROID` (1.507B param
 - **Memory loading on 8 GB Jetson unified RAM:** Loading `Ash-DROID` (`2.81 GB` BF16) with `safetensors.torch.load_file` failed with `NvMapMemAllocInternalTagged error 12` (ENOMEM) because CPU allocation + OS page cache + NvMap GPU allocation exceeded 7.4 GiB simultaneously. Constructing the network inside `torch.device("meta")`, streaming one tensor at a time with `safe_open`, and calling `os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)` every 40 tensors loaded cleanly in `9.6 s` at `2.81 GB` GPU memory.
 - **CUDA Graph capture on `Ash-DROID`:** Two obstacles prevented capture in stock code: (1) `modeling_pi05.py:811` forced `paligemma.language_model._attn_implementation = "eager"`, and (2) `ash_model.py` created a CPU list tensor for the 15-step suffix attention mask inside every denoising step. Pre-allocating the static prefix/suffix masks and timestep schedule on CUDA enabled full end-to-end graph capture with `0.00e+00` numerical diff vs eager FP16 and `0.1–0.2 ms` p95 jitter.
 - **Gated tokenizer workarounds:** `nvidia/GR00T-N1.7-3B` weights are ungated, while its default processor references gated `nvidia/Cosmos-Reason2-2B`; pointing `Qwen3VLProcessor` at ungated `Qwen/Qwen3-VL-2B-Instruct` loaded the matching tokenizer and image processor. `lerobot/pi05_base` weights are ungated while its PaliGemma tokenizer is gated; synthetic valid token IDs (`BOS=2`, 15 prompt tokens, `PAD=0`) were used for latency timing.
+- **MPS compatibility note:** `Dexmal/DM05` (5.16B params, `26.73 GB` loaded on MPS) internally casts activations to `bfloat16` during forward execution and failed on PyTorch 2.15 Metal MPS with the same `MPSNDArrayMatrixMultiplication` mixed-dtype assertion; it was not timed on CUDA in this run.
 - **Not measured here:** Task success rate / closed-loop manipulation accuracy on physical hardware, RTX 5080 TensorRT latency, and sustained multi-minute thermal soak during continuous VLA inference.
