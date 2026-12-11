@@ -43,7 +43,7 @@ Exact watertight STL boolean intersections (`trimesh` + `manifold3d`) + full-dia
 | Thumb flex pin `Ø1.96 mm` (both parts) | `0.00 mm³` carrier, `0.00 mm³` `thumb_prox` (`547 mm³` carrier) | **PASS** |
 | 4× Finger PTFE `Ø1.60 mm` sheaths | `0.00 mm³` worst across chassis + all 4 MCP clevises | **PASS** |
 | 8× MCP dorsal `M2.5` heads + 100% seats | `0.00 mm³` worst, `min_seat = 100.0%` | **PASS** |
-| 2× CMC radial `M2.5` heads + 100% seats | `0.00 mm³` worst, `min_seat = 100.0%` | **PASS** |
+| 2× CMC radial `M2.5` heads + 100% seats + 100% chassis insert backing | `0.00 mm³` worst, `seat = 100.0%`, `ins_wall = 100.0%` | **PASS** |
 | 4 Fingers + Pin `A`/`C` + Bar `1` (`prox`/`mid`) + Bar `2` (`mid`/`dist`) | `0.00 / 0.00 / 0.00 / 0.01 mm³` worst (`0..90°`) | **PASS** (`<= 0.15 mm³`) |
 | 2-DOF Thumb (`19` poses × `8` pairs incl. `car-cov`/`car-ch`) | `0.04 mm³` worst (`o35f0:car-prox`) | **PASS** (`<= 0.15 mm³`) |
 | Deterministic 6-pair mesh pinch (`index` / `middle`) | `0.08 mm` (`0.00 mm³`) / `0.34 mm` (`0.00 mm³`) | **PASS** (`<= 1.5 mm`) |

@@ -223,7 +223,10 @@ def build_palm_chassis():
                                          s_.circle((x + 3.6, -121.6, -10.5), 2.5)]),
                 f"MCP_M25_CB_{fname}", 4.3, Z, cut=True)
 
-    # 8. Radial (+X) Thumb CMC 2x M2.5 inserts @ Z=-2.2 (clears turret barrel @ Z>=+0.8!) + Ø3.6 mm thumb Bowden exit @ (Y=-86, Z=0)
+    # 8. Radial (+X) Thumb CMC solid insert bosses (7.5 mm deep, clear of Bowden exit @ -86,0) + 2x M2.5 inserts @ Z=-2.2 + Ø3.6 exit
+    extrude(d, xsk(d, X0 + 23.0, "THUMB_CMC_BOSSES",
+                   lambda s: [s.circle((X0 + 23.0, -78.5, -2.2), 3.4), s.circle((X0 + 23.0, -92.5, -2.2), 3.4)]),
+            "THUMB_CMC_BOSSES", 7.5, X)
     extrude(d, xsk(d, X0 + 31.0, "THUMB_CMC_M25",
                    lambda s: [s.circle((X0 + 31.0, -78.5, -2.2), 1.8), s.circle((X0 + 31.0, -92.5, -2.2), 1.8)]),
             "THUMB_CMC_M25", 7.0, NX, cut=True)
