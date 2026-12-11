@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # architecture.md section 3. Each workspace crate lists the workspace crates it may depend on. A crate missing from this
 # table fails the check: add it here and to the map in the same PR.
 ALLOWED_DEPS = {
+    "api": set(),
     "can": {"robstride", "telemetry"},
     "can-bench": set(),
     "candump-rotate": set(),
@@ -40,6 +41,7 @@ ALLOWED_DEPS = {
 # rust.md section 11. Each workspace package's README.md is its crate doc, by kind: a library shows its API in a Rust
 # example that runs as a doc test; a binary with no library, or the sim suite, shows its commands. A package missing here fails the check.
 DOC_KIND = {
+    "api": "library",
     "can": "library",
     "can-bench": "binary",  # no library; the README shows its commands
     "candump-rotate": "binary",  # no library; the README shows its commands and the unit
