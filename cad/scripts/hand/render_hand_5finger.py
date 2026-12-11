@@ -1,12 +1,19 @@
-"""4-Panel Studio Renderer & Mass/Envelope Check for the v5 19 mm Motor-Free 5-Finger Hand (22 SolidWorks STLs)."""
+"""4-Panel Smooth-Shaded Studio Renderer & Mass Check for the v7 North Star 5-Finger Hand (30 SolidWorks STLs).
+
+Colors strictly by part identity (zero fake mask painting):
+  - Dark Grey PET-GF15: palm_chassis, palm_cover, thenar_pod, finger/thumb prox/mid/dist cores
+  - Matte Black PET-GF15: 4x dorsal knuckle tiles (mcp_clevis), thumb_carrier, wrist yokes
+  - Matte Black TPU 95A: 3x real palmar grip pads (thenar, hypothenar, distal) + 5x fingertip/thumb-tip caps
+  - Steel / Aluminum: wrist spider ring, Ø2 dowel pins
+"""
 from __future__ import annotations
 
 import math
-import struct
 import sys
 from pathlib import Path
 
 import numpy as np
+import trimesh
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
@@ -24,102 +31,123 @@ OUT_PNG = OUT_DIR / "hand_5finger_stl_renders.png"
 
 X0, Z0 = H5.X0, 0.0
 
-
-def load_stl(path: Path) -> np.ndarray:
-    data = path.read_bytes()
-    n_tri = struct.unpack_from("<I", data, 80)[0]
-    arr = np.frombuffer(data, dtype=np.dtype([
-        ("n", "<f4", 3), ("v", "<f4", (3, 3)), ("attr", "<u2")
-    ]), offset=84, count=n_tri)
-    return arr["v"].astype(np.float32).copy()
+COL_GREY_PET = (112, 118, 128)
+COL_BLK_PET = (54, 58, 66)
+COL_BLK_TPU = (50, 56, 66)
+COL_ALUM = (196, 200, 208)
+COL_PIN = (32, 36, 42)
+COL_PTFE = (232, 238, 248)
 
 
 def rx(deg: float) -> np.ndarray:
     c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]], dtype=np.float32)
+    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]], dtype=np.float64)
 
 
 def ry(deg: float) -> np.ndarray:
     c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]], dtype=np.float32)
+    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]], dtype=np.float64)
 
 
-def make_cylinder(p0, p1, r: float, segs: int = 8) -> np.ndarray:
-    p0, p1 = np.asarray(p0, dtype=np.float32), np.asarray(p1, dtype=np.float32)
-    axis = p1 - p0
-    L = float(np.linalg.norm(axis))
-    if L < 1e-5:
-        return np.zeros((0, 3, 3), dtype=np.float32)
-    u = axis / L
-    ref = np.array([1.0, 0.0, 0.0], dtype=np.float32) if abs(u[0]) < 0.8 else np.array([0.0, 1.0, 0.0], dtype=np.float32)
-    e1 = np.cross(u, ref); e1 /= np.linalg.norm(e1)
-    e2 = np.cross(u, e1)
-    ang = np.linspace(0, 2 * math.pi, segs, endpoint=False)
-    r0 = np.array([p0 + r * (math.cos(a) * e1 + math.sin(a) * e2) for a in ang], dtype=np.float32)
-    r1 = np.array([p1 + r * (math.cos(a) * e1 + math.sin(a) * e2) for a in ang], dtype=np.float32)
-    tris = []
-    for i in range(segs):
-        j = (i + 1) % segs
-        tris.append([r0[i], r0[j], r1[j]])
-        tris.append([r0[i], r1[j], r1[i]])
-    return np.array(tris, dtype=np.float32)
+def mat4(R: np.ndarray, t) -> np.ndarray:
+    T = np.eye(4, dtype=np.float64)
+    T[:3, :3] = R
+    T[:3, 3] = np.asarray(t, dtype=np.float64)
+    return T
 
 
-def make_tube_path(pts: list[np.ndarray], r: float, segs: int = 8) -> np.ndarray:
-    parts = [make_cylinder(pts[i], pts[i + 1], r, segs=segs) for i in range(len(pts) - 1)]
-    return np.concatenate(parts, axis=0) if parts else np.zeros((0, 3, 3), dtype=np.float32)
+def xform(m: trimesh.Trimesh, T: np.ndarray) -> trimesh.Trimesh:
+    out = m.copy()
+    out.apply_transform(T)
+    return out
 
 
-def pose_finger_meshes(meshes: dict, fname: str, mcp_deg: float) -> list[tuple[np.ndarray, tuple[int, int, int]]]:
+def make_cyl_mesh(p0, p1, r: float, sections: int = 12) -> trimesh.Trimesh:
+    p0, p1 = np.asarray(p0, dtype=np.float64), np.asarray(p1, dtype=np.float64)
+    v = p1 - p0
+    L = float(np.linalg.norm(v))
+    c = trimesh.creation.cylinder(radius=r, height=max(L, 1e-4), sections=sections)
+    R = trimesh.geometry.align_vectors(np.array([0.0, 0.0, 1.0]), v / max(L, 1e-6))
+    R[:3, 3] = 0.5 * (p0 + p1)
+    c.apply_transform(R)
+    return c
+
+
+def compute_smooth_corner_normals(mesh: trimesh.Trimesh, crease_deg: float = 30.0) -> np.ndarray:
+    """Compute per-corner smooth vertex normals preserving hard creases > crease_deg."""
+    faces = np.asarray(mesh.faces, dtype=np.int64)
+    fn = np.asarray(mesh.face_normals, dtype=np.float64)
+    fa = np.asarray(mesh.area_faces, dtype=np.float64)
+    cos_thr = math.cos(math.radians(crease_deg))
+
+    v2f: list[list[int]] = [[] for _ in range(len(mesh.vertices))]
+    for fi, (a, b, c) in enumerate(faces):
+        v2f[a].append(fi)
+        v2f[b].append(fi)
+        v2f[c].append(fi)
+
+    cn = np.empty((len(faces), 3, 3), dtype=np.float32)
+    for fi, tri in enumerate(faces):
+        n0 = fn[fi]
+        for ci, vi in enumerate(tri):
+            acc = np.zeros(3, dtype=np.float64)
+            for fj in v2f[vi]:
+                if float(np.dot(n0, fn[fj])) >= cos_thr:
+                    acc += fn[fj] * fa[fj]
+            ln = float(np.linalg.norm(acc))
+            cn[fi, ci] = (acc / ln) if ln > 1e-12 else n0
+    return cn
+
+
+def pose_finger_meshes(meshes: dict[str, trimesh.Trimesh], fname: str, mcp_deg: float):
     f = H5.FINGERS[fname]
     tag = f["part_tag"]
     res = H5.solve_finger_curl(fname, mcp_deg)
     assert res is not None
     pip_deg, dip_deg, _, _, _, _ = res
 
-    origin = np.array([f["x"], f["y_mcp"], f["z"]], dtype=np.float32)
+    origin = np.array([f["x"], f["y_mcp"], f["z"]], dtype=np.float64)
     R1 = rx(-mcp_deg)
     R2 = rx(-(mcp_deg + pip_deg))
     R3 = rx(-(mcp_deg + pip_deg + dip_deg))
+    pip_pos = origin + R1 @ np.array([0.0, -f["l1"], 0.0])
+    dip_pos = pip_pos + R2 @ np.array([0.0, -f["l2"], 0.0])
 
-    p_clev = meshes[f"mcp_{tag}"] + origin
-    p_prox = meshes[f"prox_{tag}"] @ R1.T + origin
-    pip_pos = origin + R1 @ np.array([0.0, -f["l1"], 0.0], dtype=np.float32)
-    p_mid = meshes[f"mid_{tag}"] @ R2.T + pip_pos
-    dip_pos = pip_pos + R2 @ np.array([0.0, -f["l2"], 0.0], dtype=np.float32)
-    p_dist = meshes[f"dist_{tag}"] @ R3.T + dip_pos
-
-    return [
-        (p_clev, (48, 52, 60)),      # Matte Black modular MCP clevis cartridge
-        (p_prox, (104, 110, 120)),   # Dark Grey PET-GF15
-        (p_mid,  (104, 110, 120)),   # Dark Grey PET-GF15
-        (p_dist, (42, 46, 54)),      # Matte Black fingertip
+    hw = f["w"] * 0.5
+    items = [
+        (xform(meshes[f"mcp_{tag}"], mat4(np.eye(3), origin)), COL_BLK_PET),
+        (xform(meshes[f"prox_{tag}"], mat4(R1, origin)),       COL_GREY_PET),
+        (xform(meshes[f"mid_{tag}"], mat4(R2, pip_pos)),       COL_GREY_PET),
+        (xform(meshes[f"dist_{tag}"], mat4(R3, dip_pos)),      COL_GREY_PET),
+        (xform(meshes[f"cap_{tag}"], mat4(R3, dip_pos)),       COL_BLK_TPU),
+        (make_cyl_mesh(origin - [hw, 0, 0], origin + [hw, 0, 0], 1.0), COL_PIN),
+        (make_cyl_mesh(pip_pos - [hw, 0, 0], pip_pos + [hw, 0, 0], 1.0), COL_PIN),
+        (make_cyl_mesh(dip_pos - [hw - 0.3, 0, 0], dip_pos + [hw - 0.3, 0, 0], 1.0), COL_PIN),
     ]
+    return items
 
 
-def pose_thumb_meshes(meshes: dict, opp_deg: float, flex_deg: float) -> list[tuple[np.ndarray, tuple[int, int, int]]]:
+def pose_thumb_meshes(meshes: dict[str, trimesh.Trimesh], opp_deg: float, flex_deg: float):
     t = H5.THUMB
     cx, cy, cz = t["cmc_xyz"]
     fo, Rc_tup, _, _, _ = H5.thumb_kinematics(opp_deg, flex_deg)
-    R_opp = ry(-opp_deg)
-    R_c = np.array(Rc_tup, dtype=np.float32)
+    R_opp = ry(-(opp_deg + t.get("opp_bias_deg", 0.0)))
+    R_c = np.array(Rc_tup, dtype=np.float64)
     R1 = R_c @ rx(-flex_deg)
     R2 = R_c @ rx(-(flex_deg * (1.0 + t["ip_ratio"])))
+    fo_v = np.array(fo, dtype=np.float64)
+    ip_pos = fo_v + R1 @ np.array([0.0, -t["l_prox"], 0.0])
 
-    p_car = meshes["thumb_carrier"] @ R_opp.T + np.array([cx, cy, cz], dtype=np.float32)
-    fo_v = np.array(fo, dtype=np.float32)
-    p_prox = meshes["thumb_prox"] @ R1.T + fo_v
-    ip_pos = fo_v + R1 @ np.array([0.0, -t["l_prox"], 0.0], dtype=np.float32)
-    p_dist = meshes["thumb_dist"] @ R2.T + ip_pos
     return [
-        (p_car,  (48, 52, 60)),
-        (p_prox, (104, 110, 120)),
-        (p_dist, (42, 46, 54)),
+        (xform(meshes["thumb_carrier"], mat4(R_opp, (cx, cy, cz))), COL_BLK_PET),
+        (xform(meshes["thumb_prox"], mat4(R1, fo_v)),               COL_GREY_PET),
+        (xform(meshes["thumb_dist"], mat4(R2, ip_pos)),             COL_GREY_PET),
+        (xform(meshes["thumb_tip_cap"], mat4(R2, ip_pos)),          COL_BLK_TPU),
     ]
 
 
 def build_hand_scene(
-    meshes: dict,
+    meshes: dict[str, trimesh.Trimesh],
     curls: dict[str, float],
     thumb_opp: float,
     thumb_flex: float,
@@ -131,103 +159,138 @@ def build_hand_scene(
     if include_wrist_forearm:
         for k, col in (
             ("cartridge", (98, 104, 114)),
-            ("base_yoke", (44, 48, 56)),
-            ("spider",    (198, 202, 210)),
-            ("palm_yoke", (44, 48, 56)),
+            ("base_yoke", COL_BLK_PET),
+            ("spider",    COL_ALUM),
+            ("palm_yoke", COL_BLK_PET),
         ):
             if k in meshes:
                 items.append((meshes[k], col))
 
-    items.append((meshes["palm_chassis"], (104, 110, 120)))
-    cover_off = np.array([0.0, 0.0, 26.0], dtype=np.float32) if explode_cover else np.zeros(3, dtype=np.float32)
-    cov = meshes["palm_cover"] + cover_off
-    # Highlight the 3 organic curved North Star palmar grip pads (teardrop thenar, teardrop hypothenar, curved distal bar)
-    cc = cov.mean(axis=1) - cover_off
-    cx, cy, cz = cc[:, 0] - X0, cc[:, 1], cc[:, 2]
-    # Smooth elliptical/teardrop pad masks matching the curved spline grooves cut in build_palm_cover
-    in_thenar = (((cx - 19.5) / 10.5) ** 2 + ((cy + 91.5) / 14.5) ** 2 <= 1.0) & (cz > 6.5)
-    in_hypo = (((cx + 19.5) / 11.5) ** 2 + ((cy + 91.5) / 14.5) ** 2 <= 1.0) & (cz > 6.5)
-    y_arch = -113.0 - 1.5 * np.cos(np.clip(cx / 32.0, -1, 1) * math.pi * 0.5)
-    in_distal = (np.abs(cx) < 31.0) & (cy < y_arch) & (cy > -123.8) & (cz > 6.0)
-    is_pad = in_thenar | in_hypo | in_distal
-    items.append((cov[~is_pad], (104, 110, 120)))
-    items.append((cov[is_pad],  (40, 46, 56)))
-    items.append((meshes["thumb_cmc"], (44, 48, 56)))
+    items.append((meshes["palm_chassis"], COL_GREY_PET))
+    items.append((meshes["thenar_pod"], COL_GREY_PET))
+
+    cov_shift = np.array([0.0, 0.0, 26.0]) if explode_cover else np.zeros(3)
+    pad_shift = np.array([0.0, 0.0, 38.0]) if explode_cover else np.zeros(3)
+    items.append((xform(meshes["palm_cover"], mat4(np.eye(3), cov_shift)), COL_GREY_PET))
+    for pk in ("pad_thenar", "pad_hypothenar", "pad_distal"):
+        items.append((xform(meshes[pk], mat4(np.eye(3), pad_shift)), COL_BLK_TPU))
 
     for fname in ("index", "middle", "ring", "pinky"):
         items.extend(pose_finger_meshes(meshes, fname, curls[fname]))
     items.extend(pose_thumb_meshes(meshes, thumb_opp, thumb_flex))
 
     if show_bowdens:
-        # 4x finger PTFE sheaths routed through centered wrist tunnel (Y=-58.5, Z=0) -> bay -> PTFE ports
         for fname in ("index", "middle", "ring", "pinky"):
             f = H5.FINGERS[fname]
             pts = [
-                np.array([X0, -58.5, 0.0], dtype=np.float32),
-                np.array([X0 + (f["x"] - X0) * 0.25, -72.0, 0.0], dtype=np.float32),
-                np.array([f["x"], -121.0, 0.0], dtype=np.float32),
-                np.array([f["x"], f["y_mcp"] + 5.0, 0.0], dtype=np.float32),
+                [X0, -58.5, 0.0],
+                [X0 + (f["x"] - X0) * 0.25, -72.0, 0.0],
+                [f["x"], -121.0, 1.0],
+                [f["x"], f["y_mcp"] + 5.0, 1.0],
             ]
-            items.append((make_tube_path(pts, 0.85, segs=8), (235, 240, 250)))
-        for dz in (-0.8, 0.8):
-            pts = [
-                np.array([X0 + 1.5, -58.5, dz], dtype=np.float32),
-                np.array([X0 + 10.0, -74.0, dz * 0.5], dtype=np.float32),
-                np.array([X0 + 30.5, -86.0, 0.0], dtype=np.float32),
-                np.array([X0 + 38.0, -86.0, 0.0], dtype=np.float32),
-            ]
-            items.append((make_tube_path(pts, 0.80, segs=8), (235, 240, 250)))
+            for i in range(len(pts) - 1):
+                items.append((make_cyl_mesh(pts[i], pts[i + 1], 0.80, sections=8), COL_PTFE))
+        t_pts = [
+            [X0 + 1.5, -58.5, 0.0],
+            [X0 + 12.0, -76.0, 0.0],
+            [X0 + 32.8, -86.0, -2.0],
+            [X0 + 32.8, -96.0, -2.0],
+        ]
+        for i in range(len(t_pts) - 1):
+            items.append((make_cyl_mesh(t_pts[i], t_pts[i + 1], 0.80, sections=8), COL_PTFE))
 
     return items
 
 
-def render_scene(items, width, height, elev_deg, azim_deg, title, subtitle) -> Image.Image:
+def render_smooth_scene(
+    items: list[tuple[trimesh.Trimesh, tuple[int, int, int]]],
+    width: int, height: int, elev_deg: float, azim_deg: float,
+    title: str, subtitle: str, ss: int = 2,
+) -> Image.Image:
+    W, H = width * ss, height * ss
     az, el = math.radians(azim_deg), math.radians(elev_deg)
     cam_dir = np.array([math.cos(el) * math.sin(az), math.sin(el), math.cos(el) * math.cos(az)], dtype=np.float32)
     cam_right = np.cross(np.array([0.0, 1.0, 0.0], dtype=np.float32), cam_dir)
     cam_right /= np.linalg.norm(cam_right)
     cam_up = np.cross(cam_dir, cam_right)
 
-    all_pts = np.concatenate([t.reshape(-1, 3) for t, _ in items if len(t) > 0], axis=0)
-    center = (all_pts.min(axis=0) + all_pts.max(axis=0)) * 0.5
-    rel_all = all_pts - center
-    span = max(float(np.ptp(rel_all @ cam_right)), float(np.ptp(rel_all @ cam_up)), 1.0)
-    scale = min(width, height) * 0.80 / span
+    all_v = np.concatenate([np.asarray(m.vertices, dtype=np.float32) for m, _ in items], axis=0)
+    center = 0.5 * (all_v.min(axis=0) + all_v.max(axis=0))
+    rel = all_v - center
+    span = max(float(np.ptp(rel @ cam_right)), float(np.ptp(rel @ cam_up)), 1.0)
+    scale = min(W, H) * 0.80 / span
 
-    l1 = 0.55 * cam_dir + 0.52 * cam_up + 0.45 * cam_right; l1 /= np.linalg.norm(l1)
-    l2 = 0.25 * cam_dir + 0.15 * cam_up - 0.72 * cam_right; l2 /= np.linalg.norm(l2)
+    l_key = 0.45 * cam_dir + 0.65 * cam_up + 0.55 * cam_right; l_key /= np.linalg.norm(l_key)
+    l_fill = 0.35 * cam_dir + 0.15 * cam_up - 0.78 * cam_right; l_fill /= np.linalg.norm(l_fill)
+    l_rim = -0.35 * cam_dir + 0.72 * cam_up - 0.25 * cam_right; l_rim /= np.linalg.norm(l_rim)
+    h_key = l_key + cam_dir; h_key /= np.linalg.norm(h_key)
 
-    img = Image.new("RGB", (width, height), (242, 244, 248))
-    draw = ImageDraw.Draw(img)
-    draw_list = []
-    for tris, color in items:
-        if len(tris) == 0:
+    zbuf = np.full((H, W), -1e9, dtype=np.float32)
+    fb = np.full((H, W, 3), np.array([238, 241, 246], dtype=np.uint8), dtype=np.uint8)
+
+    for mesh, base_col in items:
+        V = np.asarray(mesh.vertices, dtype=np.float32) - center
+        F = np.asarray(mesh.faces, dtype=np.int64)
+        fn = np.asarray(mesh.face_normals, dtype=np.float32)
+        vis = (fn @ cam_dir) > -0.05
+        if not np.any(vis):
             continue
-        p = tris - center
-        v0, v1, v2 = p[:, 0], p[:, 1], p[:, 2]
-        n = np.cross(v1 - v0, v2 - v0)
-        n_len = np.linalg.norm(n, axis=1, keepdims=True)
-        valid = n_len[:, 0] > 1e-6
-        v0, v1, v2, n, n_len = v0[valid], v1[valid], v2[valid], n[valid], n_len[valid]
-        n /= n_len
-        ndotc = n @ cam_dir
-        n[ndotc < 0] *= -1.0
-        shade = np.clip(0.28 + 0.62 * np.clip(n @ l1, 0, 1) + 0.22 * np.clip(n @ l2, 0, 1)
-                        + 0.14 * (1.0 - np.clip(np.abs(ndotc), 0, 1)) ** 2.2, 0, 1.25)
-        depth = ((v0 + v1 + v2) / 3.0) @ cam_dir
-        u0, y0 = width * 0.5 + (v0 @ cam_right) * scale, height * 0.54 - (v0 @ cam_up) * scale
-        u1, y1 = width * 0.5 + (v1 @ cam_right) * scale, height * 0.54 - (v1 @ cam_up) * scale
-        u2, y2 = width * 0.5 + (v2 @ cam_right) * scale, height * 0.54 - (v2 @ cam_up) * scale
-        rc = np.clip(color[0] * shade, 0, 255).astype(np.uint8)
-        gc = np.clip(color[1] * shade, 0, 255).astype(np.uint8)
-        bc = np.clip(color[2] * shade, 0, 255).astype(np.uint8)
-        for i in range(len(depth)):
-            draw_list.append((float(depth[i]), (float(u0[i]), float(y0[i]), float(u1[i]), float(y1[i]), float(u2[i]), float(y2[i])),
-                              (int(rc[i]), int(gc[i]), int(bc[i]))))
-    draw_list.sort(key=lambda x: x[0])
-    for _, poly, rgb in draw_list:
-        draw.polygon(poly, fill=rgb)
+        CN = compute_smooth_corner_normals(mesh, crease_deg=30.0)[vis]
+        F = F[vis]
 
+        P = V[F]
+        sx = W * 0.5 + (P @ cam_right) * scale
+        sy = H * 0.54 - (P @ cam_up) * scale
+        sz = P @ cam_dir
+
+        n_flat = CN.reshape(-1, 3)
+        ndotk = np.clip(n_flat @ l_key, 0.0, 1.0)
+        ndotf = np.clip(n_flat @ l_fill, 0.0, 1.0)
+        ndotr = np.clip(n_flat @ l_rim, 0.0, 1.0)
+        ndotc = np.clip(np.abs(n_flat @ cam_dir), 0.0, 1.0)
+        spec_gain = 0.18 if base_col[0] > 150 else (0.14 if base_col[0] > 70 else 0.07)
+        spec = (np.clip(n_flat @ h_key, 0.0, 1.0) ** 26.0) * spec_gain
+        fresnel = ((1.0 - ndotc) ** 2.6) * 0.13
+        diff = 0.24 + 0.62 * ndotk + 0.24 * ndotf + 0.12 * ndotr + fresnel
+        col_arr = np.clip(np.array(base_col, dtype=np.float32)[None, :] * diff[:, None] + (255.0 * spec)[:, None],
+                          0, 255).reshape(-1, 3, 3)
+
+        x0, x1, x2 = sx[:, 0], sx[:, 1], sx[:, 2]
+        y0, y1, y2 = sy[:, 0], sy[:, 1], sy[:, 2]
+        z0, z1, z2 = sz[:, 0], sz[:, 1], sz[:, 2]
+        area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+        good = np.abs(area) > 1e-4
+
+        minx = np.maximum(0, np.floor(np.minimum(np.minimum(x0, x1), x2)).astype(np.int32))
+        maxx = np.minimum(W - 1, np.ceil(np.maximum(np.maximum(x0, x1), x2)).astype(np.int32))
+        miny = np.maximum(0, np.floor(np.minimum(np.minimum(y0, y1), y2)).astype(np.int32))
+        maxy = np.minimum(H - 1, np.ceil(np.maximum(np.maximum(y0, y1), y2)).astype(np.int32))
+
+        for i in np.nonzero(good)[0]:
+            lx0, lx1, ly0, ly1 = minx[i], maxx[i], miny[i], maxy[i]
+            if lx1 < lx0 or ly1 < ly0:
+                continue
+            gx = np.arange(lx0, lx1 + 1, dtype=np.float32)[None, :] + 0.5
+            gy = np.arange(ly0, ly1 + 1, dtype=np.float32)[:, None] + 0.5
+            inv_a = 1.0 / area[i]
+            w0 = ((x1[i] - gx) * (y2[i] - gy) - (x2[i] - gx) * (y1[i] - gy)) * inv_a
+            w1 = ((x2[i] - gx) * (y0[i] - gy) - (x0[i] - gx) * (y2[i] - gy)) * inv_a
+            w2 = 1.0 - w0 - w1
+            inside = (w0 >= -1e-4) & (w1 >= -1e-4) & (w2 >= -1e-4)
+            if not np.any(inside):
+                continue
+            zi = w0 * z0[i] + w1 * z1[i] + w2 * z2[i]
+            sub_z = zbuf[ly0:ly1 + 1, lx0:lx1 + 1]
+            upd = inside & (zi > sub_z)
+            if not np.any(upd):
+                continue
+            sub_z[upd] = zi[upd]
+            c = col_arr[i]
+            rgb = (w0[upd, None] * c[0] + w1[upd, None] * c[1] + w2[upd, None] * c[2]).astype(np.uint8)
+            fb[ly0:ly1 + 1, lx0:lx1 + 1][upd] = rgb
+
+    img = Image.fromarray(fb, mode="RGB").resize((width, height), Image.Resampling.LANCZOS)
+    draw = ImageDraw.Draw(img)
     draw.rectangle([0, 0, width, 54], fill=(22, 26, 34))
     try:
         f_title = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 19)
@@ -239,21 +302,25 @@ def render_scene(items, width, height, elev_deg, azim_deg, title, subtitle) -> I
     return img
 
 
-def main():
+def load_all_meshes() -> dict[str, trimesh.Trimesh]:
     meshes = {
-        "palm_chassis":  load_stl(HAND_STL / "hand_palm_chassis_left.STL"),
-        "palm_cover":    load_stl(HAND_STL / "hand_palm_cover_left.STL"),
-        "thumb_cmc":     load_stl(HAND_STL / "hand_thumb_cmc_mount_left.STL"),
-        "thumb_carrier": load_stl(HAND_STL / "hand_thumb_cmc_carrier_left.STL"),
-        "thumb_prox":    load_stl(HAND_STL / "hand_thumb_prox.STL"),
-        "thumb_dist":    load_stl(HAND_STL / "hand_thumb_dist.STL"),
+        "palm_chassis":   trimesh.load_mesh(HAND_STL / "hand_palm_chassis_left.STL", force="mesh"),
+        "palm_cover":     trimesh.load_mesh(HAND_STL / "hand_palm_cover_left.STL", force="mesh"),
+        "pad_thenar":     trimesh.load_mesh(HAND_STL / "hand_pad_thenar_left.STL", force="mesh"),
+        "pad_hypothenar": trimesh.load_mesh(HAND_STL / "hand_pad_hypothenar_left.STL", force="mesh"),
+        "pad_distal":     trimesh.load_mesh(HAND_STL / "hand_pad_distal_left.STL", force="mesh"),
+        "thenar_pod":     trimesh.load_mesh(HAND_STL / "hand_thenar_pod_left.STL", force="mesh"),
+        "thumb_carrier":  trimesh.load_mesh(HAND_STL / "hand_thumb_cmc_carrier_left.STL", force="mesh"),
+        "thumb_prox":     trimesh.load_mesh(HAND_STL / "hand_thumb_prox.STL", force="mesh"),
+        "thumb_dist":     trimesh.load_mesh(HAND_STL / "hand_thumb_dist.STL", force="mesh"),
+        "thumb_tip_cap":  trimesh.load_mesh(HAND_STL / "hand_thumb_tip_cap.STL", force="mesh"),
     }
     for tag in ("78", "86", "80", "64"):
-        meshes[f"mcp_{tag}"]  = load_stl(HAND_STL / f"hand_mcp_clevis_{tag}.STL")
-        meshes[f"prox_{tag}"] = load_stl(HAND_STL / f"hand_finger_prox_{tag}.STL")
-        meshes[f"mid_{tag}"]  = load_stl(HAND_STL / f"hand_finger_mid_{tag}.STL")
-        meshes[f"dist_{tag}"] = load_stl(HAND_STL / f"hand_finger_dist_{tag}.STL")
-
+        meshes[f"mcp_{tag}"]  = trimesh.load_mesh(HAND_STL / f"hand_mcp_clevis_{tag}.STL", force="mesh")
+        meshes[f"prox_{tag}"] = trimesh.load_mesh(HAND_STL / f"hand_finger_prox_{tag}.STL", force="mesh")
+        meshes[f"mid_{tag}"]  = trimesh.load_mesh(HAND_STL / f"hand_finger_mid_{tag}.STL", force="mesh")
+        meshes[f"dist_{tag}"] = trimesh.load_mesh(HAND_STL / f"hand_finger_dist_{tag}.STL", force="mesh")
+        meshes[f"cap_{tag}"]  = trimesh.load_mesh(HAND_STL / f"hand_tip_cap_{tag}.STL", force="mesh")
     for k, p in (
         ("cartridge", P1_STL / "forearm_p1_lower_cartridge_left.STL"),
         ("base_yoke", WRIST_STL / "hand_wrist_base_yoke_left.STL"),
@@ -261,49 +328,54 @@ def main():
         ("palm_yoke", WRIST_STL / "hand_wrist_palm_yoke_left.STL"),
     ):
         if p.exists():
-            meshes[k] = load_stl(p)
+            meshes[k] = trimesh.load_mesh(p, force="mesh")
+    return meshes
 
-    def stl_vol_mm3(tris: np.ndarray) -> float:
-        return abs(float(np.einsum("ij,ij->i", tris[:, 0], np.cross(tris[:, 1], tris[:, 2])).sum())) / 6.0
 
-    rho = 1.43e-3
-    m_palm = sum(stl_vol_mm3(meshes[k]) for k in ("palm_chassis", "palm_cover", "thumb_cmc", "thumb_carrier")) * rho
-    m_mcps = sum(stl_vol_mm3(meshes[f"mcp_{t}"]) for t in ("78", "86", "80", "64")) * rho
-    m_fingers = sum(stl_vol_mm3(meshes[f"{p}_{t}"]) for t in ("78", "86", "80", "64") for p in ("prox", "mid", "dist")) * rho
-    m_thumb = (stl_vol_mm3(meshes["thumb_prox"]) + stl_vol_mm3(meshes["thumb_dist"])) * rho
-    m_total_solid = m_palm + m_mcps + m_fingers + m_thumb
-    print(f"=== v5 5-Finger Motor-Free Hand Mass (22 STLs, PET-GF15 100% solid / ~70% printed) ===")
-    print(f"  Palm + cover + thumb CMC + carrier: {m_palm:.1f} g solid / {m_palm*0.70:.1f} g printed")
-    print(f"  4x Modular MCP Clevis Cartridges:   {m_mcps:.1f} g solid / {m_mcps*0.70:.1f} g printed")
-    print(f"  4 Size-Specific Fingers (78/86/80/64): {m_fingers:.1f} g solid / {m_fingers*0.70:.1f} g printed")
-    print(f"  Opposable Thumb (prox + dist):      {m_thumb:.1f} g solid / {m_thumb*0.70:.1f} g printed")
-    print(f"  TOTAL PRINTED PLASTIC: {m_total_solid:.1f} g solid / {m_total_solid*0.70:.1f} g printed")
+def main():
+    meshes = load_all_meshes()
+    rho_pet = 1.43e-3
+    rho_tpu = 1.21e-3
+    m_palm = sum(meshes[k].volume for k in ("palm_chassis", "palm_cover", "thenar_pod", "thumb_carrier")) * rho_pet
+    m_pads = sum(meshes[k].volume for k in ("pad_thenar", "pad_hypothenar", "pad_distal", "thumb_tip_cap",
+                                            "cap_78", "cap_86", "cap_80", "cap_64")) * rho_tpu
+    m_tiles = sum(meshes[f"mcp_{t}"].volume for t in ("78", "86", "80", "64")) * rho_pet
+    m_fingers = sum(meshes[f"{p}_{t}"].volume for t in ("78", "86", "80", "64") for p in ("prox", "mid", "dist")) * rho_pet
+    m_thumb = (meshes["thumb_prox"].volume + meshes["thumb_dist"].volume) * rho_pet
+    m_solid = m_palm + m_pads + m_tiles + m_fingers + m_thumb
+    print("=== v7 North Star 5-Finger Hand Mass (30 STLs: PET-GF15 + TPU 95A) ===")
+    print(f"  Palm + cover + thenar pod + carrier: {m_palm:.1f} g solid / {m_palm*0.70:.1f} g printed")
+    print(f"  4x Flush Dorsal Knuckle Tiles:       {m_tiles:.1f} g solid / {m_tiles*0.70:.1f} g printed")
+    print(f"  4 Size-Specific Finger Cores:        {m_fingers:.1f} g solid / {m_fingers*0.70:.1f} g printed")
+    print(f"  Opposable Thumb Cores (prox + dist): {m_thumb:.1f} g solid / {m_thumb*0.70:.1f} g printed")
+    print(f"  8x Real TPU 95A Pads & Tip Caps:     {m_pads:.1f} g solid / {m_pads*0.80:.1f} g printed")
+    print(f"  TOTAL PRINTED PLASTIC: {m_solid:.1f} g solid / {(m_solid - m_pads)*0.70 + m_pads*0.80:.1f} g printed")
 
     W_P, H_P = 800, 620
-    p1 = render_scene(
-        build_hand_scene(meshes, {"index": 6, "middle": 8, "ring": 10, "pinky": 14}, 10, 5, include_wrist_forearm=True),
-        W_P, H_P, elev_deg=6, azim_deg=16,
-        title="1. Left Forearm + 2-DOF Wrist + 5-Finger Hand (v5 North Star)",
-        subtitle="22 Size-Specific SolidWorks STLs: Dorsal-Bolted MCPs + 18.91 mm Slim Palm",
+    p1 = render_smooth_scene(
+        build_hand_scene(meshes, {"index": 4, "middle": 6, "ring": 8, "pinky": 10}, 0, 4, include_wrist_forearm=True),
+        W_P, H_P, elev_deg=6, azim_deg=14,
+        title="1. Forearm + 2-DOF Wrist + v7 North Star Hand (Palmar)",
+        subtitle="30 SolidWorks STLs — G1 pebble palm, 3 organic TPU pads, pill fingers & TPU tips",
     )
-    p2 = render_scene(
-        build_hand_scene(meshes, {"index": 56, "middle": 28, "ring": 38, "pinky": 48}, 39, 5, include_wrist_forearm=False),
+    p2 = render_smooth_scene(
+        build_hand_scene(meshes, {"index": 52, "middle": 28, "ring": 38, "pinky": 48}, 65, 5, include_wrist_forearm=False),
         W_P, H_P, elev_deg=8, azim_deg=48,
-        title="2. Zero-Overlap Pad-to-Pad Pinch (0.08 mm Surface Gap)",
-        subtitle="3D-Swept CMC Carrier (Ø1.96 pin verified): Index=56 deg, Opp=39 deg, Flex=5 deg",
+        title="2. Precision Pad-to-Pad Pinch (0.72 mm TPU Gap)",
+        subtitle="Integrated thenar pod @ (X0+34.5,-86,+4.5): Index=52 deg, Opp=65 deg, Flex=5 deg",
     )
-    p3 = render_scene(
-        build_hand_scene(meshes, {"index": 76, "middle": 78, "ring": 80, "pinky": 82}, 69, 55, include_wrist_forearm=False),
-        W_P, H_P, elev_deg=12, azim_deg=-148,
-        title="3. Power Grasp & Dorsal North Star Profile (18.91 mm Palm)",
-        subtitle="Dorsal-Entry 2x M2.5 MCP Cartridges + Slotted 4-Bar Horns + Pin A/C Reliefs",
+    p3 = render_smooth_scene(
+        build_hand_scene(meshes, {"index": 6, "middle": 8, "ring": 10, "pinky": 12}, 0, 4, include_wrist_forearm=False),
+        W_P, H_P, elev_deg=8, azim_deg=-162,
+        title="3. Dorsal North Star Silhouette (<= 19.0 mm Envelope)",
+        subtitle="Flush dorsal knuckle tiles (Y=-119 seam), closed pill phalanges, concentric arcs",
     )
-    p4 = render_scene(
-        build_hand_scene(meshes, {"index": 10, "middle": 12, "ring": 14, "pinky": 18}, 15, 8,
+    p4 = render_smooth_scene(
+        build_hand_scene(meshes, {"index": 10, "middle": 12, "ring": 14, "pinky": 18}, 5, 8,
                          include_wrist_forearm=False, explode_cover=True, show_bowdens=True),
         W_P, H_P, elev_deg=10, azim_deg=34,
-        title="4. Exploded Clamshell — Wrist Root & Illustrative Bowdens",
-        subtitle="4x M3 wrist root (>=2.1 mm wall), 6 solid bosses clear of lanes, open thumb Bowden",
+        title="4. Exploded Assembly — Organic TPU Pads, Cover & Bowdens",
+        subtitle="Pegged TPU pads hide all 6 cover screws; flush dorsal tiles & integrated thenar pod",
     )
     canvas = Image.new("RGB", (W_P * 2, H_P * 2), (20, 24, 30))
     canvas.paste(p1, (0, 0))
