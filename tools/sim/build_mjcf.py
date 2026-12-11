@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
 """Generate a stationary Stage 1 upper-body MuJoCo MJCF from the repo CAD STLs.
 
-Reads:
-  - cad/scripts/torso/dims.py       (locked Stage 1 datums, densities, actuator specs)
-  - cad/scripts/robot/arm_manifest.py (PR #109 left-arm STL link membership)
+Reads single-source-of-truth repo inputs:
+  - cad/scripts/torso/dims.py         (locked Stage 1 datums, densities, RobStride actuator specs)
+  - cad/scripts/robot/arm_manifest.py (PR #109 left-arm STL link membership and actuator/bearing transforms)
+  - config/skeleton.yaml              (left-arm joint names and hard_rad limits)
   - cad/exports/{torso,shell,shoulder,upper-arm,forearm}/*.STL
 
 Writes (into --out-dir, default target/sim/):
   - meshes/*.stl              (binary STLs in REP-103 Z-up meters, per-body local frame, L & mirrored R)
-  - upper_body.xml            (stationary torso + dual 5-DoF arms with exact CAD inertia & PD actuators)
-  - upper_body_tabletop.xml   (same model + tabletop objects for vision/manipulation sandboxes, with --tabletop)
-  - cad_mass_report.json      (exact per-link mass and COM summary)
+  - upper_body.xml            (stationary torso + dual 5-DoF arms with CAD solid-volume inertia & PD actuators)
+  - upper_body_tabletop.xml   (same model + raised work tray and objects, with --tabletop)
+  - cad_mass_report.json      (per-link solid-volume STL + actuator/bearing mass and COM summary)
+
+Notes on modeling assumptions:
+  - Printed PET-GF15 parts are integrated at 100% solid STL volume (1430 kg/m^3); print infill,
+    fasteners, and harnesses are not separately modeled.
+  - Right-arm joint ranges mirror the left arm as a simulation symmetry assumption; right-arm
+    hardware limits remain null in config/skeleton.yaml until commissioned.
+  - Shoulder roll is clamped to the printed hard stop (-11 deg .. +110 deg, hardware/shoulder/SOFTWARE_HANDOFF.md).
 """
 
 import argparse
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -29,18 +38,74 @@ import arm_manifest as AM
 import dims as TD
 
 STL_FACET = np.dtype([("normal", "<f4", 3), ("vertices", "<f4", (3, 3)), ("attribute", "<u2")])
-TABLE_Y_MM = -65.0
+
+# Tabletop Y derived from dims.py (Y_BASE - PEDESTAL_H = 115.0 - 180.0 = -65.0 mm)
+TABLE_Y_MM = float(TD.Y_BASE - TD.PEDESTAL_H)
 
 DENS_PET_GF15 = float(TD.PET_GF15["DENS"])   # 1430.0 kg/m^3
 DENS_AL6061   = float(TD.AL6061["DENS"])     # 2700.0 kg/m^3
 
-# Verified 2026 RobStride actuator & 6808-2RS bearing specs (kg, m, N.m)
+# Printed shoulder roll hard stop from hardware/shoulder/SOFTWARE_HANDOFF.md (-11 deg .. +110 deg)
+ROLL_PRINTED_STOP_RAD = (-np.radians(11.0), np.radians(110.0))
+
+# CAD->MuJoCo pure rotation matrix (det = +1): x_mj = +z_cad, y_mj = +x_cad, z_mj = +y_cad
+R_MJ_CAD = np.array([
+    [0.0, 0.0, 1.0],
+    [1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+], dtype=np.float64)
+
+
+def _motor_spec(name: str):
+    a = TD.ACTUATORS[name]
+    return dict(
+        mass=a["mass_g"] * 1e-3,
+        r=0.5 * a["body_od"] * 1e-3,
+        h=a["axial"] * 1e-3,
+        rated=float(a["rated_nm"]),
+        peak=float(a["peak_nm"]),
+    )
+
+
+# Local cylinder center offset along vendor part Z axis (mm) from arm_manifest.py comments:
+#   RS03: rotor at +37.5, body extends -56.6 -> center at +37.5 - 28.3 = +9.2 mm
+#   RS02: stator front at 0.0, axial 45.5 -> center at -22.75 mm (flange at -28.0, rotor +3.5)
+#   RS00: local Z in [-6.0, +46.1] -> center at +20.05 mm
+#   6808-2RS: local Z in [0.0, +7.0] -> center at +3.5 mm (40x52x7 mm, 38 g)
 MOTOR_SPECS = {
-    "RS03": dict(mass=0.880, r=0.0465, h=0.0566, rated=20.0, peak=60.0),
-    "RS02": dict(mass=0.380, r=0.03925, h=0.0455, rated=6.0, peak=17.0),
-    "RS00": dict(mass=0.310, r=0.0285, h=0.0521, rated=5.0, peak=14.0),
-    "6808": dict(mass=0.038, r=0.0260, h=0.0070, rated=0.0, peak=0.0),
+    "RS03": {**_motor_spec("RS03"), "local_z_center_mm": 37.5 - 0.5 * TD.ACTUATORS["RS03"]["axial"]},
+    "RS02": {**_motor_spec("RS02"), "local_z_center_mm": 3.5 - 0.5 * TD.ACTUATORS["RS02"]["axial"]},
+    "RS00": {**_motor_spec("RS00"), "local_z_center_mm": -6.0 + 0.5 * TD.ACTUATORS["RS00"]["axial"]},
+    "6808": dict(mass=0.038, r=0.0260, h=0.0070, rated=0.0, peak=0.0, local_z_center_mm=3.5),
 }
+
+
+def load_left_arm_hard_limits(skeleton_path: Path) -> dict[str, tuple[float, float]]:
+    """Read left-arm hard_rad ranges from config/skeleton.yaml without requiring PyYAML."""
+    text = skeleton_path.read_text()
+    limits = {}
+    cur_name = None
+    for line in text.splitlines():
+        m_name = re.match(r"\s*-\s*name:\s*(left_\w+)", line)
+        if m_name:
+            cur_name = m_name.group(1)
+            continue
+        if cur_name:
+            m_lim = re.match(r"\s*hard_rad:\s*\[\s*([-0-9.]+)\s*,\s*([-0-9.]+)\s*\]", line)
+            if m_lim:
+                limits[cur_name] = (float(m_lim.group(1)), float(m_lim.group(2)))
+                cur_name = None
+    expected = [
+        "left_shoulder_pitch", "left_shoulder_roll", "left_upper_arm_yaw",
+        "left_elbow_pitch", "left_lower_arm_yaw",
+    ]
+    missing = [k for k in expected if k not in limits]
+    if missing:
+        raise ValueError(f"Missing left-arm hard_rad in {skeleton_path}: {missing}")
+    # Clamp shoulder_roll to the printed fork hard stops (-11 deg .. +110 deg, SOFTWARE_HANDOFF.md)
+    lo, hi = limits["left_shoulder_roll"]
+    limits["left_shoulder_roll"] = (max(lo, ROLL_PRINTED_STOP_RAD[0]), min(hi, ROLL_PRINTED_STOP_RAD[1]))
+    return limits
 
 
 def cad_pt_to_mj(xyz_mm):
@@ -55,6 +120,37 @@ def cad_pts_to_mj(pts_mm):
     out[:, 1] = pts_mm[:, 0] * 1e-3
     out[:, 2] = (pts_mm[:, 1] - TABLE_Y_MM) * 1e-3
     return out
+
+
+def vendor_cylinder_in_body_frame(mat_4x4, local_z_center_mm: float, body_origin_mj: np.ndarray, mirror_right: bool = False):
+    """Transform a vendor cylinder (local Z axis) from arm_manifest.py 4x4 into MuJoCo body-local (pos, axis, quat)."""
+    R_cad = np.asarray(mat_4x4[:3, :3], dtype=np.float64)
+    t_cad = np.asarray(mat_4x4[:3, 3], dtype=np.float64)
+    center_cad_mm = t_cad + R_cad @ np.array([0.0, 0.0, local_z_center_mm])
+    axis_cad = R_cad @ np.array([0.0, 0.0, 1.0])
+
+    pos_world = cad_pt_to_mj(center_cad_mm)
+    axis_world = R_MJ_CAD @ axis_cad
+    if mirror_right:
+        pos_world[1] *= -1.0
+        axis_world[1] *= -1.0
+    pos_local = pos_world - body_origin_mj
+    axis_local = axis_world / np.linalg.norm(axis_world)
+    quat_wxyz = quat_from_z_axis(axis_local)
+    return pos_local, axis_local, quat_wxyz
+
+
+def quat_from_z_axis(z_axis: np.ndarray) -> np.ndarray:
+    """Unit quaternion (w, x, y, z) rotating +Z onto z_axis."""
+    z = z_axis / np.linalg.norm(z_axis)
+    if z[2] > 0.999999:
+        return np.array([1.0, 0.0, 0.0, 0.0])
+    if z[2] < -0.999999:
+        return np.array([0.0, 1.0, 0.0, 0.0])
+    v = np.cross(np.array([0.0, 0.0, 1.0]), z)
+    w = 1.0 + z[2]
+    q = np.array([w, v[0], v[1], v[2]], dtype=np.float64)
+    return q / np.linalg.norm(q)
 
 
 def read_binary_stl(path: Path):
@@ -83,7 +179,7 @@ def write_binary_stl(path: Path, tris: np.ndarray):
 
 
 def mesh_mass_properties(tris_m: np.ndarray, density: float):
-    """Exact signed volume, COM, and 3x3 inertia tensor about origin for a closed triangle mesh."""
+    """Analytical volume, COM, and 3x3 inertia tensor about origin for a closed triangle mesh."""
     v0 = tris_m[:, 0, :].astype(np.float64)
     v1 = tris_m[:, 1, :].astype(np.float64)
     v2 = tris_m[:, 2, :].astype(np.float64)
@@ -158,6 +254,8 @@ def combine_inertias(items):
 
 
 def export_link_mesh(src_stl: Path, dst_stl: Path, body_origin_mj: np.ndarray, density: float, mirror_right: bool = False):
+    if not src_stl.is_file():
+        raise FileNotFoundError(f"Required CAD STL missing: {src_stl}")
     tris_cad = read_binary_stl(src_stl)
     flat_mj = cad_pts_to_mj(tris_cad.reshape(-1, 3))
     if mirror_right:
@@ -170,19 +268,25 @@ def export_link_mesh(src_stl: Path, dst_stl: Path, body_origin_mj: np.ndarray, d
 
 
 def build_mjcf(out_dir: Path, include_tabletop_task: bool = False, tray_height_m: float = 0.0):
+    AM.verify_manifest()
+    left_limits = load_left_arm_hard_limits(REPO / "config" / "skeleton.yaml")
+
     meshes_dir = out_dir / "meshes"
     meshes_dir.mkdir(parents=True, exist_ok=True)
 
     TORSO_ORIGIN = np.array([0.0, 0.0, 0.0])
     L_ORIGINS = {
         "fixed": TORSO_ORIGIN,
-        "pitch": cad_pt_to_mj((132.5, AM.Y_ROLL, AM.ARM_Z)),
+        "pitch": cad_pt_to_mj((AM.PAD_X0, AM.Y_ROLL, AM.ARM_Z)),
         "roll":  cad_pt_to_mj((AM.ARM_X, AM.Y_ROLL, AM.ARM_Z)),
         "yaw":   cad_pt_to_mj((AM.ARM_X, 353.0, AM.ARM_Z)),
         "elbow": cad_pt_to_mj((AM.ARM_X, AM.ELBOW_Y, AM.ARM_Z)),
         "wrist": cad_pt_to_mj((AM.ARM_X, 54.0, AM.ARM_Z)),
     }
     R_ORIGINS = {k: np.array([v[0], -v[1], v[2]]) for k, v in L_ORIGINS.items()}
+
+    def fmt_vec(v):
+        return " ".join(f"{float(x):.6f}" for x in v)
 
     mesh_assets = []
     torso_visuals = [
@@ -207,18 +311,22 @@ def build_mjcf(out_dir: Path, include_tabletop_task: bool = False, tray_height_m
     torso_geoms_xml = []
     torso_inertias = []
     for name, rel_stl, mat, dens in torso_visuals:
-        src = CAD / rel_stl
-        if not src.exists():
-            continue
         dst = meshes_dir / f"{name}.stl"
-        torso_inertias.append(export_link_mesh(src, dst, TORSO_ORIGIN, dens, mirror_right=False))
+        torso_inertias.append(export_link_mesh(CAD / rel_stl, dst, TORSO_ORIGIN, dens, mirror_right=False))
         mesh_assets.append((name, f"meshes/{name}.stl"))
         torso_geoms_xml.append(
             f'      <geom name="{name}_vis" type="mesh" mesh="{name}" material="{mat}" contype="0" conaffinity="0" group="1"/>'
         )
-    torso_inertias.append(cylinder_mass_properties(MOTOR_SPECS["RS03"], [0.0,  0.1017, 0.48986], [0, 1, 0]))
-    torso_inertias.append(cylinder_mass_properties(MOTOR_SPECS["RS03"], [0.0, -0.1017, 0.48986], [0, 1, 0]))
-    torso_inertias.append((1.20, np.array([0.0, 0.0, 0.36]), 1.20 * (0.008 * np.eye(3) + np.diag([0.36**2, 0.36**2, 0.0]))))
+
+    # Pitch RS03 stators from exact arm_manifest.py transforms
+    for name, mat4 in [("left_pitch_rs03", AM.LEFT_PITCH_MOTOR), ("right_pitch_rs03", AM.RIGHT_PITCH_MOTOR)]:
+        spec = MOTOR_SPECS["RS03"]
+        pos, ax, quat = vendor_cylinder_in_body_frame(mat4, spec["local_z_center_mm"], TORSO_ORIGIN, mirror_right=False)
+        torso_inertias.append(cylinder_mass_properties(spec, pos, ax))
+        torso_geoms_xml.append(
+            f'      <geom name="{name}_vis" type="cylinder" pos="{fmt_vec(pos)}" quat="{fmt_vec(quat)}" '
+            f'size="{spec["r"]:.4f} {spec["h"]/2:.4f}" material="mat_motor" contype="0" conaffinity="0" group="1"/>'
+        )
     t_mass, t_com, t_diag, t_quat = combine_inertias(torso_inertias)
 
     color_to_mat = {"black_petg": "mat_black", "petg": "mat_charcoal", "motor": "mat_motor", "steel": "mat_al"}
@@ -226,44 +334,55 @@ def build_mjcf(out_dir: Path, include_tabletop_task: bool = False, tray_height_m
     arm_geoms = {s: {g: [] for g in groups} for s in ["left", "right"]}
     arm_inertias = {s: {g: [] for g in groups} for s in ["left", "right"]}
 
+    # Vendor cylinders mapped from arm_manifest.py rel_path
+    vendor_key_map = {
+        AM.RS03: ("RS03", "mat_motor"),
+        AM.RS02: ("RS02", "mat_motor"),
+        AM.RS00: ("RS00", "mat_motor"),
+        AM.BEARING_6808: ("6808", "mat_al"),
+    }
+
     for part in AM.LEFT_ARM_PARTS:
-        stl_rel = part["stl_rel_path"]
         grp = part["group"]
-        if stl_rel is None or grp not in groups:
+        if grp not in groups:
             continue
-        src = CAD / stl_rel
-        if not src.exists():
-            continue
-        mat = color_to_mat.get(part["color_key"], "mat_charcoal")
-        for side, mirror, origins in [("left", False, L_ORIGINS), ("right", True, R_ORIGINS)]:
-            mname = f"{side}_{part['key']}"
-            dst = meshes_dir / f"{mname}.stl"
-            arm_inertias[side][grp].append(export_link_mesh(src, dst, origins[grp], DENS_PET_GF15, mirror_right=mirror))
-            mesh_assets.append((mname, f"meshes/{mname}.stl"))
-            arm_geoms[side][grp].append(
-                f'          <geom name="{mname}_vis" type="mesh" mesh="{mname}" material="{mat}" contype="0" conaffinity="0" group="1"/>'
-            )
+        stl_rel = part["stl_rel_path"]
+        if stl_rel is not None:
+            mat = color_to_mat.get(part["color_key"], "mat_charcoal")
+            for side, mirror, origins in [("left", False, L_ORIGINS), ("right", True, R_ORIGINS)]:
+                mname = f"{side}_{part['key']}"
+                dst = meshes_dir / f"{mname}.stl"
+                arm_inertias[side][grp].append(export_link_mesh(CAD / stl_rel, dst, origins[grp], DENS_PET_GF15, mirror_right=mirror))
+                mesh_assets.append((mname, f"meshes/{mname}.stl"))
+                arm_geoms[side][grp].append(
+                    f'          <geom name="{mname}_vis" type="mesh" mesh="{mname}" material="{mat}" contype="0" conaffinity="0" group="1"/>'
+                )
+        elif part["rel_path"] in vendor_key_map:
+            spec_key, mat = vendor_key_map[part["rel_path"]]
+            spec = MOTOR_SPECS[spec_key]
+            for side, mirror, origins in [("left", False, L_ORIGINS), ("right", True, R_ORIGINS)]:
+                pos, ax, quat = vendor_cylinder_in_body_frame(part["matrix_4x4"], spec["local_z_center_mm"], origins[grp], mirror_right=mirror)
+                arm_inertias[side][grp].append(cylinder_mass_properties(spec, pos, ax))
+                arm_geoms[side][grp].append(
+                    f'          <geom name="{side}_{part["key"]}_vis" type="cylinder" pos="{fmt_vec(pos)}" quat="{fmt_vec(quat)}" '
+                    f'size="{spec["r"]:.4f} {spec["h"]/2:.4f}" material="{mat}" contype="0" conaffinity="0" group="1"/>'
+                )
 
-    for side in ["left", "right"]:
-        sgn = 1.0 if side == "left" else -1.0
-        arm_inertias[side]["pitch"].append(cylinder_mass_properties(MOTOR_SPECS["RS03"], [-0.004, sgn * 0.0735, 0.0], [1, 0, 0]))
-        arm_inertias[side]["pitch"].append(cylinder_mass_properties(MOTOR_SPECS["6808"], [-0.042, sgn * 0.0735, 0.0], [1, 0, 0]))
-        arm_inertias[side]["roll"].append(cylinder_mass_properties(MOTOR_SPECS["RS02"], [0.0, 0.0, -0.094], [0, 0, 1]))
-        arm_inertias[side]["yaw"].append(cylinder_mass_properties(MOTOR_SPECS["RS02"], [0.0, 0.0, -0.15814], [0, 1, 0]))
-        arm_inertias[side]["elbow"].append(cylinder_mass_properties(MOTOR_SPECS["RS00"], [0.0, 0.0, -0.120], [0, 0, 1]))
-        arm_inertias[side]["elbow"].append(cylinder_mass_properties(MOTOR_SPECS["6808"], [0.0, -sgn * 0.033, 0.0], [0, 1, 0]))
-        arm_inertias[side]["elbow"].append(cylinder_mass_properties(MOTOR_SPECS["6808"], [0.0, 0.0, -0.160], [0, 0, 1]))
-        arm_inertias[side]["elbow"].append(cylinder_mass_properties(MOTOR_SPECS["6808"], [0.0, 0.0, -0.178], [0, 0, 1]))
-
-    def fmt_vec(v):
-        return " ".join(f"{float(x):.6f}" for x in v)
-
-    link_summary = {"torso_kg": round(float(t_mass), 3), "left": {}, "right": {}}
+    link_summary = {
+        "mass_model_note": "100% solid PET-GF15 STL volume (1430 kg/m^3) + measured RobStride motor & 6808-2RS bearing masses; excludes print infill factor, fasteners, harness, and torso electronics.",
+        "torso_kg": round(float(t_mass), 3),
+        "left": {},
+        "right": {},
+    }
 
     def inertial_tag(side, grp):
         M, com, diag, quat = combine_inertias(arm_inertias[side][grp])
         link_summary[side][grp] = {"mass_kg": round(float(M), 4), "com_m": [round(float(x), 4) for x in com]}
         return f'<inertial pos="{fmt_vec(com)}" quat="{fmt_vec(quat)}" mass="{M:.5f}" diaginertia="{fmt_vec(diag)}"/>'
+
+    def lim_str(left_joint_name: str) -> str:
+        lo, hi = left_limits[left_joint_name]
+        return f"{lo:.4f} {hi:.4f}"
 
     def build_arm_xml(side: str):
         orig = L_ORIGINS if side == "left" else R_ORIGINS
@@ -283,31 +402,27 @@ def build_mjcf(out_dir: Path, include_tabletop_task: bool = False, tray_height_m
         return f"""
       <body name="{side}_shoulder_pitch_link" pos="{fmt_vec(p_pitch)}">
         {inertial_tag(side, "pitch")}
-        <joint name="{side}_shoulder_pitch" type="hinge" axis="{ax_pitch}" range="-0.87 3.14" damping="1.5" armature="0.02"/>
+        <joint name="{side}_shoulder_pitch" type="hinge" axis="{ax_pitch}" range="{lim_str('left_shoulder_pitch')}" damping="1.5" armature="0.02"/>
         <geom name="{side}_pitch_col" type="capsule" fromto="0 {sgn*0.015:.4f} 0 0 {sgn*0.075:.4f} 0" size="0.052" group="3" rgba="0.2 0.6 0.9 0.3"/>
-        <geom name="{side}_roll_rs03_vis" type="cylinder" pos="-0.004 {sgn*0.0735:.4f} 0" quat="0.7071 0 0.7071 0" size="0.0465 0.0283" material="mat_motor" contype="0" conaffinity="0" group="1"/>
 {chr(10).join(arm_geoms[side]["pitch"])}
         <body name="{side}_shoulder_roll_link" pos="{fmt_vec(p_roll)}">
           {inertial_tag(side, "roll")}
-          <joint name="{side}_shoulder_roll" type="hinge" axis="{ax_roll}" range="-0.192 2.705" damping="1.5" armature="0.02"/>
+          <joint name="{side}_shoulder_roll" type="hinge" axis="{ax_roll}" range="{lim_str('left_shoulder_roll')}" damping="1.5" armature="0.02"/>
           <geom name="{side}_roll_col" type="capsule" fromto="0 0 -0.010 0 0 -0.068" size="0.042" group="3" rgba="0.2 0.8 0.4 0.3"/>
-          <geom name="{side}_yaw_rs02_vis" type="cylinder" pos="0 0 -0.094" size="0.0392 0.0228" material="mat_motor" contype="0" conaffinity="0" group="1"/>
 {chr(10).join(arm_geoms[side]["roll"])}
           <body name="{side}_upper_arm_yaw_link" pos="{fmt_vec(p_yaw)}">
             {inertial_tag(side, "yaw")}
-            <joint name="{side}_upper_arm_yaw" type="hinge" axis="{ax_yaw}" range="-1.57 1.57" damping="0.6" armature="0.008"/>
+            <joint name="{side}_upper_arm_yaw" type="hinge" axis="{ax_yaw}" range="{lim_str('left_upper_arm_yaw')}" damping="0.6" armature="0.008"/>
             <geom name="{side}_upper_arm_col" type="capsule" fromto="0 0 -0.020 0 0 -0.150" size="0.038" group="3" rgba="0.9 0.6 0.2 0.3"/>
-            <geom name="{side}_elbow_rs02_vis" type="cylinder" pos="0 0 -0.15814" quat="0.7071 0.7071 0 0" size="0.0392 0.0228" material="mat_motor" contype="0" conaffinity="0" group="1"/>
 {chr(10).join(arm_geoms[side]["yaw"])}
             <body name="{side}_elbow_pitch_link" pos="{fmt_vec(p_elbow)}">
               {inertial_tag(side, "elbow")}
-              <joint name="{side}_elbow_pitch" type="hinge" axis="{ax_elbow}" range="0.0 2.164" damping="0.6" armature="0.008"/>
+              <joint name="{side}_elbow_pitch" type="hinge" axis="{ax_elbow}" range="{lim_str('left_elbow_pitch')}" damping="0.6" armature="0.008"/>
               <geom name="{side}_forearm_col" type="capsule" fromto="0 0 -0.020 0 0 -0.175" size="0.034" group="3" rgba="0.8 0.3 0.7 0.3"/>
-              <geom name="{side}_wrist_rs00_vis" type="cylinder" pos="0 0 -0.120" size="0.0285 0.0260" material="mat_motor" contype="0" conaffinity="0" group="1"/>
 {chr(10).join(arm_geoms[side]["elbow"])}
               <body name="{side}_lower_arm_yaw_link" pos="{fmt_vec(p_wrist)}">
                 {inertial_tag(side, "wrist")}
-                <joint name="{side}_lower_arm_yaw" type="hinge" axis="{ax_wrist}" range="-1.05 1.05" damping="0.25" armature="0.003"/>
+                <joint name="{side}_lower_arm_yaw" type="hinge" axis="{ax_wrist}" range="{lim_str('left_lower_arm_yaw')}" damping="0.25" armature="0.003"/>
                 <geom name="{side}_wrist_col" type="cylinder" pos="0 0 -0.045" size="0.027 0.022" group="3" rgba="0.9 0.2 0.2 0.3"/>
                 <site name="{side}_wrist_site" pos="0 0 -0.06914" size="0.008" rgba="0.1 0.9 0.3 0.9"/>
 {chr(10).join(arm_geoms[side]["wrist"])}
@@ -347,6 +462,10 @@ def build_mjcf(out_dir: Path, include_tabletop_task: bool = False, tray_height_m
             f'    <exclude body1="{side}_upper_arm_yaw_link" body2="{side}_elbow_pitch_link"/>',
             f'    <exclude body1="{side}_elbow_pitch_link" body2="{side}_lower_arm_yaw_link"/>',
         ]
+
+    rs03_pk = MOTOR_SPECS["RS03"]["peak"]
+    rs02_pk = MOTOR_SPECS["RS02"]["peak"]
+    rs00_pk = MOTOR_SPECS["RS00"]["peak"]
 
     assets_xml = "\n".join(f'    <mesh name="{mname}" file="{mfile}"/>' for mname, mfile in mesh_assets)
     xml = f"""<mujoco model="upper_body_stage1">
@@ -392,8 +511,6 @@ def build_mjcf(out_dir: Path, include_tabletop_task: bool = False, tray_height_m
       <geom name="pedestal_col" type="box" pos="0 0 0.090" size="0.095 0.095 0.090" group="3" rgba="0.3 0.3 0.3 0.25"/>
       <geom name="waist_col"    type="box" pos="0 0 0.250" size="0.095 0.095 0.095" group="3" rgba="0.3 0.3 0.3 0.25"/>
       <geom name="chest_col"    type="box" pos="0 0 0.440" size="0.115 0.125 0.110" group="3" rgba="0.3 0.3 0.3 0.25"/>
-      <geom name="left_pitch_rs03_vis"  type="cylinder" pos="0  0.1017 0.48986" quat="0.7071 0.7071 0 0" size="0.0465 0.0283" material="mat_motor" contype="0" conaffinity="0" group="1"/>
-      <geom name="right_pitch_rs03_vis" type="cylinder" pos="0 -0.1017 0.48986" quat="0.7071 0.7071 0 0" size="0.0465 0.0283" material="mat_motor" contype="0" conaffinity="0" group="1"/>
       <camera name="ego_cam" pos="0.06 0.0 0.68" xyaxes="0 -1 0 0.64 0 0.77" fovy="75"/>
 {chr(10).join(torso_geoms_xml)}
 {build_arm_xml("left")}
@@ -402,16 +519,17 @@ def build_mjcf(out_dir: Path, include_tabletop_task: bool = False, tray_height_m
   </worldbody>
 
   <actuator>
-    <position name="left_shoulder_pitch_act"  joint="left_shoulder_pitch"  kp="80" kv="8.0" ctrlrange="-0.87 3.14"   forcerange="-60 60"/>
-    <position name="left_shoulder_roll_act"   joint="left_shoulder_roll"   kp="80" kv="8.0" ctrlrange="-0.192 2.705" forcerange="-60 60"/>
-    <position name="left_upper_arm_yaw_act"   joint="left_upper_arm_yaw"   kp="30" kv="3.0" ctrlrange="-1.57 1.57"   forcerange="-17 17"/>
-    <position name="left_elbow_pitch_act"     joint="left_elbow_pitch"     kp="30" kv="3.0" ctrlrange="0.0 2.164"    forcerange="-17 17"/>
-    <position name="left_lower_arm_yaw_act"   joint="left_lower_arm_yaw"   kp="15" kv="1.5" ctrlrange="-1.05 1.05"   forcerange="-14 14"/>
-    <position name="right_shoulder_pitch_act" joint="right_shoulder_pitch" kp="80" kv="8.0" ctrlrange="-0.87 3.14"   forcerange="-60 60"/>
-    <position name="right_shoulder_roll_act"  joint="right_shoulder_roll"  kp="80" kv="8.0" ctrlrange="-0.192 2.705" forcerange="-60 60"/>
-    <position name="right_upper_arm_yaw_act"  joint="right_upper_arm_yaw"  kp="30" kv="3.0" ctrlrange="-1.57 1.57"   forcerange="-17 17"/>
-    <position name="right_elbow_pitch_act"    joint="right_elbow_pitch"    kp="30" kv="3.0" ctrlrange="0.0 2.164"    forcerange="-17 17"/>
-    <position name="right_lower_arm_yaw_act"  joint="right_lower_arm_yaw"  kp="15" kv="1.5" ctrlrange="-1.05 1.05"   forcerange="-14 14"/>
+    <position name="left_shoulder_pitch_act"  joint="left_shoulder_pitch"  kp="80" kv="8.0" ctrlrange="{lim_str('left_shoulder_pitch')}" forcerange="-{rs03_pk:g} {rs03_pk:g}"/>
+    <position name="left_shoulder_roll_act"   joint="left_shoulder_roll"   kp="80" kv="8.0" ctrlrange="{lim_str('left_shoulder_roll')}"  forcerange="-{rs03_pk:g} {rs03_pk:g}"/>
+    <position name="left_upper_arm_yaw_act"   joint="left_upper_arm_yaw"   kp="30" kv="3.0" ctrlrange="{lim_str('left_upper_arm_yaw')}"  forcerange="-{rs02_pk:g} {rs02_pk:g}"/>
+    <position name="left_elbow_pitch_act"     joint="left_elbow_pitch"     kp="30" kv="3.0" ctrlrange="{lim_str('left_elbow_pitch')}"    forcerange="-{rs02_pk:g} {rs02_pk:g}"/>
+    <position name="left_lower_arm_yaw_act"   joint="left_lower_arm_yaw"   kp="15" kv="1.5" ctrlrange="{lim_str('left_lower_arm_yaw')}"  forcerange="-{rs00_pk:g} {rs00_pk:g}"/>
+    <!-- Right-arm limits mirror left as a simulation symmetry assumption (skeleton.yaml right hard_rad is null) -->
+    <position name="right_shoulder_pitch_act" joint="right_shoulder_pitch" kp="80" kv="8.0" ctrlrange="{lim_str('left_shoulder_pitch')}" forcerange="-{rs03_pk:g} {rs03_pk:g}"/>
+    <position name="right_shoulder_roll_act"  joint="right_shoulder_roll"  kp="80" kv="8.0" ctrlrange="{lim_str('left_shoulder_roll')}"  forcerange="-{rs03_pk:g} {rs03_pk:g}"/>
+    <position name="right_upper_arm_yaw_act"  joint="right_upper_arm_yaw"  kp="30" kv="3.0" ctrlrange="{lim_str('left_upper_arm_yaw')}"  forcerange="-{rs02_pk:g} {rs02_pk:g}"/>
+    <position name="right_elbow_pitch_act"    joint="right_elbow_pitch"    kp="30" kv="3.0" ctrlrange="{lim_str('left_elbow_pitch')}"    forcerange="-{rs02_pk:g} {rs02_pk:g}"/>
+    <position name="right_lower_arm_yaw_act"  joint="right_lower_arm_yaw"  kp="15" kv="1.5" ctrlrange="{lim_str('left_lower_arm_yaw')}"  forcerange="-{rs00_pk:g} {rs00_pk:g}"/>
   </actuator>
 
   <sensor>
@@ -445,8 +563,8 @@ def audit_physics_and_collisions(xml_path: Path, link_summary: dict, n_samples: 
     model = mujoco.MjModel.from_xml_path(str(xml_path))
     data = mujoco.MjData(model)
 
-    print("=== EXACT CAD MASS & INERTIA SUMMARY ===")
-    print(f"Torso (printed + 2x pitch RS03 + electronics): {link_summary['torso_kg']:.3f} kg")
+    print("=== SOLID-VOLUME STL + ACTUATOR MASS SUMMARY ===")
+    print(f"Torso (solid printed STLs + 2x pitch RS03, excl. electronics): {link_summary['torso_kg']:.3f} kg")
     for grp, info in link_summary["left"].items():
         print(f"  Arm link [{grp:5s}]: {info['mass_kg']:.4f} kg  (COM={info['com_m']})")
     print(f"  Single 5-DoF arm total:  {link_summary['arm_total_kg']:.3f} kg")
@@ -463,10 +581,12 @@ def audit_physics_and_collisions(xml_path: Path, link_summary: dict, n_samples: 
     mujoco.mj_forward(model, data)
     tau_roll = abs(float(data.qfrc_bias[1]))
 
+    rs03_r, rs03_p = MOTOR_SPECS["RS03"]["rated"], MOTOR_SPECS["RS03"]["peak"]
+    rs02_r, rs02_p = MOTOR_SPECS["RS02"]["rated"], MOTOR_SPECS["RS02"]["peak"]
     print("\n=== WORST-CASE STATIC GRAVITY TORQUES (OUTSTRETCHED HORIZONTAL) ===")
-    print(f"  Shoulder Pitch (RS03 20/60 N.m): {tau_pitch:.2f} N.m ({tau_pitch/20*100:.1f}% rated, {60/tau_pitch:.1f}x peak)")
-    print(f"  Shoulder Roll  (RS03 20/60 N.m): {tau_roll:.2f} N.m ({tau_roll/20*100:.1f}% rated, {60/tau_roll:.1f}x peak)")
-    print(f"  Elbow Pitch    (RS02  6/17 N.m): {tau_elbow:.2f} N.m ({tau_elbow/6*100:.1f}% rated, {17/tau_elbow:.1f}x peak)")
+    print(f"  Shoulder Pitch (RS03 {rs03_r:g}/{rs03_p:g} N.m): {tau_pitch:.2f} N.m ({tau_pitch/rs03_r*100:.1f}% rated, {rs03_p/tau_pitch:.1f}x peak)")
+    print(f"  Shoulder Roll  (RS03 {rs03_r:g}/{rs03_p:g} N.m): {tau_roll:.2f} N.m ({tau_roll/rs03_r*100:.1f}% rated, {rs03_p/tau_roll:.1f}x peak)")
+    print(f"  Elbow Pitch    (RS02 {rs02_r:g}/{rs02_p:g} N.m): {tau_elbow:.2f} N.m ({tau_elbow/rs02_r*100:.1f}% rated, {rs02_p/tau_elbow:.1f}x peak)")
 
     rng = np.random.default_rng(42)
     jnt_lo, jnt_hi = model.jnt_range[:, 0], model.jnt_range[:, 1]
@@ -488,7 +608,7 @@ def audit_physics_and_collisions(xml_path: Path, link_summary: dict, n_samples: 
                     seen.add(pair)
                     pair_counts[pair] = pair_counts.get(pair, 0) + 1
 
-    print(f"\n=== WORKSPACE SELF-COLLISION AUDIT ({n_samples} random poses) ===")
+    print(f"\n=== PROXY CAPSULE/BOX SELF-COLLISION AUDIT ({n_samples} random poses) ===")
     print(f"  Collision-free: {collision_free}/{n_samples} ({collision_free/n_samples*100:.1f}%)")
     for (g1, g2), cnt in sorted(pair_counts.items(), key=lambda kv: -kv[1])[:8]:
         print(f"  {cnt:4d} ({cnt/n_samples*100:4.1f}%): {g1} <-> {g2}")
@@ -499,7 +619,7 @@ def main():
     ap.add_argument("--out-dir", type=Path, default=REPO / "target" / "sim")
     ap.add_argument("--tabletop", action="store_true", help="Also generate upper_body_tabletop.xml")
     ap.add_argument("--tray-height", type=float, default=0.14, help="Work tray height (m) in tabletop scene")
-    ap.add_argument("--audit", action="store_true", help="Run gravity torque & 2000-pose self-collision audit")
+    ap.add_argument("--audit", action="store_true", help="Run gravity torque & 2000-pose proxy self-collision audit")
     args = ap.parse_args()
 
     xml_p, summary = build_mjcf(args.out_dir, include_tabletop_task=False)

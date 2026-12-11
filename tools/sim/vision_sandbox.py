@@ -124,10 +124,7 @@ def main():
             targets_3d[obj] = data.xpos[bid].copy() + np.array([0.0, 0.0, 0.035])
         print("Ground-truth 3D targets:", {k: np.round(v, 3).tolist() for k, v in targets_3d.items()})
     else:
-        api_key = args.api_key
-        if not api_key and (Path.home() / ".omlx" / "settings.json").exists():
-            api_key = json.loads((Path.home() / ".omlx" / "settings.json").read_text()).get("auth", {}).get("api_key", "")
-        preds = query_vlm(rgb_img, args.vlm_url, args.model, api_key)
+        preds = query_vlm(rgb_img, args.vlm_url, args.model, args.api_key)
         annot = rgb_img.copy()
         draw = ImageDraw.Draw(annot)
         colors = {"red_cube": (255, 60, 60), "blue_cylinder": (60, 140, 255)}
