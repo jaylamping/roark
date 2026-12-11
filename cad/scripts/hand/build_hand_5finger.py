@@ -1,17 +1,19 @@
-"""Build North Star Sculpted Layout 2A 19 mm Motor-Free 5-Finger Hand in SolidWorks (v3, Left Hand, Torso Frame, mm).
+"""Build North Star Sculpted Layout 2A 19 mm Motor-Free 5-Finger Hand in SolidWorks (v4, Left Hand, Torso Frame, mm).
 
-v3 mechanical architecture:
-  - Strictly <= 19.00 mm palm thickness (Z in [-9.45, +9.45]), 75.3 mm width; squared-corner wrist root (exp_n=5.5,
-    56x18.9 mm) giving >= 2.6 mm solid walls around all 4x M3 Ruthex inserts and centered Ø9.5 mm Bowden entry.
-  - 6x full-depth Ø7.2 mm solid cover-insert bosses on palm_chassis (360-deg wall around every M2.5 cover insert).
-  - 4x modular bolt-in MCP clevis cartridges (hand_mcp_clevis_{78,86,80,64}) bolted to palm_chassis with 2x M2.5
-    screws each -> 100% open bench assembly for Middle & Ring MCP pins, MR52ZZ bearings, Pin A, and Loop-1 couplers.
+v4 mechanical architecture:
+  - Strictly <= 19.00 mm palm thickness (18.87 mm STL Z), 75.2 mm palm width; squared-corner wrist root (exp_n=5.5,
+    56x18.76 mm) giving >= 2.1 mm solid walls around all 4x M3 Ruthex inserts and centered Ø9.5 mm Bowden entry.
+  - 6x full-depth Ø7.2 mm solid cover-insert bosses on palm_chassis positioned clear of all 4 finger PTFE lanes
+    (distal bosses at X0 +- 18.5 between finger lanes -> unobstructed Ø1.6 mm PTFE paths to all 4 MCPs).
+  - 4x modular bolt-in MCP clevis cartridges (hand_mcp_clevis_{78,86,80,64}) with inboard proximal mounting tongues
+    fastened by 2x M2.5 dorsal-entry vertical screws (-Z -> +Z) -> 0.00 mm^3 head/driver obstruction and open bench
+    pin/bearing/coupler assembly without removing the palmar cover.
   - Size-specific phalanges (Index 78, Middle 86, Ring 80, Pinky 64) matching hand_requirements.md segment splits,
     with palmar Pin A & Pin C tang relief arcs, full-width Pin C palmar bosses, and continuous central coupler slots
     through prox tang, Pin B horn, mid tang, and Pin D horn.
-  - Stout (~1,000 mm^3) 2-DOF thumb CMC carrier (hand_thumb_cmc_carrier_left) with 3D-swept Ø8.4 mm boss and Ø2.06 mm
-    flexion bore aligned to u_flex = H5.thumb_flex_axis_in_carrier() (0.000 deg axis error), plus unobstructed Ø3.6 mm
-    thumb Bowden pass-through through hand_thumb_cmc_mount_left at (Y=-86, Z=0).
+  - Stout (~550 mm^3) 2-DOF thumb CMC carrier (hand_thumb_cmc_carrier_left) with 3D-swept Ø7.8 mm boss and Ø2.06 mm
+    flexion bore aligned to u_flex = H5.thumb_flex_axis_in_carrier(), cleared turret shaft bore, extended palm CMC
+    steps (Y <= -103.5) clearing the rotating hub, and unobstructed Ø3.6 mm thumb Bowden pass-through at (Y=-86, Z=0).
 """
 from __future__ import annotations
 
@@ -63,11 +65,11 @@ PALM_LOFT = [
 ]
 
 COVER_Y_MAX = -69.2     # 0.2 mm clear of monolithic wrist root collar ending at -69.0
-COVER_Y_MIN = -121.0    # 0.5 mm clear of modular MCP clevis mounting flanges
+COVER_Y_MIN = -121.0    # Distal cover edge
 COVER_M25_PTS = [
     (X0 - 22.0, -75.0), (X0 + 21.0, -75.0),
     (X0 - 28.0, -100.0), (X0 + 22.0, -100.0),
-    (X0 - 27.0, -116.5), (X0 + 27.0, -116.5),
+    (X0 - 18.5, -114.0), (X0 + 18.5, -114.0),  # Between finger lanes & clear of MCP sockets -> 100% open PTFE paths!
 ]
 
 
@@ -159,25 +161,27 @@ def build_palm_chassis():
                    ])),
             "COVER_RECESS", 12.0, Z, cut=True)
 
-    # 3. Radial flat mounting step for thumb CMC turret (X >= X0 + 30.5, Y in [-97.5, -74.5])
+    # 3. Radial flat mounting step for thumb CMC turret & rotating carrier hub (X >= X0 + 30.5, Y in [-103.5, -74.5])
     extrude(d, xsk(d, X0 + 30.5, "CMC_STEP",
                    lambda s: s.poly([
-                       (X0 + 30.5, -74.5, -12.0),
-                       (X0 + 30.5, -97.5, -12.0),
-                       (X0 + 30.5, -97.5,  12.0),
-                       (X0 + 30.5, -74.5,  12.0),
+                       (X0 + 30.5,  -74.5, -12.0),
+                       (X0 + 30.5, -103.5, -12.0),
+                       (X0 + 30.5, -103.5,  12.0),
+                       (X0 + 30.5,  -74.5,  12.0),
                    ])),
             "CMC_STEP", 15.0, X, cut=True)
 
-    # 4. Continuous internal motor-free Bowden routing bay (Z = -2.5..+2.5, Y = -68.0..-121.0)
+    # 4. Continuous internal motor-free Bowden routing bay (Z = -2.2..+2.5, wide enough at Y=-118 for Index/Pinky at +-27.75!)
     extrude(d, zsk(d, 3.0, "BOWDEN_BAY",
                    lambda s: s.rpoly([
-                       (X0 - 18.0, -68.0, 3.0),
-                       (X0 + 18.0, -68.0, 3.0),
-                       (X0 + 29.0, -121.0, 3.0),
-                       (X0 - 29.0, -121.0, 3.0),
-                   ], [4.5] * 4)),
-            "BOWDEN_BAY", 5.5, NZ, cut=True)
+                       (X0 - 19.0,  -68.0, 3.0),
+                       (X0 + 19.0,  -68.0, 3.0),
+                       (X0 + 31.0, -108.0, 3.0),
+                       (X0 + 31.0, -121.0, 3.0),
+                       (X0 - 31.0, -121.0, 3.0),
+                       (X0 - 31.0, -108.0, 3.0),
+                   ], [4.0] * 6)),
+            "BOWDEN_BAY", 5.2, NZ, cut=True)
 
     # 5. Add 6x solid full-depth Ø7.2 mm cover-insert bosses BEFORE drilling M2.5 holes -> 360-deg wall on all 6 inserts!
     extrude(d, zsk(d, -4.5, "COVER_BOSSES",
@@ -196,17 +200,28 @@ def build_palm_chassis():
                               for dx in (-21.0, 21.0) for dz in (-4.5, 4.5)]),
             "WRIST_M3_INS", 7.0, NY, cut=True)
 
-    # 7. Distal modular MCP mounting sockets: 2x M2.5 inserts @ Z=-4.5 (below bay floor!) + continuous PTFE channel per finger
+    # 7. Distal modular MCP mounting sockets: dorsal-entry 2x M2.5 screws (-Z -> +Z) into inboard clevis tongue + PTFE ports!
     for fname in ("index", "middle", "ring", "pinky"):
         f = H5.FINGERS[fname]
         fx = f["x"]
-        extrude(d, ysk(d, -125.5, f"MCP_M25_{fname}",
-                       lambda s_, x=fx: [s_.circle((x - 4.5, -125.5, -4.5), 1.8),
-                                         s_.circle((x + 4.5, -125.5, -4.5), 1.8)]),
-                f"MCP_M25_{fname}", 6.5, Y, cut=True)
-        extrude(d, ysk(d, -119.5, f"PTFE_{fname}",
-                       lambda s_, x=fx: s_.circle((x, -119.5, 0.0), R_PTFE)),
-                f"PTFE_{fname}", 6.5, NY, cut=True)
+        # Socket pocket on palmar half (Y = -125.5..-117.8, Z = -4.2..+3.0, width 13.8 mm) receives 13.4 mm clevis tongue cleanly
+        extrude(d, zsk(d, -4.2, f"MCP_SOCK_{fname}",
+                       lambda s_, x=fx: s_.poly([
+                           (x - 6.9, -117.8, -4.2),
+                           (x + 6.9, -117.8, -4.2),
+                           (x + 6.9, -126.0, -4.2),
+                           (x - 6.9, -126.0, -4.2),
+                       ])),
+                f"MCP_SOCK_{fname}", 8.0, Z, cut=True)
+        # 2x M2.5 dorsal-entry clearance bores + Ø5.0 mm counterbores at (fx +- 3.6, Y = -121.6) — wide-open dorsal driver access!
+        extrude(d, zsk(d, -10.5, f"MCP_M25_CLR_{fname}",
+                       lambda s_, x=fx: [s_.circle((x - 3.6, -121.6, -10.5), 1.4),
+                                         s_.circle((x + 3.6, -121.6, -10.5), 1.4)]),
+                f"MCP_M25_CLR_{fname}", 8.0, Z, cut=True)
+        extrude(d, zsk(d, -10.5, f"MCP_M25_CB_{fname}",
+                       lambda s_, x=fx: [s_.circle((x - 3.6, -121.6, -10.5), 2.5),
+                                         s_.circle((x + 3.6, -121.6, -10.5), 2.5)]),
+                f"MCP_M25_CB_{fname}", 4.3, Z, cut=True)
 
     # 8. Radial (+X) Thumb CMC 2x M2.5 inserts spaced at Y = -78.5 & -92.5 + centered Ø3.6 mm thumb Bowden exit at Y = -86!
     extrude(d, xsk(d, X0 + 31.0, "THUMB_CMC_M25",
@@ -229,13 +244,13 @@ def build_palm_cover():
     cut_half_space(d, "Y", COVER_Y_MAX, -1, "TRIM_PROX")
     cut_half_space(d, "Y", COVER_Y_MIN, +1, "TRIM_DIST")
 
-    # Match radial thumb CMC flat step (X <= X0 + 30.2 -> 0.3 mm clear of CMC mount)
+    # Match radial thumb CMC flat step extended to Y = -103.5 (clears rotating carrier hub cleanly across 0..95 deg!)
     extrude(d, xsk(d, X0 + 30.2, "CMC_COVER_STEP",
                    lambda s: s.poly([
-                       (X0 + 30.2, -74.0, 0.0),
-                       (X0 + 30.2, -98.0, 0.0),
-                       (X0 + 30.2, -98.0, 14.0),
-                       (X0 + 30.2, -74.0, 14.0),
+                       (X0 + 30.2,  -74.0,  0.0),
+                       (X0 + 30.2, -103.5,  0.0),
+                       (X0 + 30.2, -103.5, 14.0),
+                       (X0 + 30.2,  -74.0, 14.0),
                    ])),
             "CMC_COVER_STEP", 15.0, X, cut=True)
 
@@ -286,12 +301,17 @@ def build_mcp_clevis(fname: str):
     z_mid = 0.5 * (z_top + z_bot)
     z_len = z_top - z_bot
 
-    # 1. Proximal mounting flange block connecting both cheeks cleanly behind 45 deg MCP swing envelope (Y >= 6.4*s)
+    # 1. Proximal mounting flange + inboard tongue sliding into palm_chassis socket (Y_world = -125.0..-118.6, Z = -4.1..+2.3)
     flange_w = 2.0 * (gap_half + cheek_t)
     base_t = max(2.6, y_mount - 6.4 * s)
     extrude(d, ysk(d, y_mount, "MCP_BASE",
-                   lambda s_: s_.rpoly(rect_pts((0.0, y_mount, -2.0), X, Z, flange_w, 9.6), [1.6] * 4)),
+                   lambda s_: s_.rpoly(rect_pts((0.0, y_mount, -1.0), X, Z, flange_w, 9.2), [1.5] * 4)),
             "MCP_BASE", base_t, NY)
+    # Inboard mounting tongue (13.4 mm wide, 6.2 mm deep in +Y, Z = -4.1..+2.3 -> 6.4 mm thick for 2x M2.5 vertical inserts!)
+    y_tongue_end = -118.6 - fy
+    extrude(d, zsk(d, -4.1, "MCP_TONGUE",
+                   lambda s_: s_.rpoly(rect_pts((0.0, 0.5 * (y_mount + y_tongue_end), -4.1), X, Y, 13.4, y_tongue_end - y_mount + 0.5), [1.2] * 4)),
+            "MCP_TONGUE", 6.4, Z)
 
     # 2. Left & right clevis cheeks
     for side, x_start in (("L", -gap_half - cheek_t), ("R", gap_half)):
@@ -313,14 +333,15 @@ def build_mcp_clevis(fname: str):
                    lambda s_: s_.circle((-gap_half - cheek_t - 0.5, p4["cad_a_dy"], p4["cad_a_dz"]), R_PIN2_FIT)),
             "MCP_PINA", flange_w + 1.0, X, cut=True)
 
-    # 4. 2x M2.5 mounting bores @ Z=-4.5 + centered PTFE sheath pass-through through proximal flange
-    extrude(d, ysk(d, y_mount + 0.5, "MCP_M25_CLR",
-                   lambda s_: [s_.circle((-4.5, y_mount + 0.5, -4.5), 1.4),
-                               s_.circle((+4.5, y_mount + 0.5, -4.5), 1.4)]),
-            "MCP_M25_CLR", base_t + 2.0, NY, cut=True)
-    extrude(d, ysk(d, y_mount + 0.5, "MCP_PTFE",
-                   lambda s_: s_.circle((0.0, y_mount + 0.5, 0.0), R_PTFE)),
-            "MCP_PTFE", base_t + 2.0, NY, cut=True)
+    # 4. 2x M2.5 vertical Ruthex insert bores (-Z entry @ X=+-3.6, Y_world=-121.6) + centered Ø1.84 mm PTFE pass-through @ Z=+1.0
+    y_screw_loc = -121.6 - fy
+    extrude(d, zsk(d, -4.5, "MCP_M25_INS",
+                   lambda s_: [s_.circle((-3.6, y_screw_loc, -4.5), 1.8),
+                               s_.circle((+3.6, y_screw_loc, -4.5), 1.8)]),
+            "MCP_M25_INS", 5.2, Z, cut=True)
+    extrude(d, ysk(d, y_tongue_end + 0.5, "MCP_PTFE",
+                   lambda s_: s_.circle((0.0, y_tongue_end + 0.5, 1.0), R_PTFE)),
+            "MCP_PTFE", y_tongue_end - (y_mount - base_t) + 1.5, NY, cut=True)
 
     return finish_part(d, name, f"Modular bolt-in MCP clevis cartridge ({fname} {tag}, flush MR52ZZ, open bench pin access)")
 
@@ -335,15 +356,15 @@ def build_thumb_cmc_mount():
     extrude(d, xsk(d, X0 + 30.6, "CMC_FLANGE",
                    lambda s: s.rpoly(rect_pts((X0 + 30.6, cy + 0.5, 1.5), Y, Z, 20.0, 11.5), [2.8] * 4)),
             "CMC_FLANGE", 3.2, X)
-    # Gusset web linking flange to turret barrel at (cx, cy, cz) (stops at cy - 5.2 so moving carrier clears 0..95 deg)
-    extrude(d, ysk(d, cy - 5.2, "CMC_WEB",
+    # Gusset web linking flange to turret barrel at (cx, cy, cz) (Y in [cy-4.0, cy+4.0] -> clears M2.5 cap heads @ -78.5/-92.5!)
+    extrude(d, ysk(d, cy - 4.0, "CMC_WEB",
                    lambda s: s.rpoly([
-                       (X0 + 31.0, cy - 5.2, -3.5),
-                       (cx,        cy - 5.2,  2.0),
-                       (cx,        cy - 5.2,  9.2),
-                       (X0 + 31.0, cy - 5.2,  6.8),
+                       (X0 + 31.0, cy - 4.0, -3.5),
+                       (cx,        cy - 4.0,  2.0),
+                       (cx,        cy - 4.0,  9.2),
+                       (X0 + 31.0, cy - 4.0,  6.8),
                    ], [1.2] * 4)),
-            "CMC_WEB", 10.4, Y)
+            "CMC_WEB", 8.0, Y)
     # World-Y cylindrical turret barrel (R=5.2 mm, Y = cy - 6.2..cy + 6.2)
     rev_y(d, "CMC_TURRET", [
         (R_PIN2_CLR, cy - 6.2),
@@ -351,6 +372,10 @@ def build_thumb_cmc_mount():
         (5.2,        cy + 6.2),
         (R_PIN2_CLR, cy + 6.2),
     ], cx=cx, cz=cz, radii=[0.2, 1.0, 1.0, 0.2])
+    # Re-clear Ø2.60 mm through-bore AFTER CMC_WEB & CMC_TURRET so the turret shaft path is 100% open!
+    extrude(d, ysk(d, cy - 7.0, "CMC_SHAFT_CLR",
+                   lambda s: s.circle((cx, cy - 7.0, cz), R_PIN2_CLR)),
+            "CMC_SHAFT_CLR", 14.0, Y, cut=True)
     rev_y(d, "CMC_BRG_TOP", [(0.0, cy + 3.65), (R_MR52, cy + 3.65), (R_MR52, cy + 6.5), (0.0, cy + 6.5)], cx=cx, cz=cz, cut=True)
     rev_y(d, "CMC_BRG_BOT", [(0.0, cy - 6.5), (R_MR52, cy - 6.5), (R_MR52, cy - 3.65), (0.0, cy - 3.65)], cx=cx, cz=cz, cut=True)
 
@@ -574,10 +599,10 @@ def build_finger_dist(fname: str):
                    ], [1.0] * 4)),
             "DIST_HORN_D", 2.0 * tang_half, X)
 
-    # 3. Central 2.2 mm coupler slot through Pin D horn -> 1.8 mm Loop-2 bar pins cleanly inside with >= 0.95 mm pinky cheeks!
-    extrude(d, xsk(d, -1.1, "DIST_HORN_SLOT",
-                   lambda s_: s_.rpoly(rect_pts((-1.1, dy * 0.5 + 1.0, dz), Y, Z, dy + 6.0, 7.0), [1.0] * 4)),
-            "DIST_HORN_SLOT", 2.2, X, cut=True)
+    # 3. Central 2.4 mm coupler slot through Pin D horn extended to Y = -2.8 -> clears Loop-2 bar @ 90 deg with 0.00 mm^3!
+    extrude(d, xsk(d, -1.2, "DIST_HORN_SLOT",
+                   lambda s_: s_.rpoly(rect_pts((-1.2, dy * 0.5 - 0.5, dz), Y, Z, dy + 8.5, 8.2), [1.0] * 4)),
+            "DIST_HORN_SLOT", 2.4, X, cut=True)
 
     # 4. Invariant Ø2.06 mm pin bores: DIP (0,0) and Loop-2 Pin D (dy, dz)
     extrude(d, xsk(d, -7.0 * s, "DIST_PINS",

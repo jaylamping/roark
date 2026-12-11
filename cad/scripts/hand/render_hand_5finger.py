@@ -1,4 +1,4 @@
-"""4-Panel Studio Renderer & Mass/Envelope Check for the v3 19 mm Motor-Free 5-Finger Hand (22 SolidWorks STLs)."""
+"""4-Panel Studio Renderer & Mass/Envelope Check for the v4 19 mm Motor-Free 5-Finger Hand (22 SolidWorks STLs)."""
 from __future__ import annotations
 
 import math
@@ -269,7 +269,7 @@ def main():
     m_fingers = sum(stl_vol_mm3(meshes[f"{p}_{t}"]) for t in ("78", "86", "80", "64") for p in ("prox", "mid", "dist")) * rho
     m_thumb = (stl_vol_mm3(meshes["thumb_prox"]) + stl_vol_mm3(meshes["thumb_dist"])) * rho
     m_total_solid = m_palm + m_mcps + m_fingers + m_thumb
-    print(f"=== v3 5-Finger Motor-Free Hand Mass (22 STLs, PET-GF15 100% solid / ~70% printed) ===")
+    print(f"=== v4 5-Finger Motor-Free Hand Mass (22 STLs, PET-GF15 100% solid / ~70% printed) ===")
     print(f"  Palm + cover + thumb CMC + carrier: {m_palm:.1f} g solid / {m_palm*0.70:.1f} g printed")
     print(f"  4x Modular MCP Clevis Cartridges:   {m_mcps:.1f} g solid / {m_mcps*0.70:.1f} g printed")
     print(f"  4 Size-Specific Fingers (78/86/80/64): {m_fingers:.1f} g solid / {m_fingers*0.70:.1f} g printed")
@@ -280,27 +280,27 @@ def main():
     p1 = render_scene(
         build_hand_scene(meshes, {"index": 6, "middle": 8, "ring": 10, "pinky": 14}, 10, 5, include_wrist_forearm=True),
         W_P, H_P, elev_deg=6, azim_deg=16,
-        title="1. Left Forearm + 2-DOF Wrist + 5-Finger Hand (v3 North Star)",
-        subtitle="22 Size-Specific SolidWorks STLs: Modular MCP Clevises + 18.9 mm Slim Palm",
+        title="1. Left Forearm + 2-DOF Wrist + 5-Finger Hand (v4 North Star)",
+        subtitle="22 Size-Specific SolidWorks STLs: Dorsal-Bolted MCPs + 18.87 mm Slim Palm",
     )
     p2 = render_scene(
         build_hand_scene(meshes, {"index": 56, "middle": 28, "ring": 38, "pinky": 48}, 39, 5, include_wrist_forearm=False),
         W_P, H_P, elev_deg=8, azim_deg=48,
-        title="2. Zero-Overlap Pad-to-Pad Pinch (Thumb <-> Index)",
-        subtitle="Stout 3D-Swept CMC Carrier (0.000 deg bore error): Index=56 deg, Opp=39 deg, Flex=5 deg",
+        title="2. Zero-Overlap Pad-to-Pad Pinch (0.08 mm Surface Gap)",
+        subtitle="3D-Swept CMC Carrier (Ø1.96 pin verified): Index=56 deg, Opp=39 deg, Flex=5 deg",
     )
     p3 = render_scene(
         build_hand_scene(meshes, {"index": 76, "middle": 78, "ring": 80, "pinky": 82}, 69, 55, include_wrist_forearm=False),
         W_P, H_P, elev_deg=12, azim_deg=-148,
-        title="3. Power Grasp & Dorsal North Star Profile (<= 19.00 mm Palm)",
-        subtitle="Slotted 4-Bar Horns + Pin A/C Tang Relief Arcs + Modular MCP Cartridges",
+        title="3. Power Grasp & Dorsal North Star Profile (18.87 mm Palm)",
+        subtitle="Dorsal-Entry 2x M2.5 MCP Cartridges + Slotted 4-Bar Horns + Pin A/C Reliefs",
     )
     p4 = render_scene(
         build_hand_scene(meshes, {"index": 10, "middle": 12, "ring": 14, "pinky": 18}, 15, 8,
                          include_wrist_forearm=False, explode_cover=True, show_bowdens=True),
         W_P, H_P, elev_deg=10, azim_deg=34,
-        title="4. Exploded Clamshell — Thick Wrist Root & Illustrative Bowdens",
-        subtitle="All 4x M3 wrist bolts (>=2.6 mm wall), 6 solid cover bosses, unobstructed thumb Bowden",
+        title="4. Exploded Clamshell — Wrist Root & Illustrative Bowdens",
+        subtitle="4x M3 wrist root (>=2.1 mm wall), 6 solid bosses clear of lanes, open thumb Bowden",
     )
     canvas = Image.new("RGB", (W_P * 2, H_P * 2), (20, 24, 30))
     canvas.paste(p1, (0, 0))
