@@ -1,0 +1,5 @@
+# Template: install at /etc/chrony/conf.d/10-robot-eth.conf on the Pi.
+# Replace <JETSON_ETH_IP> with the Jetson's dedicated point-to-point Ethernet address.
+# Also allow UDP 123 on the dedicated Ethernet interface only (ufw allow in on <eth> from <JETSON_ETH_IP> to any port 123 proto udp).
+allow <JETSON_ETH_IP>/32
+local stratum 10

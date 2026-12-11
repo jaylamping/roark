@@ -28,6 +28,7 @@ ALLOWED_DEPS = {
     "can": {"robstride", "telemetry"},
     "can-bench": set(),
     "candump-rotate": set(),
+    "control": {"robstride", "safety", "skeleton"},
     "robot-cli": {"api", "robstride", "skeleton"},
     "robstride": set(),
     "runtime": {"api", "can", "robstride", "safety", "skeleton", "telemetry"},
@@ -45,6 +46,7 @@ DOC_KIND = {
     "can": "library",
     "can-bench": "binary",  # no library; the README shows its commands
     "candump-rotate": "binary",  # no library; the README shows its commands and the unit
+    "control": "library",
     "robot-cli": "library",  # its library is the stop as plain values; the README also covers the binary
     "robstride": "library",
     "runtime": "library",  # its library is what the sim suite drives; the README also covers the binary

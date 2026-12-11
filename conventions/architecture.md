@@ -121,6 +121,7 @@ api       (message types; used by runtime, ui bridge, mcp, robot-cli)
 telemetry (leaf for producers: takes events, depends on nothing above; can hands it each tick's frames)
 
 can --> robstride, telemetry        safety --> can, robstride, skeleton
+control --> robstride, safety, skeleton
 runtime --> api, can, robstride, safety, skeleton, telemetry
 
 can-bench (bin) --> nothing in the workspace      candump-rotate (bin) --> nothing in the workspace

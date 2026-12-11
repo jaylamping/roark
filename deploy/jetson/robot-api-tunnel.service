@@ -1,0 +1,18 @@
+[Unit]
+Description=SSH Unix-socket tunnel from Jetson to Pi runtime api.sock
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/robot/jetson-eth.env
+RuntimeDirectory=robot
+RuntimeDirectoryMode=0750
+ExecStartPre=/bin/rm -f /run/robot/api.sock
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=5 -o ServerAliveCountMax=3 -i ${PI_SSH_KEY} -L /run/robot/api.sock:/run/robot/api.sock ${PI_SSH_USER}@${PI_ETH_HOST}
+ExecStopPost=/bin/rm -f /run/robot/api.sock
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
