@@ -15,8 +15,8 @@ All runs used 224×224 RGB camera inputs, 2–3 warmup calls, synchronized devic
 
 | Model (Hugging Face repo) | Params | Precision / Backend | Hardware | Cameras | Denoise Steps | Prompt Len | Output Chunk | Mean Latency | p95 Latency | Chunk Rate | Action Throughput | Peak GPU Mem |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `MultiverseComputingCAI/Ash-DROID` | 1.51B | TensorRT 10.3 `--stronglyTyped` FP16 + CUDA Graph | Jetson Orin Nano | 1 | 5 | 32 | `(15, 8)` | **123.8 ms** | **125.8 ms** | **8.08 Hz** | 121.2 steps/s | — *(2.65 GB engines; 3.18 GiB `MemAvailable`)* |
-| `MultiverseComputingCAI/Ash-DROID` | 1.51B | TensorRT 10.3 `--stronglyTyped` FP16 + CUDA Graph | Jetson Orin Nano | 1 | 10 | 32 | `(15, 8)` | **142.5 ms** | **144.3 ms** | **7.02 Hz** | 105.3 steps/s | — *(2.65 GB engines; 3.18 GiB `MemAvailable`)* |
+| `MultiverseComputingCAI/Ash-DROID` | 1.51B | TensorRT 10.3 `--stronglyTyped` FP16 + CUDA Graph | Jetson Orin Nano | 1 | 5 | 32 | `(15, 8)` | **123.8 ms** | **125.8 ms** | **8.08 Hz** | 121.2 steps/s | — |
+| `MultiverseComputingCAI/Ash-DROID` | 1.51B | TensorRT 10.3 `--stronglyTyped` FP16 + CUDA Graph | Jetson Orin Nano | 1 | 10 | 32 | `(15, 8)` | **142.5 ms** | **144.3 ms** | **7.02 Hz** | 105.3 steps/s | — |
 | `nvidia/GR00T-N1.7-3B` | 3.14B | FP32 eager (MPS) | MacBook Pro | 1 | 4 (default) | chat | `(40, 10)` | 173.7 ms | 176.5 ms | 5.76 Hz | 230.3 steps/s | 11.98 GiB |
 | `lerobot/smolvla_base` | 450M | FP32 eager (MPS) | MacBook Pro | 3 | 10 (default) | 48 | `(50, 6)` | 181.1 ms | 191.7 ms | 5.52 Hz | 276.1 steps/s | 2.38 GiB |
 | `MultiverseComputingCAI/Ash-DROID` | 1.51B | FP16 CUDA Graph + SDPA | Jetson Orin Nano | 1 | 5 | 32 | `(15, 8)` | 187.0 ms | 187.1 ms | 5.35 Hz | 80.2 steps/s | 2.85 GiB |
@@ -31,6 +31,8 @@ All runs used 224×224 RGB camera inputs, 2–3 warmup calls, synchronized devic
 | `MultiverseComputingCAI/Ash-DROID` | 1.51B | BF16 eager (CUDA) | Jetson Orin Nano | 3 | 10 | 200 | `(15, 8)` | 883.8 ms | 886.3 ms | 1.13 Hz | 17.0 steps/s | 2.93 GiB |
 | `lerobot/smolvla_base` | 450M | BF16 eager (CUDA) | Jetson Orin Nano | 3 | 10 | 48 | `(50, 6)` | 947.0 ms | — | 1.06 Hz | 52.8 steps/s | 0.97 GiB |
 | `lerobot/wall-oss-0.5` | 4.16B | FP32 eager (MPS) | MacBook Pro | 2 | default (model internal) | chat | `(32, 26)` | 2,224.8 ms | 2,332.7 ms | 0.45 Hz | 14.4 steps/s | 19.40 GiB |
+
+*TensorRT rows above did not record peak allocator GPU memory separately; compiled engine size on disk totaled `2.65 GB` across 5 engines with `3.18 GiB` OS `MemAvailable` remaining on the 8 GB Jetson.*
 
 ## 2. Jetson Orin Nano `Ash-DROID` optimization breakdown
 
@@ -72,9 +74,9 @@ These runs used uncommitted scratch harnesses (`head_cam` + living-room MuJoCo s
 
 | Harness & Model | Backend | Schema Valid | Collision-Free (of valid) | Mean Latency | Pointing Hits | Mean Aim Err to GT |
 | --- | --- | --- | --- | --- | --- | --- |
-| Split text-planner + pointing prompt (`Qwen4-35B-A3B-oQ4e-mtp`) | local `oMLX` | **100%** (10/10) | **100%** (10/10) | **772 ms** | **4/4** | **2.38°** (TV `0.5°` / `5.1 cm`) |
-| Split text-planner + pointing prompt (`Qwen4-35B-A3B-oQ6e-mtp`) | local `oMLX` | **100%** (10/10) | **100%** (10/10) | 770 ms warm | 4/4 | 2.68° (TV `0.3°` / `4.6 cm`) |
-| Single-prompt vision every turn (`Qwen4-35B-A3B-oQ4e-mtp`) | local `oMLX` | **100%** (10/10) | **100%** (10/10) | 1,179 ms | 4/4 | 4.52° |
+| Split text-planner + pointing prompt (`Qwen4-35B-A3B-oQ4e-mtp`) | local `oMLX` | 100% (10/10) | 100% (10/10) | 772 ms | 4/4 | **2.38°** (TV `0.5°` / `5.1 cm`) |
+| Split text-planner + pointing prompt (`Qwen4-35B-A3B-oQ6e-mtp`) | local `oMLX` | 100% (10/10) | 100% (10/10) | **770 ms** warm | 4/4 | 2.68° (TV `0.3°` / `4.6 cm`) |
+| Single-prompt vision every turn (`Qwen4-35B-A3B-oQ4e-mtp`) | local `oMLX` | 100% (10/10) | 100% (10/10) | 1,179 ms | 4/4 | 4.52° |
 | Single-prompt vision (`mlx-community/gemma-4-e4b-it-4bit`) | `mlx-vlm` | 90% (9/10) | 100% (9/9) | 1,796 ms | 0/4 *(emitted `reach_direction`)* | — |
 | Single-prompt vision (`Inkling-2-Mini-oQ4e-mtp`) | local `oMLX` | 70% (7/10) | 100% (7/7) | 5,484 ms | 4/4 | 8.90° |
 
