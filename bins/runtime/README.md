@@ -43,15 +43,15 @@ through bounded rings, and a full ring drops and counts.
 
 ## Talks to
 
-`can` (bus threads and their rings), `safety` (preflight and the enable sequence), `robstride` (the hold's MIT
+`api` (the local Unix-domain socket wire contract), `can` (bus threads and their rings), `safety` (preflight and the enable sequence), `robstride` (the hold's MIT
 frames), `skeleton` (the file it runs), `telemetry` (the session). The sim suite drives it on
-`vcan` (`crates/sim-suite/tests/runtime.rs`). See the
+`vcan` (`crates/sim-suite/tests/runtime.rs` and `crates/sim-suite/tests/api.rs`). See the
 [map](https://github.com/jaylamping/roark/blob/main/conventions/architecture.md).
 
 ## Using it
 
 ```bash
-runtime [--skeleton <file>] [--sessions <dir>] [--hz <n>] [--lock <file>]
+runtime [--skeleton <file>] [--sessions <dir>] [--hz <n>] [--lock <file>] [--socket <path>] [--operator-uid <uid>] [--no-realtime]
 # on the dev box, with vcan up and sim-drive serving the skeleton's buses:
 scripts/devbox.sh run cargo run -p runtime -- --sessions /tmp/sessions --lock /tmp/runtime.lock
 # then, once it has exited, the independent stop with the same lock:

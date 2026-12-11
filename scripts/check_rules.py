@@ -28,13 +28,13 @@ ALLOWED_DEPS = {
     "can": {"robstride", "telemetry"},
     "can-bench": set(),
     "candump-rotate": set(),
-    "robot-cli": {"robstride", "skeleton"},
+    "robot-cli": {"api", "robstride", "skeleton"},
     "robstride": set(),
-    "runtime": {"can", "robstride", "safety", "skeleton", "telemetry"},
+    "runtime": {"api", "can", "robstride", "safety", "skeleton", "telemetry"},
     "safety": {"can", "robstride", "skeleton"},
     "skeleton": {"robstride"},
     "sim-drive": {"robstride", "skeleton"},
-    "sim-suite": {"can", "robstride", "runtime", "safety", "sim-drive", "skeleton", "telemetry"},
+    "sim-suite": {"api", "can", "robstride", "runtime", "safety", "sim-drive", "skeleton", "telemetry"},
     "telemetry": set(),
 }
 

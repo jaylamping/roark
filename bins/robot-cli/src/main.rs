@@ -7,6 +7,9 @@
 //! when it refused or couldn't start.
 
 #[cfg(target_os = "linux")]
+mod api_cmd;
+
+#[cfg(target_os = "linux")]
 fn main() -> std::process::ExitCode {
     linux::main()
 }
@@ -28,7 +31,7 @@ mod linux {
     use robot_cli::{BusReport, LOCK_PATH, LockError, claim, disable, targets};
     use serde_json::{Value, json};
 
-    const USAGE: &str = "usage: robot-cli disable [--skeleton <file>] [--lock <file>] [--json]";
+    const USAGE: &str = "usage: robot-cli <status|stop|clear|enable|scan|set-id|disable> [args]";
     const REFUSED: u8 = 2;
     const REVISION: &str = env!("ROARK_GIT_REVISION");
 
@@ -46,13 +49,7 @@ mod linux {
         json: bool,
     }
 
-    fn args() -> Result<Args, String> {
-        let mut it = std::env::args().skip(1);
-        match it.next().as_deref() {
-            Some("disable") => {}
-            Some(other) => return Err(format!("unknown command {other}; {USAGE}")),
-            None => return Err(USAGE.to_owned()),
-        }
+    fn parse_disable(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
         let mut args = Args {
             skeleton: PathBuf::from("config/skeleton.yaml"),
             lock: PathBuf::from(LOCK_PATH),
@@ -151,7 +148,15 @@ mod linux {
     }
 
     pub(super) fn main() -> ExitCode {
-        let args = match args() {
+        let mut it = std::env::args().skip(1);
+        let Some(cmd) = it.next() else {
+            say(USAGE);
+            return ExitCode::from(REFUSED);
+        };
+        if cmd != "disable" {
+            return crate::api_cmd::run(&cmd, it.collect());
+        }
+        let args = match parse_disable(it) {
             Ok(a) => a,
             Err(e) => {
                 say(&e);

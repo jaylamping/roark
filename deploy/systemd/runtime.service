@@ -18,7 +18,7 @@ Type=notify
 WatchdogSec=1s
 User=robot
 Group=robot
-ExecStart=/opt/robot/current/bin/runtime --skeleton /etc/robot/skeleton.yaml --sessions /var/lib/robot/sessions --lock /run/robot/runtime.lock
+ExecStart=/opt/robot/current/bin/runtime --skeleton /etc/robot/skeleton.yaml --sessions /var/lib/robot/sessions --lock /run/robot/runtime.lock --socket /run/robot/api.sock
 # The independent stop: Disable, then reporting off, to every drive the skeleton wires. systemd runs it after the
 # runtime's process has exited, however it exited (a clean stop, a crash, kill -9, or the watchdog), so
 # the runtime's lock is free. It never depends on the runtime (PLAN item 3).
