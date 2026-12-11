@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use api::{
     ApiResult, ClientError, Command, RefusalCode, Request, ScanEntryKind, Scope, send_request,
@@ -79,6 +79,22 @@ fn first_joint_on_bus(skeleton: &Skeleton, bus: &str) -> Option<(String, String)
     })
 }
 
+fn wait_limb_stopped(sock: &Path, limb: &str, deadline: Instant) -> bool {
+    let mut seq = 0u64;
+    while Instant::now() < deadline {
+        seq += 1;
+        if let Ok(ApiResult::Status(s)) = call(sock, &format!("poll-{seq}"), None, Command::Status)
+            && s.limbs
+                .iter()
+                .filter(|l| l.limb == limb)
+                .all(|l| l.state == "stopped")
+        {
+            return true;
+        }
+    }
+    false
+}
+
 /// Guards: protocol - the local Unix-domain api socket serves status, scan, enable, stop, clear, and enforces `skeleton_sha256` on mutating requests (PLAN item 3a).
 #[test]
 fn api_socket_round_trips_against_sim_drive() {
@@ -130,9 +146,7 @@ fn api_socket_round_trips_against_sim_drive() {
         &sock,
         "2",
         Some("wrong"),
-        Command::Scan {
-            bus: "can1".to_owned(),
-        },
+        Command::Scan { bus: "can1".into() },
     )
     .unwrap();
     assert!(matches!(
@@ -143,15 +157,7 @@ fn api_socket_round_trips_against_sim_drive() {
         }
     ));
 
-    let scan = call(
-        &sock,
-        "3",
-        Some(&sha),
-        Command::Scan {
-            bus: "can1".to_owned(),
-        },
-    )
-    .unwrap();
+    let scan = call(&sock, "3", Some(&sha), Command::Scan { bus: "can1".into() }).unwrap();
     assert!(matches!(
         scan,
         ApiResult::Scanned { ref bus, ref entries }
@@ -159,7 +165,6 @@ fn api_socket_round_trips_against_sim_drive() {
     ));
 
     let (limb_name, joint_name) = first_joint_on_bus(&skeleton, "can1").unwrap();
-
     let enabled = call(
         &sock,
         "4",
@@ -181,6 +186,11 @@ fn api_socket_round_trips_against_sim_drive() {
     )
     .unwrap();
     assert!(matches!(stopped, ApiResult::Stopped { .. }));
+    assert!(wait_limb_stopped(
+        &sock,
+        &limb_name,
+        Instant::now() + Duration::from_secs(2)
+    ));
 
     let cleared = call(&sock, "6", Some(&sha), Command::Clear { limb: limb_name }).unwrap();
     assert!(matches!(cleared, ApiResult::Cleared { .. }));

@@ -54,6 +54,8 @@ fn the_runtime_says_ready_feeds_the_watchdog_and_says_stopping() {
         .arg(dir.join("sessions"))
         .arg("--lock")
         .arg(dir.join("runtime.lock"))
+        .arg("--socket")
+        .arg(dir.join("api.sock"))
         // vcan and sim drives: realtime priority isn't what this tests, and CI may not grant it.
         .arg("--no-realtime")
         .env("NOTIFY_SOCKET", &path)
