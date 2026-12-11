@@ -1,13 +1,17 @@
-"""Comprehensive v3 Mesh-Mesh Collision, Pin/Coupler, Bowden-Ray, and Mesh-Pinch Audit.
+"""Comprehensive v4 Mesh-Mesh Collision, Cylinder/Driver-Path, Pin/Coupler, and Deterministic Pinch Audit.
 
-Verifies all 22 watertight SolidWorks STLs with trimesh + manifold3d:
-  - Strict envelope (palm Z <= 19.00 mm, palm X <= 76.00 mm; also reports full X with CMC turret)
-  - All fixed palm, wrist, thumb CMC, and 4x modular MCP clevis pairs (0.00 mm^3)
-  - All 4 size-specific fingers across 0/20/45/70/90 deg: clevis/prox/mid/dist + explicit Ø2.0 mm Pin A & Pin C
-    + explicit Loop-1 (A->B) & Loop-2 (C->D) coupler bars
-  - 2-DOF thumb across full 0..95 deg opp x 0..80 deg flex: cmc/carrier/prox/dist + cover/chassis pairs
-    + exact 3D flexion pin bore alignment check + unobstructed Ø3.6 mm thumb Bowden ray check
-  - True mesh-to-mesh precision pinch search (0.00 mm^3 overlap AND <= 1.5 mm surface distance!)
+Verifies all 22 watertight SolidWorks STLs + wrist palm yoke with trimesh + manifold3d:
+  - Strict palm envelope (Z <= 19.00 mm, X <= 76.00 mm; also reports full X with CMC turret)
+  - True full-diameter cylinder checks (0.00 mm^3):
+      * Ø3.50 mm thumb Bowden cylinder through palm_chassis + thumb_cmc
+      * Ø1.96 mm turret shaft pin through thumb_cmc
+      * Ø1.96 mm thumb flexion pin through BOTH thumb_carrier and thumb_prox
+      * Ø1.60 mm PTFE sheath cylinders from Y=-105 through palm_chassis + mcp_clevis for all 4 fingers
+      * Ø4.5 mm M2.5 cap heads + Ø2.5 mm dorsal driver shafts (-Z entry) on all 8 MCP mounting screws
+  - All 16 fixed palm/wrist/CMC/MCP pairs (requires wrist_palm_yoke; never skips)
+  - All 4 size-specific fingers across 0/20/45/70/90 deg: clevis/prox/mid/dist + Pin A/C + Bar 1 (vs prox/mid) + Bar 2 (vs mid/dist)
+  - 2-DOF thumb across 19 poses x 8 pairs (incl. car-cov, car-ch, cov-prox, ch-prox, cmc-car, cmc-prox, car-prox, prox-dist)
+  - Deterministic mesh-to-mesh precision pinch search checking ALL thumb bodies vs ALL target finger bodies (0.00 mm^3 overlap)
 """
 from __future__ import annotations
 
@@ -50,26 +54,23 @@ def xform(mesh: trimesh.Trimesh, T: np.ndarray) -> trimesh.Trimesh:
     return m
 
 
-def make_pin_mesh(p0, p1, radius: float = 0.98) -> trimesh.Trimesh:
+def make_cyl_mesh(p0, p1, radius: float, sections: int = 20) -> trimesh.Trimesh:
     p0, p1 = np.asarray(p0, dtype=np.float64), np.asarray(p1, dtype=np.float64)
     v = p1 - p0
     L = float(np.linalg.norm(v))
-    cyl = trimesh.creation.cylinder(radius=radius, height=L, sections=16)
-    z_axis = np.array([0.0, 0.0, 1.0])
+    cyl = trimesh.creation.cylinder(radius=radius, height=L, sections=sections)
     u = v / L
-    R = trimesh.geometry.align_vectors(z_axis, u)
+    R = trimesh.geometry.align_vectors(np.array([0.0, 0.0, 1.0]), u)
     R[:3, 3] = 0.5 * (p0 + p1)
     cyl.apply_transform(R)
     return cyl
 
 
 def make_bar_mesh(p0, p1, width_x: float, height_h: float) -> trimesh.Trimesh:
-    """Straight coupler link bar centered on segment p0->p1 (trimmed 1.8 mm at each end for pin eye clearance)."""
     p0, p1 = np.asarray(p0, dtype=np.float64), np.asarray(p1, dtype=np.float64)
     v = p1 - p0
     L = float(np.linalg.norm(v))
     u = v / L
-    # Trim inside pin clevis ends so we test the shank along the slot cleanly
     L_eff = max(1.0, L - 3.6)
     ex = np.array([1.0, 0.0, 0.0])
     ez = np.cross(ex, u)
@@ -98,31 +99,39 @@ def overlap_vol_mm3(a: trimesh.Trimesh, b: trimesh.Trimesh) -> tuple[bool, float
         return False, -1.0
 
 
-def mesh_min_dist_mm(a: trimesh.Trimesh, b: trimesh.Trimesh) -> float:
-    """Fast minimum vertex-to-surface distance between two watertight meshes (mm)."""
-    pts_a = a.sample(400)
-    _, dists, _ = b.nearest.on_surface(pts_a)
-    return float(dists.min())
+def mesh_min_dist_deterministic_mm(a: trimesh.Trimesh, b: trimesh.Trimesh) -> float:
+    """Deterministic bidirectional minimum surface distance (mm) via cKDTree prefilter + exact on_surface."""
+    from scipy.spatial import cKDTree
+
+    da, _ = cKDTree(b.vertices).query(a.vertices)
+    db, _ = cKDTree(a.vertices).query(b.vertices)
+    top_a = a.vertices[np.argsort(da)[:64]]
+    top_b = b.vertices[np.argsort(db)[:64]]
+    _, d_ab, _ = b.nearest.on_surface(top_a)
+    _, d_ba, _ = a.nearest.on_surface(top_b)
+    return float(min(d_ab.min(), d_ba.min()))
 
 
 def load_mesh(path: Path) -> trimesh.Trimesh:
+    assert path.exists(), f"Missing required STL: {path}"
     m = trimesh.load_mesh(path, force="mesh")
     assert isinstance(m, trimesh.Trimesh) and m.is_watertight, f"{path.name} not watertight!"
     return m
 
 
 def main() -> int:
-    print("=== v3 5-Finger Hand Comprehensive Audit (22 Watertight STLs + Pins + Couplers + Mesh Pinch) ===")
+    print("=== v4 5-Finger Hand Comprehensive Audit (22 STLs + Wrist Yoke + Full Cylinders/Drivers + Pinch) ===")
     chassis = load_mesh(HAND_STL / "hand_palm_chassis_left.STL")
     cover = load_mesh(HAND_STL / "hand_palm_cover_left.STL")
     cmc = load_mesh(HAND_STL / "hand_thumb_cmc_mount_left.STL")
     carrier = load_mesh(HAND_STL / "hand_thumb_cmc_carrier_left.STL")
     t_prox = load_mesh(HAND_STL / "hand_thumb_prox.STL")
     t_dist = load_mesh(HAND_STL / "hand_thumb_dist.STL")
+    yoke = load_mesh(WRIST_STL / "hand_wrist_palm_yoke_left.STL")
 
     all_ok = True
 
-    # 1. Envelope check (strict <= 19.00 mm Z, <= 76.00 mm X for palm; also report full X with turret)
+    # 1. Strict palm envelope check
     palm_z_min = min(chassis.bounds[0][2], cover.bounds[0][2])
     palm_z_max = max(chassis.bounds[1][2], cover.bounds[1][2])
     palm_z_span = palm_z_max - palm_z_min
@@ -133,37 +142,15 @@ def main() -> int:
     print(f"  Palm envelope: Z = [{palm_z_min:.2f}, {palm_z_max:.2f}] ({palm_z_span:.2f} mm <= 19.00), "
           f"X = {palm_x_span:.2f} mm (<= 76.00; w/ CMC turret = {full_x_span:.2f} mm) -> {'PASS' if ok_env else 'FAIL'}")
 
-    # 2. Thumb Bowden passage ray check at (Y = -86.0, Z = 0.0) through BOTH chassis and cmc_mount!
-    ray_orig = np.array([[H5.X0 + 24.0, -86.0, 0.0]])
-    ray_dir = np.array([[1.0, 0.0, 0.0]])
-    hits_ch = chassis.ray.intersects_location(ray_orig, ray_dir)[0]
-    hits_cmc = cmc.ray.intersects_location(ray_orig, ray_dir)[0]
-    ok_bowden = (len(hits_ch) == 0) and (len(hits_cmc) == 0)
-    all_ok &= ok_bowden
-    print(f"  [RAY] Thumb Bowden (Y=-86, Z=0): chassis hits={len(hits_ch)}, cmc_mount hits={len(hits_cmc)} -> {'PASS' if ok_bowden else 'FAIL'}")
-
-    # 3. Exact 3D thumb flexion pin bore alignment ray check through BOTH carrier and thumb_prox!
-    ox, oy, oz = H5.THUMB["carrier_off"]
-    u_flex = np.array(H5.thumb_flex_axis_in_carrier(), dtype=np.float64)
-    p_flex = np.array([ox, oy, oz], dtype=np.float64)
-    hits_car_bore = carrier.ray.intersects_location(np.array([p_flex - 15.0 * u_flex]), np.array([u_flex]))[0]
-    ok_bore = (len(hits_car_bore) == 0) and (carrier.volume >= 500.0)
-    all_ok &= ok_bore
-    print(f"  [RAY] Thumb carrier flex bore (0.000 deg): hits={len(hits_car_bore)}, vol={carrier.volume:.0f} mm^3 (>= 500) -> {'PASS' if ok_bore else 'FAIL'}")
-
-    # 4. Fixed palm + wrist + 4x modular MCP clevises
+    # 2. Load 4 modular MCP clevises + fixed pairs (16 pairs, wrist yoke required)
     clevises = {}
     fixed_pairs = [
         ("palm_chassis vs palm_cover", chassis, cover),
         ("palm_chassis vs thumb_cmc", chassis, cmc),
         ("palm_cover vs thumb_cmc", cover, cmc),
+        ("palm_chassis vs wrist_palm_yoke", chassis, yoke),
+        ("palm_cover vs wrist_palm_yoke", cover, yoke),
     ]
-    yoke_path = WRIST_STL / "hand_wrist_palm_yoke_left.STL"
-    if yoke_path.exists():
-        yoke = load_mesh(yoke_path)
-        fixed_pairs.append(("palm_chassis vs wrist_palm_yoke", chassis, yoke))
-        fixed_pairs.append(("palm_cover vs wrist_palm_yoke", cover, yoke))
-
     for fname in ("index", "middle", "ring", "pinky"):
         f = H5.FINGERS[fname]
         c_raw = load_mesh(HAND_STL / f"hand_mcp_clevis_{f['part_tag']}.STL")
@@ -180,8 +167,73 @@ def main() -> int:
         all_ok &= ok
         print(f"  [FIXED] {label:32s}: overlap = {v:6.2f} mm^3 -> {'PASS' if ok else 'FAIL'}")
 
-    # 5. All 4 size-specific fingers across 0/20/45/70/90 deg + explicit Pin A, Pin C, Loop-1 & Loop-2 coupler bars
-    finger_dist_meshes = {}
+    # 3. Full-diameter cylinder checks (Bowden, turret shaft, thumb flex pin, 4x finger PTFE, 8x MCP dorsal screws/drivers)
+    cx, cy, cz = H5.THUMB["cmc_xyz"]
+    ox, oy, oz = H5.THUMB["carrier_off"]
+    u_flex = np.array(H5.thumb_flex_axis_in_carrier(), dtype=np.float64)
+    p_flex = np.array([ox, oy, oz], dtype=np.float64)
+
+    # 3a. Ø3.50 mm thumb Bowden cylinder from bay (X0+25) through chassis + cmc_mount out to X0+48
+    cyl_tb = make_cyl_mesh((H5.X0 + 25.0, -86.0, 0.0), (H5.X0 + 48.0, -86.0, 0.0), radius=1.75)
+    ok1, v1 = overlap_vol_mm3(cyl_tb, chassis)
+    ok2, v2 = overlap_vol_mm3(cyl_tb, cmc)
+    ok_tb = ok1 and ok2 and v1 <= 0.05 and v2 <= 0.05
+    all_ok &= ok_tb
+    print(f"  [CYL]   Thumb Bowden Ø3.50 mm   : chassis={v1:.2f}, cmc={v2:.2f} mm^3 -> {'PASS' if ok_tb else 'FAIL'}")
+
+    # 3b. Ø1.96 mm CMC turret shaft pin through thumb_cmc
+    cyl_ts = make_cyl_mesh((cx, cy - 16.0, cz), (cx, cy + 8.0, cz), radius=0.98)
+    ok_ts_b, v_ts = overlap_vol_mm3(cyl_ts, cmc)
+    ok_ts = ok_ts_b and v_ts <= 0.05
+    all_ok &= ok_ts
+    print(f"  [CYL]   CMC turret shaft Ø1.96  : cmc={v_ts:.2f} mm^3 -> {'PASS' if ok_ts else 'FAIL'}")
+
+    # 3c. Ø1.96 mm thumb flexion pin through BOTH carrier and thumb_prox at neutral
+    fo0, Rc0, _, _, _ = H5.thumb_kinematics(0.0, 0.0)
+    t_car0 = xform(carrier, mat4(np.eye(3), (cx, cy, cz)))
+    t_tp0 = xform(t_prox, mat4(np.array(Rc0), fo0))
+    fo_v = np.array(fo0, dtype=np.float64)
+    cyl_tf = make_cyl_mesh(fo_v - 10.0 * u_flex, fo_v + 10.0 * u_flex, radius=0.98)
+    ok_tf1, v_tf1 = overlap_vol_mm3(cyl_tf, t_car0)
+    ok_tf2, v_tf2 = overlap_vol_mm3(cyl_tf, t_tp0)
+    ok_tf = ok_tf1 and ok_tf2 and v_tf1 <= 0.05 and v_tf2 <= 0.05 and carrier.volume >= 500.0
+    all_ok &= ok_tf
+    print(f"  [CYL]   Thumb flex pin Ø1.96    : carrier={v_tf1:.2f}, prox={v_tf2:.2f} mm^3, vol={carrier.volume:.0f} -> {'PASS' if ok_tf else 'FAIL'}")
+
+    # 3d. Ø1.60 mm PTFE sheath cylinders for all 4 fingers from bay (Y=-105) through chassis + mcp_clevis
+    worst_ptfe = 0.0
+    ok_ptfe_all = True
+    for fname in ("index", "middle", "ring", "pinky"):
+        f = H5.FINGERS[fname]
+        cyl_p = make_cyl_mesh((f["x"], -105.0, 1.0), (f["x"], f["y_mcp"] + 6.8 * f["scale"], 1.0), radius=0.80)
+        ok_a, va = overlap_vol_mm3(cyl_p, chassis)
+        ok_b, vb = overlap_vol_mm3(cyl_p, clevises[fname])
+        ok_ptfe_all &= ok_a and ok_b
+        worst_ptfe = max(worst_ptfe, va, vb)
+    ok_ptfe = ok_ptfe_all and worst_ptfe <= 0.05
+    all_ok &= ok_ptfe
+    print(f"  [CYL]   4x Finger PTFE Ø1.60 mm : worst={worst_ptfe:.2f} mm^3 -> {'PASS' if ok_ptfe else 'FAIL'}")
+
+    # 3e. 8x MCP dorsal-entry M2.5 cap heads (Ø4.5, Z=-8.7..-6.2) + Ø2.5 driver path (Z=-25..-6.2)
+    worst_drv = 0.0
+    ok_drv_all = True
+    for fname in ("index", "middle", "ring", "pinky"):
+        f = H5.FINGERS[fname]
+        for dx in (-3.6, 3.6):
+            sx = f["x"] + dx
+            head = make_cyl_mesh((sx, -121.6, -25.0), (sx, -121.6, -6.25), radius=2.25)
+            shank = make_cyl_mesh((sx, -121.6, -6.25), (sx, -121.6, -4.15), radius=1.25)
+            for body in (head, shank):
+                ok_a, va = overlap_vol_mm3(body, chassis)
+                ok_b, vb = overlap_vol_mm3(body, clevises[fname])
+                ok_drv_all &= ok_a and ok_b
+                worst_drv = max(worst_drv, va, vb)
+    ok_drv = ok_drv_all and worst_drv <= 0.05
+    all_ok &= ok_drv
+    print(f"  [CYL]   8x MCP M2.5 head+driver : worst={worst_drv:.2f} mm^3 -> {'PASS' if ok_drv else 'FAIL'}")
+
+    # 4. All 4 size-specific fingers across 0/20/45/70/90 deg + Pin A/C + Bar 1 (prox & mid) + Bar 2 (mid & dist)
+    finger_meshes = {}
     for fname in ("index", "middle", "ring", "pinky"):
         f = H5.FINGERS[fname]
         p4 = H5.finger_4bar_params(fname)
@@ -190,7 +242,7 @@ def main() -> int:
         m_prox = load_mesh(HAND_STL / f"hand_finger_prox_{tag}.STL")
         m_mid = load_mesh(HAND_STL / f"hand_finger_mid_{tag}.STL")
         m_dist = load_mesh(HAND_STL / f"hand_finger_dist_{tag}.STL")
-        finger_dist_meshes[fname] = m_dist
+        finger_meshes[fname] = (m_prox, m_mid, m_dist)
         origin = np.array([f["x"], f["y_mcp"], f["z"]], dtype=np.float64)
         worst = 0.0
         worst_desc = "none"
@@ -199,23 +251,20 @@ def main() -> int:
             res = H5.solve_finger_curl(fname, mcp)
             assert res is not None
             pip, dip, _, _, _, _ = res
-            R1 = rx(-mcp)
-            R2 = rx(-(mcp + pip))
-            R3 = rx(-(mcp + pip + dip))
+            R1, R2, R3 = rx(-mcp), rx(-(mcp + pip)), rx(-(mcp + pip + dip))
             pip_pos = origin + R1 @ np.array([0.0, -f["l1"], 0.0])
             dip_pos = pip_pos + R2 @ np.array([0.0, -f["l2"], 0.0])
             t_p = xform(m_prox, mat4(R1, origin))
             t_m = xform(m_mid, mat4(R2, pip_pos))
             t_d = xform(m_dist, mat4(R3, dip_pos))
 
-            # Explicit Ø1.96 mm Pin A (spanning MCP cheeks) & Pin C (spanning PIP fork) + Loop-1/Loop-2 coupler bars!
             pin_a_c = origin + np.array([0.0, p4["cad_a_dy"], p4["cad_a_dz"]])
             pin_b_c = pip_pos + R2 @ np.array([0.0, p4["cad_b_y"], p4["cad_b_z"]])
             pin_c_c = origin + R1 @ np.array([0.0, p4["cad_c_y"], p4["cad_c_z"]])
             pin_d_c = dip_pos + R3 @ np.array([0.0, p4["cad_d_y"], p4["cad_d_z"]])
 
-            pin_a = make_pin_mesh(pin_a_c - np.array([3.6 * s, 0, 0]), pin_a_c + np.array([3.6 * s, 0, 0]), radius=0.98)
-            pin_c = make_pin_mesh(pin_c_c - np.array([3.0 * s, 0, 0]), pin_c_c + np.array([3.0 * s, 0, 0]), radius=0.98)
+            pin_a = make_cyl_mesh(pin_a_c - np.array([3.6 * s, 0, 0]), pin_a_c + np.array([3.6 * s, 0, 0]), radius=0.98)
+            pin_c = make_cyl_mesh(pin_c_c - np.array([3.0 * s, 0, 0]), pin_c_c + np.array([3.0 * s, 0, 0]), radius=0.98)
             bar1 = make_bar_mesh(pin_a_c, pin_b_c, width_x=2.2, height_h=2.4)
             bar2 = make_bar_mesh(pin_c_c, pin_d_c, width_x=1.8, height_h=2.0)
 
@@ -226,7 +275,9 @@ def main() -> int:
                 (f"PinA-prox@{mcp:.0f}", pin_a, t_p),
                 (f"PinC-mid@{mcp:.0f}", pin_c, t_m),
                 (f"Bar1-prox@{mcp:.0f}", bar1, t_p),
+                (f"Bar1-mid@{mcp:.0f}", bar1, t_m),
                 (f"Bar2-mid@{mcp:.0f}", bar2, t_m),
+                (f"Bar2-dist@{mcp:.0f}", bar2, t_d),
             ):
                 ok_b, v = overlap_vol_mm3(a, b)
                 if not ok_b:
@@ -237,8 +288,7 @@ def main() -> int:
         all_ok &= ok
         print(f"  [FINGER] {fname:6s} ({tag}) +pins+bars : worst = {worst:6.2f} mm^3 ({worst_desc}) -> {'PASS' if ok else 'FAIL'}")
 
-    # 6. Full-range 2-DOF Thumb audit: independent 0..80 deg opp x 0..80 deg flex + 95 deg opp @ flex >= 15 deg!
-    cx, cy, cz = H5.THUMB["cmc_xyz"]
+    # 5. Full-range 2-DOF Thumb audit: 19 poses x 8 pairs (NOW includes car-cov and car-ch!)
     worst_t = 0.0
     worst_t_desc = "none"
     had_t_err = False
@@ -256,6 +306,8 @@ def main() -> int:
         t_td = xform(t_dist, mat4(R2, ip_pos))
         for pname, a, b in (
             (f"o{opp:.0f}f{tf:.0f}:cmc-car", cmc, t_car),
+            (f"o{opp:.0f}f{tf:.0f}:car-cov", t_car, cover),
+            (f"o{opp:.0f}f{tf:.0f}:car-ch", t_car, chassis),
             (f"o{opp:.0f}f{tf:.0f}:cmc-prox", cmc, t_tp),
             (f"o{opp:.0f}f{tf:.0f}:car-prox", t_car, t_tp),
             (f"o{opp:.0f}f{tf:.0f}:prox-dist", t_tp, t_td),
@@ -269,40 +321,54 @@ def main() -> int:
                 worst_t, worst_t_desc = v, pname
     ok_t = (not had_t_err) and (worst_t <= 0.15)
     all_ok &= ok_t
-    print(f"  [THUMB]  19 poses x 6 pairs     : worst = {worst_t:6.2f} mm^3 ({worst_t_desc}) -> {'PASS' if ok_t else 'FAIL'}")
+    print(f"  [THUMB]  19 poses x 8 pairs     : worst = {worst_t:6.2f} mm^3 ({worst_t_desc}) -> {'PASS' if ok_t else 'FAIL'}")
 
-    # 7. True Mesh-to-Mesh Precision Pinch Search (0.00 mm^3 overlap AND <= 1.5 mm real surface distance!)
+    # 6. Deterministic Mesh-to-Mesh Precision Pinch Search checking ALL thumb bodies vs ALL target finger bodies!
     for target, opp0, tf0, mcp_range in (
         ("index", 39.0, 5.0, range(48, 66, 1)),
         ("middle", 69.0, 13.0, range(58, 76, 1)),
     ):
         f = H5.FINGERS[target]
+        m_prox, m_mid, m_dist = finger_meshes[target]
         origin = np.array([f["x"], f["y_mcp"], f["z"]], dtype=np.float64)
         fo, Rc_tup, _, _, _ = H5.thumb_kinematics(opp0, tf0)
         R_c = np.array(Rc_tup, dtype=np.float64)
         R1t = R_c @ rx(-tf0)
         R2t = R_c @ rx(-(tf0 * (1.0 + H5.THUMB["ip_ratio"])))
+        t_tp = xform(t_prox, mat4(R1t, fo))
         ip_pos = np.array(fo) + R1t @ np.array([0.0, -H5.THUMB["l_prox"], 0.0])
         t_td = xform(t_dist, mat4(R2t, ip_pos))
         best = (999.0, 0, 0.0)
+        had_p_err = False
         for mcp in mcp_range:
             res = H5.solve_finger_curl(target, float(mcp))
             assert res is not None
             pip, dip, _, _, _, _ = res
             R1, R2, R3 = rx(-mcp), rx(-(mcp + pip)), rx(-(mcp + pip + dip))
-            dip_pos = origin + R1 @ np.array([0.0, -f["l1"], 0.0]) + R2 @ np.array([0.0, -f["l2"], 0.0])
-            t_fd = xform(finger_dist_meshes[target], mat4(R3, dip_pos))
-            ok_b, ov = overlap_vol_mm3(t_td, t_fd)
-            if ok_b and ov <= 0.01:
-                d = mesh_min_dist_mm(t_td, t_fd)
+            pip_pos = origin + R1 @ np.array([0.0, -f["l1"], 0.0])
+            dip_pos = pip_pos + R2 @ np.array([0.0, -f["l2"], 0.0])
+            t_fp = xform(m_prox, mat4(R1, origin))
+            t_fm = xform(m_mid, mat4(R2, pip_pos))
+            t_fd = xform(m_dist, mat4(R3, dip_pos))
+            # Check ALL 6 cross-pairs between (t_tp, t_td) and (t_fp, t_fm, t_fd)!
+            max_ov = 0.0
+            for tb in (t_tp, t_td):
+                for fb in (t_fp, t_fm, t_fd):
+                    ok_b, ov = overlap_vol_mm3(tb, fb)
+                    if not ok_b:
+                        had_p_err = True
+                    else:
+                        max_ov = max(max_ov, ov)
+            if (not had_p_err) and max_ov <= 0.02:
+                d = mesh_min_dist_deterministic_mm(t_td, t_fd)
                 if d < best[0]:
-                    best = (d, mcp, ov)
-        ok_p = best[0] <= 1.5
+                    best = (d, mcp, max_ov)
+        ok_p = (not had_p_err) and (best[0] <= 1.5)
         all_ok &= ok_p
-        print(f"  [PINCH]  thumb <-> {target:6s} mesh : surface gap = {best[0]:.2f} mm, overlap = {best[2]:.2f} mm^3 "
+        print(f"  [PINCH]  thumb <-> {target:6s} full : deterministic gap = {best[0]:.2f} mm, max 6-pair overlap = {best[2]:.2f} mm^3 "
               f"@ ({target}={best[1]} deg, opp={opp0:.0f}, tflex={tf0:.0f}) -> {'PASS' if ok_p else 'FAIL'}")
 
-    print(f"  OVERALL v3 HAND AUDIT: {'PASS' if all_ok else 'FAIL'}")
+    print(f"  OVERALL v4 HAND AUDIT: {'PASS' if all_ok else 'FAIL'}")
     return 0 if all_ok else 1
 
 
