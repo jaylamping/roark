@@ -7,7 +7,7 @@ These are standalone inference latency and memory measurements. They do not chan
 ## Environments
 
 - **MacBook Pro (MPS):** PyTorch `2.15.0` (MPS), LeRobot `0.7.1`, 128 GB unified memory. Runs used `float32` because PyTorch 2.15 MPS raised an `MPSNDArrayMatrixMultiplication` mixed-dtype assertion when `bfloat16`/`float16` mixed with LeRobot's internal `float32` flow-matching layers.
-- **Jetson Orin Nano 8 GB Super (CUDA):** JetPack 6.2.2 (`R36.5.0`), CUDA `12.6.68`, PyTorch `2.11.0`, LeRobot `0.4.4` (with `transformers@fix/lerobot_openpi` overlay for `PI05`), `MAXN_SUPER` (`nvpmodel -m 2`) + `jetson_clocks` (GPU 1020 MHz, EMC 3199 MHz, CPU 1728 MHz).
+- **Jetson Orin Nano 8 GB Super (CUDA / TensorRT):** JetPack 6.2.2 (`R36.5.0`), CUDA `12.6.68`, TensorRT `10.3.0`, PyTorch `2.11.0`, LeRobot `0.4.4` (with `transformers@fix/lerobot_openpi` overlay for `PI05`), `MAXN_SUPER` (`nvpmodel -m 2`) + `jetson_clocks` (GPU 1020 MHz, EMC 3199 MHz, CPU 1728 MHz).
 
 ## 1. Cross-machine VLA leaderboard
 
@@ -15,6 +15,8 @@ All runs used 224×224 RGB camera inputs, 2–3 warmup calls, synchronized devic
 
 | Model (Hugging Face repo) | Params | Precision / Backend | Hardware | Cameras | Denoise Steps | Prompt Len | Output Chunk | Mean Latency | p95 Latency | Chunk Rate | Action Throughput | Peak Mem |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `MultiverseComputingCAI/Ash-DROID` | 1.51B | **TensorRT 10.3 `--stronglyTyped` FP16 + CUDA Graph** | **Jetson Orin Nano** | **1** | **5** | **32** | `(15, 8)` | **123.8 ms** | **125.8 ms** | **8.08 Hz** | 121.2 steps/s | **2.65 GB engines** (`3.18 GiB` RAM free) |
+| `MultiverseComputingCAI/Ash-DROID` | 1.51B | **TensorRT 10.3 `--stronglyTyped` FP16 + CUDA Graph** | **Jetson Orin Nano** | **1** | **10** | **32** | `(15, 8)` | **142.5 ms** | **144.3 ms** | **7.02 Hz** | 105.3 steps/s | **2.65 GB engines** (`3.18 GiB` RAM free) |
 | `nvidia/GR00T-N1.7-3B` | 3.14B | FP32 eager (MPS) | MacBook Pro | 1 | default (4) | chat | `(40, 10)` | **173.7 ms** | 176.5 ms | **5.76 Hz** | 230.3 steps/s | 11.98 GB |
 | `lerobot/smolvla_base` | 450M | FP32 eager (MPS) | MacBook Pro | 3 | default (10) | 48 | `(50, 6)` | **181.1 ms** | 191.7 ms | 5.52 Hz | 276.0 steps/s | 2.38 GB |
 | `MultiverseComputingCAI/Ash-DROID` | 1.51B | **FP16 CUDA Graph + SDPA** | **Jetson Orin Nano** | **1** | **5** | **32** | `(15, 8)` | **187.0 ms** | **187.1 ms** | **5.35 Hz** | 80.2 steps/s | **2.85 GB** |
@@ -47,12 +49,15 @@ Each row isolates one change on `MultiverseComputingCAI/Ash-DROID` (1.507B param
 | **CUDA Graph + zero-loss prompt trim (`tok=200 → 32`)** | 2 | 10 / 5 | 32 | **341.8 / 315.3 ms** | 342.9 / 316.0 ms | 2.93 / 3.17 Hz | yes | Drops 168 masked pad tokens |
 | **CUDA Graph + zero-loss prompt trim (`tok=200 → 32`)** | 1 | 10 / 5 | 32 | **209.1 / 187.0 ms** | **209.2 / 187.1 ms** | **4.78 / 5.35 Hz** | yes | `2.84 GB` GPU RAM |
 | **Live `/dev/video0` (640×480 MJPG) → CUDA Graph E2E** | 1 (USB) | 10 | 32 | **218.0 ms** | **218.9 ms** | **4.59 Hz** | yes | `4.2 ms` capture/resize + `213.9 ms` H2D/GPU/D2H |
+| **Full TensorRT 10.3 `--stronglyTyped` FP16 + CUDA Graph** | **1** | **10 / 5** | **32** | **142.5 / 123.8 ms** | **144.3 / 125.8 ms** | **7.02 / 8.08 Hz** | yes | 5 engines (`2.65 GB`), `3.05 s` load, `3.18 GiB` RAM free, `0.38%` rel-L2 vs PyTorch |
+| TensorRT 10.3 `--fp16` (unconstrained) + CUDA Graph | 1 | 10 / 5 | 32 | 128.2 / 109.7 ms | 128.7 / 110.1 ms | 7.80 / 9.12 Hz | yes | FP16 RMSNorm overflow in layers 10–17 (`38.9%` rel-L2 drift); use `--stronglyTyped` |
 | Unfused PyTorch W8A8 INT8 (`torch._int_mm`, 283 layers) + CUDA Graph | 1 | 10 | 32 | 427.7 ms | 427.8 ms | 2.34 Hz | **no** | `1.65 GB` GPU RAM, but unfused quant/dequant doubled latency and overflowed FP16 |
 
 ## 3. Observations scoped to these runs
 
 - **Memory loading on 8 GB Jetson unified RAM:** Loading `Ash-DROID` (`2.81 GB` BF16) with `safetensors.torch.load_file` failed with `NvMapMemAllocInternalTagged error 12` (ENOMEM) because CPU allocation + OS page cache + NvMap GPU allocation exceeded 7.4 GiB simultaneously. Constructing the network inside `torch.device("meta")`, streaming one tensor at a time with `safe_open`, and calling `os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)` every 40 tensors loaded cleanly in `9.6 s` at `2.81 GB` GPU memory.
 - **CUDA Graph capture on `Ash-DROID`:** Two obstacles prevented capture in stock code: (1) `modeling_pi05.py:811` forced `paligemma.language_model._attn_implementation = "eager"`, and (2) `ash_model.py` created a CPU list tensor for the 15-step suffix attention mask inside every denoising step. Pre-allocating the static prefix/suffix masks and timestep schedule on CUDA enabled full end-to-end graph capture with `0.00e+00` numerical diff vs eager FP16 and `0.1–0.2 ms` p95 jitter.
+- **TensorRT 10.3 compilation & parity on 8 GB Jetson:** Exporting `Ash-DROID` on the 128 GB dev host and compiling on-device with `trtexec` split the 18-layer PaliGemma prefix into three engines (`prefix_p1`: layers `0–8`, `prefix_p2a`: `9–12`, `prefix_p2b`: `13–17`) alongside `siglip` (`16.44 ms` standalone) and `expert_step` (`3.65 ms/step` standalone) to stay within the 8 GB Nano's contiguous NvMap allocation limit during build. Unconstrained `--fp16` downcast Gemma RMSNorm `Pow`/`ReduceMean` ops to FP16 and drifted in layers `10–17` (`38.9%` relative L2 error on 10-step actions); switching to `--stronglyTyped` preserved FP32 RMSNorm/Softmax while keeping all GEMMs/attention in FP16, dropping 10-step action parity to `mean_abs_diff = 0.00131` (`0.38%` relative L2) at `142.5 ms` (`7.02 Hz`) / `123.8 ms` (`8.08 Hz`), `3.05 s` load time, and `3.18 GiB` OS `MemAvailable`.
 - **Gated tokenizer workarounds:** `nvidia/GR00T-N1.7-3B` weights are ungated, while its default processor references gated `nvidia/Cosmos-Reason2-2B`; pointing `Qwen3VLProcessor` at ungated `Qwen/Qwen3-VL-2B-Instruct` loaded the matching tokenizer and image processor. `lerobot/pi05_base` weights are ungated while its PaliGemma tokenizer is gated; synthetic valid token IDs (`BOS=2`, 15 prompt tokens, `PAD=0`) were used for latency timing.
 - **MPS compatibility note:** `Dexmal/DM05` (5.16B params, `26.73 GB` loaded on MPS) internally casts activations to `bfloat16` during forward execution and failed on PyTorch 2.15 Metal MPS with the same `MPSNDArrayMatrixMultiplication` mixed-dtype assertion; it was not timed on CUDA in this run.
 - **Not measured here:** Task success rate / closed-loop manipulation accuracy on physical hardware, RTX 5080 TensorRT latency, and sustained multi-minute thermal soak during continuous VLA inference.
