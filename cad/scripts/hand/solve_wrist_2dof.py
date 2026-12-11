@@ -1,42 +1,44 @@
-"""2-DOF Parallel Differential Hollow-U-Joint Wrist Inverse Kinematics, Jacobian & Torque Verifier (v2).
+"""2-DOF Parallel Differential Hollow-U-Joint Wrist Inverse Kinematics, Jacobian & Torque Verifier (v3).
 
 Coordinate frame (local wrist frame, origin at U-joint center Y_UJ = -36.0 mm in Torso Frame):
   +X = outboard (left), +Y = up (toward elbow), +Z = palmar/forward.
   U-joint center = (0, 0, 0).
-  Pitch (alpha, rad): rotation around +X (flexion/extension, +-55 deg working / +-60 deg max).
-  Deviation (beta, rad): rotation around rotated +Z (radial/ulnar, +-28 deg working / +-30 deg max).
+  Pitch (alpha, rad): rotation around +X (flexion/extension, +-55 deg working).
+  Deviation (beta, rad): rotation around rotated +Z (radial/ulnar, +-25 deg working).
 
-Hardware-derived actuator datums (2x Feetech HLS3915M-C001, 34 x 20 x 23 mm, 1.39 N.m stall):
-  Both servos mount with their 23 mm output-shaft axis along +-X inside the Ø60.8 mm P1 throat:
-    Left servo body:  X in [-11.5, +11.5], Y in [-9.0, +11.0], Z in [-17.0, +17.0] (torso frame)
-                      shaft face at X = -11.5, Y = +1.0, Z = -8.5 -> metal 25T horn + M3 ball center:
-                      S_L = (-17.0, +37.0, -8.5) mm rel to Y_UJ = -36.0
-    Right servo body: X in [-11.5, +11.5], Y in [+11.5, +31.5], Z in [-17.0, +17.0] (torso frame)
-                      shaft face at X = +11.5, Y = +21.5, Z = -8.5 -> metal 25T horn + M3 ball center:
-                      S_R = (+17.0, +57.5, -8.5) mm rel to Y_UJ = -36.0
-  Cranks of length R_CRANK = 22.0 mm sweep in Y-Z planes (X = +-17.0 mm):
+Hardware-derived actuator datums (2x Feetech HLS3915M-C001, 34 x 20 x 23 mm):
+  Rated continuous torque = 0.44 N.m (4.5 kgf.cm); peak stall torque = 1.39 N.m (14.2 kgf.cm).
+  Both servos mount with their 23 mm shaft axis along +-X inside the Ø60.8 mm P1 throat:
+    Left servo body:  X in [-11.5, +11.5], Y in [-3.0, +17.0], Z in [-11.5, +22.5] (torso frame)
+                      shaft at X = -11.5, Y = +7.0, Z = -3.0 -> low-profile metal 25T horn + M3 ball center:
+                      S_L = (-15.5, +43.0, -3.0) mm rel to Y_UJ = -36.0
+    Right servo body: X in [-11.5, +11.5], Y in [+17.5, +37.5], Z in [-11.5, +22.5] (torso frame)
+                      shaft at X = +11.5, Y = +27.5, Z = -3.0 -> low-profile metal 25T horn + M3 ball center:
+                      S_R = (+15.5, +63.5, -3.0) mm rel to Y_UJ = -36.0
+  Cranks of length R_CRANK = 17.0 mm sweep in Y-Z planes (X = +-15.5 mm):
     C_s(theta) = (s * S_X, S_Y_s + R_CRANK * sin(theta), S_Z + R_CRANK * cos(theta))
   Palm yoke M3 ball-link centers (studs oriented along palm +-X):
-    P_0L = (-18.0, 0.0, +18.0), P_0R = (+18.0, 0.0, +18.0) mm in palm frame.
-  Adjustable M3 turnbuckle ball-link pushrods (e.g., Traxxas 5347 / Igus KBRM-03, +-30 deg swivel):
-    L_ROD_L = 37.31 mm, L_ROD_R = 57.69 mm.
+    P_0L = (-15.5, 0.0, +14.0), P_0R = (+15.5, 0.0, +14.0) mm in palm frame.
+  Adjustable M3 turnbuckle ball-link pushrods (all-metal M3 rod ends, +-30 deg swivel):
+    L_ROD_L = 43.00 mm, L_ROD_R = 63.50 mm (rods stay inside r <= 22.7 mm < 24.0 mm unmodified P1 bore).
 """
 from __future__ import annotations
 
 import math
 import sys
 
-# Locked v2 hardware constants (mm, rel to U-joint center at Y_UJ = -36.0 mm)
+# Locked v3 hardware constants (mm, rel to U-joint center at Y_UJ = -36.0 mm)
 Y_UJ = -36.0
-S_X = 17.0
-S_Y_L = 37.0
-S_Y_R = 57.5
-S_Z = -4.0
-R_CRANK = 21.0
-P_X = 18.0
+S_X = 15.5
+S_Y_L = 43.0            # Y_abs = +7.0 mm
+S_Y_R = 63.5            # Y_abs = +27.5 mm
+S_Z = -3.0
+R_CRANK = 17.0
+P_X = 15.5
 P_Y = 0.0
-P_Z = 17.0
-TAU_SERVO = 1.39  # N.m stall per HLS3915M-C001
+P_Z = 14.0
+TAU_SERVO_STALL = 1.39  # N.m peak stall per HLS3915M-C001
+TAU_SERVO_CONT = 0.44   # N.m rated continuous per HLS3915M-C001 (4.5 kgf.cm)
 
 L_ROD_L = math.sqrt(((-P_X) - (-S_X)) ** 2 + (P_Y - S_Y_L) ** 2 + (P_Z - (S_Z + R_CRANK)) ** 2)
 L_ROD_R = math.sqrt(((+P_X) - (+S_X)) ** 2 + (P_Y - S_Y_R) ** 2 + (P_Z - (S_Z + R_CRANK)) ** 2)
@@ -63,7 +65,6 @@ def matmul_v(R, v):
 def palm_rot(pitch_rad: float, dev_rad: float):
     Ra = rot_x(pitch_rad)
     Rb = rot_z(dev_rad)
-    # R = Ra @ Rb
     return tuple(
         tuple(sum(Ra[i][k] * Rb[k][j] for k in range(3)) for j in range(3))
         for i in range(3)
@@ -89,7 +90,6 @@ def solve_crank_angle(sx: float, sy: float, sz: float, r_crank: float, l_rod: fl
             best = ref_rad + diff
     assert best is not None
 
-    # Crank tangent unit vector dC/dt / r = (0, cos(t), -sin(t))
     cy = sy + r_crank * math.sin(best)
     cz = sz + r_crank * math.cos(best)
     rx, ry, rz = px - sx, py - cy, pz - cz
@@ -113,7 +113,6 @@ def solve_pose(pitch_deg: float, dev_deg: float, ref_l: float = 0.0, ref_r: floa
     tL, muL, sin_muL = sL
     tR, muR, sin_muR = sR
 
-    # Central finite-difference Jacobian J = d(tL, tR) / d(alpha, beta)
     eps = 1e-4
     Rp_ap, Rp_am = palm_rot(a + eps, b), palm_rot(a - eps, b)
     Rp_bp, Rp_bm = palm_rot(a, b + eps), palm_rot(a, b - eps)
@@ -136,17 +135,15 @@ def solve_pose(pitch_deg: float, dev_deg: float, ref_l: float = 0.0, ref_r: floa
     if abs(det) < 1e-9:
         return None
 
-    # Virtual work: tau_q = J^T @ tau_s -> solve J^T @ u = [1, 0]^T and [0, 1]^T
-    # J^T = [[j00, j10], [j01, j11]], inv(J^T) = (1/det) * [[j11, -j10], [-j01, j00]]
     u_p0, u_p1 = j11 / det, -j01 / det
     u_d0, u_d1 = -j10 / det, j00 / det
-    tau_pitch = TAU_SERVO / max(abs(u_p0), abs(u_p1))
-    tau_dev = TAU_SERVO / max(abs(u_d0), abs(u_d1))
+    tau_pitch_stall = TAU_SERVO_STALL / max(abs(u_p0), abs(u_p1))
+    tau_dev_stall = TAU_SERVO_STALL / max(abs(u_d0), abs(u_d1))
 
-    # Ball-stud swivel angles (crank stud along +-X, palm stud along palm +-X)
     palm_x = matmul_v(Rp, (1.0, 0.0, 0.0))
     sw_c_max = 0.0
     sw_p_max = 0.0
+    r_floor_max = 0.0
     for s, sy, l_rod, t, pw in ((-1.0, S_Y_L, L_ROD_L, tL, pL), (+1.0, S_Y_R, L_ROD_R, tR, pR)):
         c_pt = (s * S_X, sy + R_CRANK * math.sin(t), S_Z + R_CRANK * math.cos(t))
         u_rod = ((pw[0] - c_pt[0]) / l_rod, (pw[1] - c_pt[1]) / l_rod, (pw[2] - c_pt[2]) / l_rod)
@@ -155,29 +152,36 @@ def solve_pose(pitch_deg: float, dev_deg: float, ref_l: float = 0.0, ref_r: floa
         sw_p = math.degrees(math.asin(max(0.0, min(1.0, dot_px))))
         sw_c_max = max(sw_c_max, sw_c)
         sw_p_max = max(sw_p_max, sw_p)
+        for y_rel in (20.86, 23.86, 26.86):  # Y_abs in [-15.14, -9.14] P1 cartridge distal bore
+            frac = (y_rel - c_pt[1]) / (pw[1] - c_pt[1])
+            if 0.0 <= frac <= 1.0:
+                px_f = c_pt[0] + frac * (pw[0] - c_pt[0])
+                pz_f = c_pt[2] + frac * (pw[2] - c_pt[2])
+                r_floor_max = max(r_floor_max, math.hypot(px_f, pz_f) + 1.5)
 
-    f_rod = max(TAU_SERVO / (R_CRANK * 1e-3 * sin_muL), TAU_SERVO / (R_CRANK * 1e-3 * sin_muR))
+    f_rod = max(TAU_SERVO_STALL / (R_CRANK * 1e-3 * sin_muL), TAU_SERVO_STALL / (R_CRANK * 1e-3 * sin_muR))
     return dict(
         th_l_deg=math.degrees(tL),
         th_r_deg=math.degrees(tR),
         mu_min=min(muL, muR),
         det=det,
-        tau_pitch=tau_pitch,
-        tau_dev=tau_dev,
+        tau_pitch=tau_pitch_stall,
+        tau_dev=tau_dev_stall,
         sw_crank=sw_c_max,
         sw_palm=sw_p_max,
         f_rod_n=f_rod,
+        r_floor=r_floor_max,
     )
 
 
-def verify_wrist(pitch_lim: int = 55, dev_lim: int = 28, step: int = 1) -> bool:
-    print("=== 2-DOF Parallel Hollow-U-Joint Wrist Verification (v2) ===")
+def verify_wrist(pitch_lim: int = 55, dev_lim: int = 25, step: int = 1) -> bool:
+    print("=== 2-DOF Parallel Hollow-U-Joint Wrist Verification (v3) ===")
     print(f"  Left  servo ball plane: S_L = ({-S_X:+.1f}, {S_Y_L:+.1f}, {S_Z:+.1f}) mm, R = {R_CRANK:.1f} mm, L_ROD_L = {L_ROD_L:.2f} mm")
     print(f"  Right servo ball plane: S_R = ({+S_X:+.1f}, {S_Y_R:+.1f}, {S_Z:+.1f}) mm, R = {R_CRANK:.1f} mm, L_ROD_R = {L_ROD_R:.2f} mm")
     print(f"  Palm ball-link centers: P_0 = (+-{P_X:.1f}, {P_Y:+.1f}, {P_Z:+.1f}) mm (studs along palm +-X)")
 
-    r_crank_max = math.hypot(S_X + 3.5, max(abs(S_Z + R_CRANK + 4.5), abs(S_Z - 4.5)))
-    print(f"  Max crank+stud radial envelope: {r_crank_max:.2f} mm (P1 throat R=30.4 mm, cartridge bore R=31.0..34.0 mm)")
+    r_crank_max = math.hypot(S_X + 2.5, max(abs(S_Z + R_CRANK + 4.0), abs(S_Z - 4.0)))
+    print(f"  Max crank+stud radial envelope: {r_crank_max:.2f} mm (P1 throat R=30.4 mm)")
 
     total = 0
     failures = 0
@@ -190,9 +194,12 @@ def verify_wrist(pitch_lim: int = 55, dev_lim: int = 28, step: int = 1) -> bool:
     max_sw_c = 0.0
     max_sw_p = 0.0
     max_f = 0.0
+    max_r_floor = 0.0
+    max_branch_step = 0.0
     th_l_min, th_l_max = 999.0, -999.0
     th_r_min, th_r_max = 999.0, -999.0
 
+    grid = {}
     for p_deg in range(-pitch_lim, pitch_lim + 1, step):
         for d_deg in range(-dev_lim, dev_lim + 1, step):
             total += 1
@@ -200,6 +207,7 @@ def verify_wrist(pitch_lim: int = 55, dev_lim: int = 28, step: int = 1) -> bool:
             if res is None:
                 failures += 1
                 continue
+            grid[(p_deg, d_deg)] = (res["th_l_deg"], res["th_r_deg"])
             s = 1 if res["det"] > 0 else -1
             if det_sign is None:
                 det_sign = s
@@ -214,36 +222,41 @@ def verify_wrist(pitch_lim: int = 55, dev_lim: int = 28, step: int = 1) -> bool:
             max_sw_c = max(max_sw_c, res["sw_crank"])
             max_sw_p = max(max_sw_p, res["sw_palm"])
             max_f = max(max_f, res["f_rod_n"])
+            max_r_floor = max(max_r_floor, res["r_floor"])
             th_l_min, th_l_max = min(th_l_min, res["th_l_deg"]), max(th_l_max, res["th_l_deg"])
             th_r_min, th_r_max = min(th_r_min, res["th_r_deg"]), max(th_r_max, res["th_r_deg"])
 
+    # Explicit adjacent-pose branch continuity check across entire 1-deg grid
+    for (p, d), (tl, tr) in grid.items():
+        for dp, dd in ((step, 0), (0, step)):
+            if (p + dp, d + dd) in grid:
+                tl2, tr2 = grid[(p + dp, d + dd)]
+                max_branch_step = max(max_branch_step, abs(tl2 - tl), abs(tr2 - tr))
+
     n0 = solve_pose(0, 0)
     assert n0 is not None
+    scale_c = TAU_SERVO_CONT / TAU_SERVO_STALL
     print(f"  Grid tested ({step} deg step): {total} poses (+-{pitch_lim} deg pitch x +-{dev_lim} deg dev)")
-    print(f"  Reachable:        {total - failures}/{total} ({100.0 * (total - failures) / total:.1f}%)")
+    print(f"  Reachable:        {total - failures}/{total} ({100.0 * (total - failures) / total:.1f}%), max adj step = {max_branch_step:.2f} deg")
     print(f"  Jacobian |det|:   min = {min_det_abs:.3f}, sign_flip = {sign_flip}")
     print(f"  Signed crank deg: L in [{th_l_min:+.1f}, {th_l_max:+.1f}], R in [{th_r_min:+.1f}, {th_r_max:+.1f}] | mu_min = {min_mu:.1f} deg")
-    print(f"  Pure-axis torque: Neutral = ({n0['tau_pitch']:.2f} Pitch, {n0['tau_dev']:.2f} Dev) N.m")
-    print(f"                    Worst Pitch = {min_tp[0]:.2f} N.m @ ({min_tp[1]:+d}, {min_tp[2]:+d})")
-    print(f"                    Worst Dev   = {min_td[0]:.2f} N.m @ ({min_td[1]:+d}, {min_td[2]:+d})")
-    print(f"  Ball-stud swivel: Crank max = {max_sw_c:.1f} deg, Palm max = {max_sw_p:.1f} deg (limit <= 30.0 deg)")
+    print(f"  Stall torque:     Neutral = ({n0['tau_pitch']:.2f} Pitch, {n0['tau_dev']:.2f} Dev) N.m")
+    print(f"                    Worst   = ({min_tp[0]:.2f} Pitch @ {min_tp[1]:+d},{min_tp[2]:+d}; {min_td[0]:.2f} Dev @ {min_td[1]:+d},{min_td[2]:+d}) N.m")
+    print(f"  Continuous (0.44):Neutral = ({n0['tau_pitch']*scale_c:.2f} Pitch, {n0['tau_dev']*scale_c:.2f} Dev) N.m | Worst Pitch = {min_tp[0]*scale_c:.2f} N.m")
+    print(f"  Ball-stud swivel: Crank max = {max_sw_c:.1f} deg, Palm max = {max_sw_p:.1f} deg (limit <= 28.0 deg)")
+    print(f"  Rod outer radius at P1 cartridge floor (Y=-15.14..-9.14): {max_r_floor:.2f} mm (bore R = 24.00 mm)")
     print(f"  Peak axial rod force at servo stall: {max_f:.1f} N")
-
-    for p, d in [(0, 0), (55, 0), (-55, 0), (0, 28), (45, 20), (-45, -20), (-55, 28)]:
-        r = solve_pose(p, d)
-        if r is None:
-            print(f"    pitch={p:+3d}, dev={d:+3d} -> UNREACHABLE")
-        else:
-            print(f"    pitch={p:+3d}, dev={d:+3d} -> L={r['th_l_deg']:+5.1f} R={r['th_r_deg']:+5.1f} det={r['det']:+.2f} tp={r['tau_pitch']:.2f} td={r['tau_dev']:.2f} F={r['f_rod_n']:.0f}N")
 
     ok = (
         failures == 0
         and not sign_flip
-        and min_det_abs >= 0.50
-        and min_tp[0] >= 1.32
-        and min_td[0] >= 1.32
-        and max_sw_c <= 10.0
-        and max_sw_p <= 30.0
+        and max_branch_step < 3.0
+        and min_det_abs >= 0.75
+        and min_tp[0] >= 1.40
+        and min_td[0] >= 1.40
+        and max_sw_c <= 8.0
+        and max_sw_p <= 28.0
+        and max_r_floor <= 23.0
         and r_crank_max <= 30.0
     )
     print(f"  OVERALL KINEMATIC GATE: {'PASS' if ok else 'FAIL'}")

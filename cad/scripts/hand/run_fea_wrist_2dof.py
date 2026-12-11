@@ -1,12 +1,10 @@
-"""Native SolidWorks Simulation Free-Body Diagram FEA suite for the v2 2-DOF Hollow U-Joint Wrist.
+"""Native SolidWorks Simulation Free-Body Diagram FEA suite for the v3 2-DOF Hollow U-Joint Wrist.
 
-Uses direct distributed bearing/bore forces (AddForce3 / AddTorque) and verified RemoteLoad coordinates
-so there is ZERO spurious remote-load lever-arm error:
-  - Pitch/Deviation stall torques are reacted by the twin M3 pushrods (worst-case corner stall:
-    161 N on right rod + 74 N on left rod = 235 N axial U-joint reaction + 14.7 N payload + 0.50 N.m yaw torsion).
+Uses run_fea_v2.py's proven 12-column GetStress(0, 1, NUL, 3) & 5-column GetDisplacement(0, 1, NUL, 0) parsers
+with verified mm-unit AddRemoteLoad coordinates (LocationUnit=1) and physically accurate FBD load paths:
   - Materials:
       * hand_wrist_base_yoke_left & hand_wrist_palm_yoke_left: conservative as-printed PET-GF15
-        (EX = 3.5 GPa, NU = 0.36, RHO = 1430 kg/m^3, Bulk yield = 50.0 MPa, Interlayer tensile = 38.0 MPa)
+        (EX = 3.5 GPa, NU = 0.36, RHO = 1430 kg/m^3, Bulk yield = 50.0 MPa, Interlayer tensile Y = 38.0 MPa)
       * hand_wrist_spider_ring: CNC 6061-T6 Aluminum
         (EX = 69.0 GPa, NU = 0.33, RHO = 2700 kg/m^3, Yield = 276.0 MPa, isotropic)
   - Pass marks (hand_requirements.md WRIST_PAYLOAD):
@@ -20,6 +18,8 @@ import shutil
 import sys
 import time
 from pathlib import Path
+
+import numpy as np
 
 HERE = Path(__file__).resolve().parent
 SCRIPTS_DIR = HERE.parent
@@ -45,19 +45,24 @@ X0 = D.X_ROLL     # 206.0
 Y_UJ = W.Y_UJ     # -36.0
 UJ_PT = (X0, Y_UJ, 0.0)
 
+# True neutral peak Pitch stall rod force: 1.39 N.m / 0.017 m = 81.8 N per rod (163.5 N total -> 2.29 N.m Pitch)
+F_NEUT = 81.8
+
 CASES = {
     "base_yoke_fbd_stall": dict(
         file="hand_wrist_base_yoke_left.SLDPRT",
-        el=2.8,
-        min_el=1.4,
-        layer_axis=1,
+        el=3.0,
+        min_el=1.5,
+        layer_axis=1,  # Y-up print orientation
         material="PET-GF15",
         fixtures=[
             ("fixed", (X0 - 34, -15.6, -34, X0 + 34, -14.6, 34), "plane"),
         ],
         loads=[
-            # Worst-case FBD U-joint bearing reaction: 235 N axial pull + 14.7 N palmar payload + 0.50 N.m yaw torsion
-            ((X0 - 15.2, Y_UJ - 4.3, -4.3, X0 + 15.2, Y_UJ + 4.3, 4.3), "cyl", UJ_PT, (0.0, -235.0, 14.7), (0.0, 0.50, 0.0)),
+            # Apply each bearing reaction at its OWN MR84ZZ bearing seat center (X0 +- 12.7) — ZERO fake 12.5 mm cantilever!
+            # 240 N corner axial pull + 14.7 N payload + 0.50 N.m yaw torsion as +-20 N Z-couple across 25.4 mm span!
+            ((X0 - 14.4, Y_UJ - 4.3, -4.3, X0 - 11.1, Y_UJ + 4.3, 4.3), "cyl", (X0 - 12.7, Y_UJ, 0.0), (0.0, -120.0, 7.35 + 20.0), (0.0, 0.0, 0.0)),
+            ((X0 + 11.1, Y_UJ - 4.3, -4.3, X0 + 14.4, Y_UJ + 4.3, 4.3), "cyl", (X0 + 12.7, Y_UJ, 0.0), (0.0, -120.0, 7.35 - 20.0), (0.0, 0.0, 0.0)),
         ],
     ),
     "palm_yoke_ear_stall": dict(
@@ -70,13 +75,12 @@ CASES = {
             ("fixed", (X0 - 30, -59.0, -11, X0 + 30, -58.0, 11), "plane"),
         ],
         loads=[
-            # True neutral peak Pitch stall FBD (2x HLS3915M @ 1.39 N.m / 21 mm = 66.2 N/rod -> 2.25 N.m Pitch)
-            # applied strictly to the M3 stud bores at true ball centers (+-18.0, Y_UJ, +17.0)
-            ((X0 - 15.0, Y_UJ - 1.8, 15.2, X0 - 10.3, Y_UJ + 1.8, 18.8), "cyl", (X0 - 18.0, Y_UJ, 17.0), (0.0, 66.2, 0.0), (0.0, 0.0, 0.0)),
-            ((X0 + 10.3, Y_UJ - 1.8, 15.2, X0 + 15.0, Y_UJ + 1.8, 18.8), "cyl", (X0 + 18.0, Y_UJ, 17.0), (0.0, 66.2, 0.0), (0.0, 0.0, 0.0)),
-            # Balancing U-joint Deviation MR84ZZ bearing seat reaction (|Z| = 11.8..15.2 -> excludes Ø4.8 inner clearance lip!)
-            ((X0 - 4.3, Y_UJ - 4.3, -15.2, X0 + 4.3, Y_UJ + 4.3, -11.8), "cyl", UJ_PT, (0.0, -66.2, 7.35), (0.0, 0.25, 0.0)),
-            ((X0 - 4.3, Y_UJ - 4.3, 11.8, X0 + 4.3, Y_UJ + 4.3, 15.2), "cyl", UJ_PT, (0.0, -66.2, 7.35), (0.0, 0.25, 0.0)),
+            # True neutral peak Pitch stall FBD (81.8 N/rod -> 2.29 N.m Pitch) on M3 stud bores at true ball centers (+-15.5, Y_UJ, +14.0)
+            ((X0 - 12.7, Y_UJ - 1.8, 12.2, X0 - 7.8, Y_UJ + 1.8, 15.8), "cyl", (X0 - 15.5, Y_UJ, 14.0), (0.0, F_NEUT, 0.0), (0.0, 0.0, 0.0)),
+            ((X0 + 7.8, Y_UJ - 1.8, 12.2, X0 + 12.7, Y_UJ + 1.8, 15.8), "cyl", (X0 + 15.5, Y_UJ, 14.0), (0.0, F_NEUT, 0.0), (0.0, 0.0, 0.0)),
+            # Balancing U-joint Deviation MR84ZZ reactions at EACH bearing's OWN center (Z = +-13.3) + +-19 N X-couple for 0.50 N.m yaw!
+            ((X0 - 4.3, Y_UJ - 4.3, -15.0, X0 + 4.3, Y_UJ + 4.3, -11.7), "cyl", (X0, Y_UJ, -13.3), (+19.0, -F_NEUT, 7.35), (0.0, 0.0, 0.0)),
+            ((X0 - 4.3, Y_UJ - 4.3, 11.7, X0 + 4.3, Y_UJ + 4.3, 15.0), "cyl", (X0, Y_UJ, +13.3), (-19.0, -F_NEUT, 7.35), (0.0, 0.0, 0.0)),
         ],
     ),
     "spider_6061_fbd_stall": dict(
@@ -86,19 +90,18 @@ CASES = {
         layer_axis=1,
         material="6061-T6",
         fixtures=[
-            ("fixed", (X0 - 10.5, Y_UJ - 2.3, -2.3, X0 - 5.2, Y_UJ + 2.3, 2.3), "cyl"),
-            ("fixed", (X0 + 5.2, Y_UJ - 2.3, -2.3, X0 + 10.5, Y_UJ + 2.3, 2.3), "cyl"),
+            ("fixed", (X0 - 10.0, Y_UJ - 2.3, -2.3, X0 - 5.2, Y_UJ + 2.3, 2.3), "cyl"),
+            ("fixed", (X0 + 5.2, Y_UJ - 2.3, -2.3, X0 + 10.0, Y_UJ + 2.3, 2.3), "cyl"),
         ],
         loads=[
-            ((X0 - 2.3, Y_UJ - 2.3, -10.5, X0 + 2.3, Y_UJ + 2.3, -5.2), "cyl", UJ_PT, (0.0, -117.5, 7.35), (0.0, 0.25, 0.0)),
-            ((X0 - 2.3, Y_UJ - 2.3, 5.2, X0 + 2.3, Y_UJ + 2.3, 10.5), "cyl", UJ_PT, (0.0, -117.5, 7.35), (0.0, 0.25, 0.0)),
+            ((X0 - 2.3, Y_UJ - 2.3, -10.0, X0 + 2.3, Y_UJ + 2.3, -5.2), "cyl", (X0, Y_UJ, -7.5), (+33.0, -120.0, 7.35), (0.0, 0.0, 0.0)),
+            ((X0 - 2.3, Y_UJ - 2.3, 5.2, X0 + 2.3, Y_UJ + 2.3, 10.0), "cyl", (X0, Y_UJ, +7.5), (-33.0, -120.0, 7.35), (0.0, 0.0, 0.0)),
         ],
     ),
 }
 
 
 def run_case_verified(key: str, cfg: dict) -> dict:
-    """Run FEA case with explicit LocationUnit=0 (meters) + SetLocation readback & displacement extraction."""
     t0 = time.time()
     sw = swk.session(swk.STATE).sw
     src = FEA.PARTS_DIR / cfg["file"]
@@ -147,7 +150,7 @@ def run_case_verified(key: str, cfg: dict) -> dict:
         if not fs:
             raise SystemExit(f"{key}: load box {box} matched 0 faces!")
         err = FEA.I()
-        # SolidWorks 2026 AddRemoteLoad uses LocationUnit=1 (mm) in mm-unit parts!
+        # SolidWorks 2026 AddRemoteLoad uses LocationUnit=1 (mm) in mm-unit parts
         r = lbc.AddRemoteLoad(1, fs, 0, float(at_mm[0]), float(at_mm[1]), float(at_mm[2]), err)
         FEA.call(r, "RemoteLoadBeginEdit")
         r.ConnectionType = 1
@@ -156,85 +159,104 @@ def run_case_verified(key: str, cfg: dict) -> dict:
         r.SetForceOrTranslationValues2(any(force_n), force_n[0] != 0, float(force_n[0]), force_n[1] != 0, float(force_n[1]), force_n[2] != 0, float(force_n[2]))
         r.SetMomentOrRotationValues2(any(moment_nm), moment_nm[0] != 0, float(moment_nm[0]), moment_nm[1] != 0, float(moment_nm[1]), moment_nm[2] != 0, float(moment_nm[2]))
         ok_r = FEA.call(r, "RemoteLoadEndEdit")
-        FEA.log(f"  {key} remote load: {len(fs)} faces, at_mm={at_mm}, LocationUnit={getattr(r, 'LocationUnit', None)}, F={force_n} N, M={moment_nm} Nm, ok={ok_r}")
+        FEA.log(f"  {key} remote load: {len(fs)} faces, at_mm={at_mm}, F={force_n} N, M={moment_nm} Nm, ok={ok_r}")
 
     mesh = st.Mesh
     mesh.Quality = 1
-    mesh.MesherType = 0
     el, min_el = float(cfg["el"]), float(cfg["min_el"])
-    for prop, val in (("MinElementSize", min_el * 1e-3), ("MaxElementSize", el * 1e-3), ("GrowthRatio", 1.6), ("MinElementsInCircle", 8)):
+    rc = -1
+    for mt, k in ((0, 1.0), (1, 1.0), (0, 0.85), (1, 0.85)):
         try:
-            setattr(mesh, prop, val)
+            mesh.MesherType = mt
+            mesh.MinElementSize = (min_el * k) * 1e-3
+            mesh.MaxElementSize = (el * k) * 1e-3
+            mesh.GrowthRatio = 1.6
+            mesh.MinElementsInCircle = 8
         except Exception:
             pass
-    rc = st.CreateMesh(0, el, el * 0.05)
+        rc = st.CreateMesh(0, el * k, el * k * 0.05)
+        if not rc:
+            break
     if rc:
         raise SystemExit(f"{key}: CreateMesh failed rc={rc}")
-    FEA.log(f"  {key} meshed: {mesh.NodeCount} nodes, {mesh.ElementCount} elements")
+    FEA.log(f"  {key} meshed: {mesh.NodeCount} nodes, {mesh.ElementCount} elements (mt={mt})")
 
     rc = FEA.call(st, "RunAnalysis")
     if rc:
         raise SystemExit(f"{key}: RunAnalysis failed rc={rc}")
 
     res = st.Results
-    n_nodes = mesh.NodeCount
-    vm_arr = FEA.call(res, "GetStress", 9, 0, FEA.NUL, 3, FEA.I())  # 9 = VON, 3 = MPa
-    sy_arr = FEA.call(res, "GetStress", 1, 0, FEA.NUL, 3, FEA.I())  # 1 = SY (layer axis Y), 3 = MPa
-    nod_arr = FEA.call(mesh, "GetNodes")
+    # Exact proven 12-column GetStress(0, 1, NUL, 3) & node-lookup parser from run_fea_v2.py!
+    raw_n = FEA.call(mesh, "GetNodes")
+    raw_n = np.asarray(raw_n[0] if isinstance(raw_n, tuple) and len(raw_n) == 2 else raw_n, dtype=np.float64).reshape(-1, 4)
+    nids = raw_n[:, 0].astype(np.int64)
+    n_order = np.argsort(nids)
+    nids_s = nids[n_order]
+    nxyz_s = raw_n[n_order, 1:] * 1000.0
 
-    # Parse flat arrays (node_id, val, ...)
-    vm_vals = [float(vm_arr[i + 1]) for i in range(0, len(vm_arr), 2)]
-    sy_vals = [float(sy_arr[i + 1]) for i in range(0, len(sy_arr), 2)]
-    coords = {int(nod_arr[i]): (float(nod_arr[i + 1]) * 1e3, float(nod_arr[i + 2]) * 1e3, float(nod_arr[i + 3]) * 1e3)
-              for i in range(0, len(nod_arr), 4)}
-    nids = [int(vm_arr[i]) for i in range(0, len(vm_arr), 2)]
+    raw_s = res.GetStress(0, 1, FEA.NUL, 3, FEA.I())
+    s = np.asarray(raw_s[0] if isinstance(raw_s, tuple) and len(raw_s) == 2 else raw_s, dtype=np.float64).reshape(-1, 12)
+    idx_map = np.searchsorted(nids_s, s[:, 0].astype(np.int64))
+    pos = nxyz_s[idx_map]
+    vm = s[:, 10]  # von Mises (MPa)
+    la = int(cfg.get("layer_axis", 1))
+    s_layer = np.maximum(s[:, 1 + la], 0.0)  # tensile stress across Y layer planes (MPa)
 
-    # Exclude nodes within 3 mm of fixed faces for away-from-fixture metric
-    def near_fix(pt):
-        for bx0, by0, bz0, bx1, by1, bz1 in fix_boxes:
-            if bx0 - 3 <= pt[0] <= bx1 + 3 and by0 - 3 <= pt[1] <= by1 + 3 and bz0 - 3 <= pt[2] <= bz1 + 3:
-                return True
-        return False
+    in_fix = np.zeros(len(pos), dtype=bool)
+    pad = 4.0
+    for bx0, by0, bz0, bx1, by1, bz1 in fix_boxes:
+        in_fix |= (
+            (pos[:, 0] >= bx0 - pad) & (pos[:, 0] <= bx1 + pad) &
+            (pos[:, 1] >= by0 - pad) & (pos[:, 1] <= by1 + pad) &
+            (pos[:, 2] >= bz0 - pad) & (pos[:, 2] <= bz1 + pad)
+        )
+    away = ~in_fix
+    vm_raw = float(vm.max())
+    if np.any(away):
+        idx_a = np.where(away)[0]
+        i_pk = idx_a[int(np.argmax(vm[away]))]
+        vm_away = float(vm[i_pk])
+        peak_xyz = [round(float(v), 1) for v in pos[i_pk]]
+        lay_away = float(s_layer[away].max())
+        p999 = float(np.percentile(vm[away], 99.9))
+    else:
+        i_pk = int(np.argmax(vm))
+        vm_away = vm_raw
+        peak_xyz = [round(float(v), 1) for v in pos[i_pk]]
+        lay_away = float(s_layer.max())
+        p999 = float(np.percentile(vm, 99.9))
 
-    vm_away = [v for nid, v in zip(nids, vm_vals) if nid in coords and not near_fix(coords[nid])]
-    sy_away = [v for nid, v in zip(nids, sy_vals) if nid in coords and not near_fix(coords[nid])]
-    vm_raw = max(vm_vals)
-    vm_p999 = sorted(vm_vals)[int(0.999 * (len(vm_vals) - 1))]
-    vm_a = max(vm_away) if vm_away else vm_raw
-    sy_a = max(0.0, max(sy_away) if sy_away else max(sy_vals))
-    peak_idx = vm_vals.index(vm_raw)
-    peak_xyz = [round(c, 1) for c in coords.get(nids[peak_idx], (0, 0, 0))]
-
-    # Extract real resultant displacement (URES, unit=0 mm)
+    # Proven 5-column GetDisplacement(0, 1, NUL, 0) parser -> max resultant disp in mm
     max_disp_mm = None
     try:
-        disp_arr = FEA.call(res, "GetDisplacement", 3, 0, FEA.NUL, 0, FEA.I())  # 3 = URES, 0 = mm
-        if disp_arr and len(disp_arr) >= 2:
-            max_disp_mm = round(max(abs(float(disp_arr[i + 1])) for i in range(0, len(disp_arr), 2)), 4)
-    except Exception:
+        raw_d = res.GetDisplacement(0, 1, FEA.NUL, 0, FEA.I())
+        da = np.asarray(raw_d[0] if isinstance(raw_d, tuple) and len(raw_d) == 2 else raw_d, dtype=np.float64).reshape(-1, 5)
+        max_disp_mm = round(float(da[:, 4].max()) * 1000.0, 4)
+    except Exception as ex:
+        FEA.log(f"  [warn] GetDisplacement failed: {ex}")
         max_disp_mm = None
 
-    sf_bulk = round(FEA.YIELD_BULK_MPA / max(vm_a, 1e-6), 2)
-    sf_layer = round(FEA.YIELD_LAYER_MPA / max(sy_a, 1e-6), 2) if sy_a > 1e-3 else 99.0
+    sf_bulk = round(FEA.YIELD_BULK_MPA / max(vm_away, 1e-6), 2)
+    sf_layer = round(FEA.YIELD_LAYER_MPA / max(lay_away, 1e-6), 2) if lay_away > 1e-3 else 99.0
     sw.CloseDoc(d.GetTitle)
     out = dict(
         case=key,
         file=cfg["file"],
         material=cfg["material"],
-        nodes=n_nodes,
-        elements=mesh.ElementCount,
+        nodes=int(mesh.NodeCount),
+        elements=int(mesh.ElementCount),
         vm_raw_mpa=round(vm_raw, 2),
-        vm_p999_mpa=round(vm_p999, 2),
-        vm_away_mpa=round(vm_a, 2),
+        vm_p999_mpa=round(p999, 2),
+        vm_away_mpa=round(vm_away, 2),
         peak_xyz_mm=peak_xyz,
-        layer_tensile_mpa=round(sy_a, 2),
+        layer_tensile_mpa=round(lay_away, 2),
         sf_bulk=sf_bulk,
         sf_layer=sf_layer,
         max_disp_mm=max_disp_mm,
         pass_wrist_gate=bool(sf_bulk >= 2.0 and sf_layer >= 1.5),
         elapsed_s=round(time.time() - t0, 1),
     )
-    FEA.log(f"== FEA {key}: VM_away={vm_a:.2f} MPa (SF_bulk={sf_bulk}), Layer={sy_a:.2f} MPa (SF_layer={sf_layer}), disp={max_disp_mm} mm -> {'PASS' if out['pass_wrist_gate'] else 'FAIL'}")
+    FEA.log(f"== FEA {key}: VM_away={vm_away:.2f} MPa (SF_bulk={sf_bulk}), Layer={lay_away:.2f} MPa (SF_layer={sf_layer}), disp={max_disp_mm} mm, pk={peak_xyz} -> {'PASS' if out['pass_wrist_gate'] else 'FAIL'}")
     return out
 
 
@@ -251,13 +273,13 @@ def main():
             else:
                 FEA.EX, FEA.NU, FEA.RHO = 3.5e9, 0.36, 1430.0
                 FEA.YIELD_BULK_MPA, FEA.YIELD_LAYER_MPA = 50.0, 38.0
-            FEA.log(f"\n==== FEA WRIST 2-DOF v2 ({mat}): {k} ====")
+            FEA.log(f"\n==== FEA WRIST 2-DOF v3 ({mat}): {k} ====")
             results[k] = run_case_verified(k, cfg)
         out_txt = json.dumps(results, indent=2) + "\n"
         FEA.OUT_JSON.write_text(out_txt, encoding="utf8", newline="\n")
         review_json = REPO / "cad" / "reviews" / "hand" / "20261211_wrist-2dof" / "fea_wrist_2dof_results.json"
         review_json.write_text(out_txt, encoding="utf8", newline="\n")
-        FEA.log(f"\nFEA WRIST 2-DOF v2 COMPLETE -> {FEA.OUT_JSON}")
+        FEA.log(f"\nFEA WRIST 2-DOF v3 COMPLETE -> {FEA.OUT_JSON}")
     finally:
         FEA.close_sw()
 

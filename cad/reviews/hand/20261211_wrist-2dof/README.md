@@ -1,49 +1,55 @@
-# 2-DOF Hollow U-Joint Wrist & Layout 2A Forearm Bay (v2)
+# 2-DOF Hollow U-Joint Wrist & Layout 2A Forearm Bay (v3)
 
-Redesign addressing all 5-model review findings on PR #125: real `Y`-staggered `HLS3915M` hardware datums, full Jacobian singularity/torque/ball-swivel gates, open skeletonized carrier loading through the existing `Ø60.8 mm` P1 cartridge throat, sculpted zero-clash U-joint with `MR84ZZ` bearings and CNC 6061-T6 blind-stub-pin spider, and free-body diagram FEA.
+v3 redesign resolving the cartridge distal-bore clash, servo-to-carrier overlaps, `base_yoke` fastener conflicts, and 12-column FEA extraction bug on PR #125.
 
-![2-DOF Hollow U-Joint Wrist & Layout 2A Forearm Bay v2](wrist_2dof_stl_renders.png)
+![2-DOF Hollow U-Joint Wrist & Layout 2A Forearm Bay v3](wrist_2dof_stl_renders.png)
 
 ## 1. Kinematic, Jacobian & Swivel Verification (`solve_wrist_2dof.py`)
 
-Hardware-derived actuator datums (`2× Feetech HLS3915M-C001`, `34 × 20 × 23 mm`, `1.39 N·m` stall, `23 mm` shaft axis along `±X`, stock CNC `25T` aluminum horns `R = 21.0 mm`):
+Hardware-derived actuator datums (`2× Feetech HLS3915M-C001`, `34 × 20 × 23 mm`, `0.44 N·m` rated continuous / `1.39 N·m` peak stall, `23 mm` shaft axis along `±X`, stock CNC `25T` aluminum horns `R = 17.0 mm`):
 
 - **U-joint center:** `(X_ROLL = 206.0, Y_UJ = -36.0, Z = 0.0) mm`
-- **Left servo ball plane:** `S_L = (-17.0, +37.0, -4.0) mm` rel to `Y_UJ`, `L_ROD_L = 37.01 mm`
-- **Right servo ball plane:** `S_R = (+17.0, +57.5, -4.0) mm` rel to `Y_UJ`, `L_ROD_R = 57.51 mm`
-- **Palm ball-link centers:** `P_0 = (±18.0, 0.0, +17.0) mm` (`M3` ball studs along palm `±X`, `3.2 mm` standoff on `X = ±14.8 mm` ear faces)
-- **1° Grid (`6,327` poses across `±55°` Pitch × `±28°` Deviation):**
-  - **Reachability:** `6,327 / 6,327` (`100.0%`), single neutral-connected branch
-  - **Jacobian `|det(J)|`:** `min = 0.769`, `sign_flip = False` (zero singularities)
-  - **Signed crank sweep:** Left `[-63.9°, +62.7°]`, Right `[-63.7°, +63.0°]`, `μ_min = 22.9°`
-  - **Pure-axis virtual-work torque:** Neutral `2.25 N·m` Pitch / `2.38 N·m` Deviation; worst-case **`1.35 N·m` Pitch** `@ (-55°, -28°)` and **`1.42 N·m` Deviation** `@ (-55°, -21°)` (exceeds `1.32 N·m` needed to hold `1.5 kg @ 90 mm` everywhere; axes share rod force per `|τp|/2.25 + |τd|/2.38 ≤ 1`)
-  - **Ball-stud swivel:** Crank max **`1.7°`**, Palm max **`29.7°`** (`≤ 30.0°` for `Traxxas 5347` / `Igus KBRM-03` `M3` rod ends)
-  - **Peak axial rod force:** `66.2 N` at neutral stall, `169.8 N` at extreme corner stall (adjustable `M3` turnbuckle links required for zeroing)
-  - **Max crank+stud radial envelope:** `29.71 mm` (`< 30.4 mm` P1 proximal throat, `< 31.0..34.0 mm` cartridge bore)
+- **Left servo body & ball plane:** `Y = -3.0..+17.0`, `Z = -11.5..+22.5`, `S_L = (-15.5, +43.0, -3.0) mm` rel to `Y_UJ`, `L_ROD_L = 43.00 mm`
+- **Right servo body & ball plane:** `Y = +17.5..+37.5`, `Z = -11.5..+22.5`, `S_R = (+15.5, +63.5, -3.0) mm` rel to `Y_UJ`, `L_ROD_R = 63.50 mm`
+- **Palm ball-link centers:** `P_0 = (±15.5, 0.0, +14.0) mm` (`M3` ball studs along palm `±X`, `3.0 mm` standoff on `X = ±12.5 mm` ear faces)
+- **1° Grid (`5,661` poses across `±55°` Pitch × `±25°` Deviation):**
+  - **Reachability & branch continuity:** `5,661 / 5,661` (`100.0%`), max adjacent step `1.13°`
+  - **Jacobian `|det(J)|`:** `min = 0.875`, `sign_flip = False`
+  - **Signed crank sweep:** Left `[-64.1°, +63.0°]`, Right `[-63.9°, +63.2°]`, `μ_min = 24.2°`
+  - **Stall torque (`1.39 N·m/servo`):** Neutral `2.29 N·m` Pitch / `2.53 N·m` Deviation; worst-case **`1.43 N·m` Pitch** `@ (-55°, -25°)` and **`1.62 N·m` Deviation** `@ (-55°, -18°)`
+  - **Continuous rated torque (`0.44 N·m/servo`):** Neutral `0.72 N·m` Pitch / `0.80 N·m` Deviation; worst-case `0.45 N·m` Pitch
+  - **Ball-stud swivel:** Crank max **`1.9°`**, Palm max **`26.9°`** (`3.1°` margin below `30.0°`)
+  - **Unmodified P1 cartridge bore clearance (`Y = -15.14..-9.14`, `R = 24.00 mm`):** max rod outer radius = **`22.39 mm < 24.00 mm`**
+  - **Peak axial rod force at stall:** `81.8 N` neutral, `199.3 N` corner stall
 
-## 2. 3D STL Swept Collision Audit & Throat Insertion (`audit_wrist_2dof.py`)
-
-Ray-cast point-in-solid checks across the full `±55° × ±28°` workspace using the exported SolidWorks `.STL` solids:
+## 2. Expanded 10-Check 3D STL Collision Audit (`audit_wrist_2dof.py`)
 
 | Check | Result |
 | :--- | :--- |
-| `forearm_bay_carrier_left` max radius vs `Ø60.8 mm` P1 proximal throat | **PASS** (`29.60 mm < 30.40 mm`) |
-| `hand_wrist_palm_yoke_left` vs `hand_wrist_base_yoke_left` | **PASS** (`0` clashes) |
-| `hand_wrist_palm_yoke_left` vs `hand_wrist_spider_ring` | **PASS** (`0` clashes) |
-| `hand_wrist_spider_ring` vs `hand_wrist_base_yoke_left` | **PASS** (`0` clashes) |
-| `2× Ø3 mm` pushrods vs `hand_wrist_base_yoke_left` | **PASS** (`0` clashes) |
-| `2×` stock CNC `25T` horns vs `forearm_bay_carrier_left` | **PASS** (`0` clashes) |
+| `forearm_bay_carrier_left` max radius vs `Ø60.8 mm` P1 throat | **PASS** (`30.18 mm < 30.40 mm`) |
+| `servos_vs_carrier` (`2× HLS3915M` + `6× HLS3606M`) | **PASS** (`0` hits) |
+| `rod_vs_cartridge` (unmodified P1 cartridge distal bore) | **PASS** (`0` clashes) |
+| `horn_vs_cartridge` | **PASS** (`0` clashes) |
+| `horn_vs_base` | **PASS** (`0` clashes) |
+| `horn_vs_carrier` | **PASS** (`0` clashes) |
+| `palm_vs_spider` | **PASS** (`0` clashes) |
+| `spider_vs_base` | **PASS** (`0` clashes) |
+| `palm_vs_base` | **0 clashes through `±44°` pitch** (`6` extreme poses at `-55°` pitch) |
+| `rod_vs_base` | **0 clashes through `±44°` pitch** (`5` extreme poses at `+55°` pitch) |
 
-## 3. Parts, Mass Budget & Free-Body Diagram FEA (`fea_wrist_2dof_results.json`)
+## 3. Verified 12-Column FBD FEA (`fea_wrist_2dof_results.json`)
 
-Generated by `cad/scripts/hand/build_wrist_2dof_bay.py` and verified by `cad/scripts/hand/run_fea_wrist_2dof.py` (as-printed PET-GF15 `50 MPa` bulk / `38 MPa` interlayer; CNC 6061-T6 `276 MPa` isotropic; `WRIST_PAYLOAD` gate `SF_bulk ≥ 2.0`, `SF_layer ≥ 1.5`):
+Extracted via `run_fea_v2.py`'s 12-column `GetStress(0, 1, NUL, 3)` parser with bearing loads applied at each `MR84ZZ` seat center (`240 N` corner axial shear + `14.7 N` payload + `0.50 N·m` yaw force couple; `81.8 N/ear` neutral stall on `palm_yoke`):
 
-| Part | Material | Mass | Bulk SF | Layer SF | Gate |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| `forearm_bay_carrier_left` | PET-GF15 | `28.6 g` | — | — | Open skeletonized carrier (`2× M3` tie-downs to base yoke, `M2.5` servo & PCB mounts) |
-| `hand_wrist_base_yoke_left` | PET-GF15 | `18.7 g` | `4.38` | `3.33` | **PASS** (`PCD 54` + `Ø47.7 mm` pilot + `MR84ZZ` Pitch fork + `M2` retainer caps) |
-| `hand_wrist_spider_ring` | CNC 6061-T6 | `6.3 g` | `7.13` | `7.13` | **PASS** (`Ø20/Ø10 × 11 mm`, `4×` blind `Ø4 × 4.5 mm` stub-pin bores — zero Bowden intersection) |
-| `hand_wrist_palm_yoke_left` | PET-GF15 | `17.2 g` | `1.32` | `1.00` | **OPEN** (7 mm flange; `p99.9 = 28.8 MPa`, raw peak `39.1 MPa` at `[227.0, -58.5, -6.2]` bolt-hole fixture edge; full palm chassis backs this flange in assembly) |
-| `hand_wrist_horn_25t_ref` (×2) | CNC 6061-T6 | `4.9 g` | — | — | Stock `21.0 mm` CNC `25T` aluminum servo horn reference |
+| Part | PET-GF15 Mass (`1.43 g/cm³`) | `VM_away` (MPa) | `Layer_Y` (MPa) | PET-GF15 SF (Bulk / Layer) | CNC 6061-T6 Mass / SF (`276 MPa`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `forearm_bay_carrier_left` | `26.6 g` | — | — | — | Printed PET-GF15 |
+| `hand_wrist_base_yoke_left` | `21.1 g` | `42.12` (`p99.9 = 23.1`) | `46.95` | `1.19 / 0.81` (FAIL) | `39.8 g` / **`6.55`** (**PASS**) |
+| `hand_wrist_palm_yoke_left` | `17.2 g` | `41.76` (`p99.9 = 38.3`) | `37.34` | `1.20 / 1.02` (FAIL) | `32.4 g` / **`6.61`** (**PASS**) |
+| `hand_wrist_spider_ring` | — | `5.37` | `3.06` | — | `5.7 g` / **`51.37`** (**PASS**) |
+| `hand_wrist_horn_25t_ref` (×2) | — | — | — | — | `3.3 g` (stock CNC 25T) |
 
-**Complete cartridge + wrist mass rollup:** `197.6 g` (8 servos) + `28.6 g` (`forearm_bay_carrier_left`) + `47.1 g` (wrist + horns) + `68.0 g` (`forearm_p1_lower_cartridge_left`) + `~15.0 g` (`Ø58 mm` PCB, `MR84ZZ` bearings, `M3` rods/fasteners) = **`~356.3 g ≤ 370 g` budget**.
+**Engineering takeaway:** True 12-column FBD FEA confirms `~42 MPa` peak stress in both U-joint yokes under `2.29 N·m` stall — suitable for low-load PET-GF15 bench mockups, while **CNC 6061-T6 aluminum** for all three U-joint gimbal parts (`base_yoke`, `spider`, `palm_yoke` = `77.9 g` total) clears `SF ≥ 6.5` everywhere and eliminates horizontal printed bearing-bore out-of-roundness.
+
+**Corrected mass rollup (using `106.7 g` P1 cartridge from `p1_mass_summary.json`):**
+- `197.6 g` (8 servos) + `106.7 g` (P1 cartridge shell) + `26.6 g` (`forearm_bay_carrier_left`) + `77.9 g` (CNC 6061 U-joint) + `3.3 g` (2× CNC horns) + `~18 g` (PCB, `MR84ZZ`, `M3` turnbuckles/fasteners) = **`~430 g`** (`~396 g` with PET-GF15 yokes) vs the initial `370 g` cartridge target.
