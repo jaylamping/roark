@@ -8,7 +8,7 @@ Print recipe (Polymaker Fiberon PET-GF15, hardened 0.4 mm steel nozzle, Textured
   - Flow:    10 mm^3/s max volumetric speed, density 1.43 g/cm^3
   - Walls:   6 walls on ALL structural parts (F-23)
   - Infill:  100% zig-zag on shoulder/ring/retainer/spacer/yaw-stack; 50% zig-zag on upper-arm/forearm shells
-  - Support: Hardened Tree Hybrid (2-wall trunks, 0.45 mm width, 80 mm/s support, 60 mm/s interface,
+  - Support: Tree Hybrid (1-wall trunks, 0.45 mm width, 80 mm/s support, 60 mm/s interface,
              35 deg max lean, 5 mm trunk, 0.24 mm top/bottom Z gap, 0.50 mm XY release)
 
 Outputs (cad/_wip/prints/left-arm/):
@@ -121,7 +121,7 @@ PROCESS_BASE = {
     'enable_support': '1',
     'support_type': 'tree(auto)',
     'support_style': 'tree_hybrid',
-    'tree_support_wall_count': '2',
+    'tree_support_wall_count': '1',
     'support_line_width': '0.45',
     'support_speed': ['80', '80', '80'],
     'support_interface_speed': ['60', '60', '60'],
