@@ -141,11 +141,14 @@ def build_hand_scene(
     items.append((meshes["palm_chassis"], (104, 110, 120)))
     cover_off = np.array([0.0, 0.0, 26.0], dtype=np.float32) if explode_cover else np.zeros(3, dtype=np.float32)
     cov = meshes["palm_cover"] + cover_off
+    # Highlight the 3 organic curved North Star palmar grip pads (teardrop thenar, teardrop hypothenar, curved distal bar)
     cc = cov.mean(axis=1) - cover_off
     cx, cy, cz = cc[:, 0] - X0, cc[:, 1], cc[:, 2]
-    in_thenar = (cx > 9.0) & (cx < 29.0) & (cy < -74.0) & (cy > -106.0) & (cz > 6.5)
-    in_hypo = (cx < -9.0) & (cx > -31.0) & (cy < -76.0) & (cy > -106.0) & (cz > 6.5)
-    in_distal = (np.abs(cx) < 31.0) & (cy < -111.5) & (cy > -122.5) & (cz > 6.0)
+    # Smooth elliptical/teardrop pad masks matching the curved spline grooves cut in build_palm_cover
+    in_thenar = (((cx - 19.5) / 10.5) ** 2 + ((cy + 91.5) / 14.5) ** 2 <= 1.0) & (cz > 6.5)
+    in_hypo = (((cx + 19.5) / 11.5) ** 2 + ((cy + 91.5) / 14.5) ** 2 <= 1.0) & (cz > 6.5)
+    y_arch = -113.0 - 1.5 * np.cos(np.clip(cx / 32.0, -1, 1) * math.pi * 0.5)
+    in_distal = (np.abs(cx) < 31.0) & (cy < y_arch) & (cy > -123.8) & (cz > 6.0)
     is_pad = in_thenar | in_hypo | in_distal
     items.append((cov[~is_pad], (104, 110, 120)))
     items.append((cov[is_pad],  (40, 46, 56)))
