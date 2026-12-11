@@ -4,8 +4,8 @@
 schema: 2
 name: roark
 power:
-  source: bench_48v
-  vbus_v: [44.0, 52.0]          # 48 V bench window (48 +/- 4), PLAN item 6; drives accept 15-60 / 24-60 V
+  source: bench_24v             # 24 V bench supply (PLAN item 1 & 6; measured 24.25 V, session 2026-12-11T07:10:16Z)
+  vbus_v: [22.0, 26.0]          # 24 V bench window (24 +/- 2), PLAN item 1 & 6
   current_budget_a: 90.0        # summed Iq caps, STATUS.md drive current limits; PLAN item 1
 buses:
   can0:                         # right arm (PLAN, Open with Joey 3)
@@ -24,8 +24,8 @@ limbs:
       - name: left_shoulder_pitch
         actuator: rs03                # STATUS.md
         bus: can1
-        id: 11                # STATUS.md
-        uid: null
+        id: 11                # STATUS.md; set-id 1 -> 11, session 2026-12-11T07:10:16Z
+        uid: "457b30020c323817"       # type-0 scan, session 2026-12-11T07:10:16Z
         direction: null
         zero_rad: null
         reference_pose: null
