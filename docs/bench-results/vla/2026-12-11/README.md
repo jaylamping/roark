@@ -59,3 +59,53 @@ Loaded `Depth-Anything-V2-Small` FP16 TensorRT (`518×518`, `51 MB` engine) and 
 | Triple co-residency (`Depth` TRT + `Ash-DROID` TRT + `whisper` `base.en`) | `159.3 ms` *(Depth+VLA)* | — | `6.28 Hz` | yes | `2,185 MiB` |
 
 *(In the triple co-residency smoke check, the cold first `whisper` `base.en` call completed in `1,245.7 ms` with exact transcript `"Point at the TV."`, followed by a `159.3 ms` combined Depth+VLA CUDA Graph replay with `2,185 MiB` `MemAvailable` remaining.)*
+
+## 5. `SmolVLA` TensorRT 10.3 `--stronglyTyped` FP16 + CUDA Graph
+
+Exported `lerobot/smolvla_base` (450M, 50-step action chunks, 1 camera at `512×512`) as three static-shape FP16 ONNX graphs (fixed `512×512` vision positional embeddings, 16-layer Llama prefix VLM with 32 KV outputs, and causal-suffix action-expert denoising step) and compiled them on the Jetson with `trtexec --stronglyTyped --useCudaGraph --memPoolSize=workspace:512`.
+
+- **Total engine size on disk:** `667 MB` (`189 MB` vision + `286 MB` prefix + `192 MB` expert step)
+- **Cold engine load time:** `0.98 s` (`MemAvailable`: `5,778 → 5,694 MiB`; `5,326 MiB` after CUDA Graph capture and 200 inferences)
+- **Per-stage GPU compute (`trtexec`, 30-run averages):** vision `25.65 ms` (`p95 = 25.81 ms`), prefix `8.26 ms` (`p95 = 8.27 ms`), expert step `4.89 ms` (`p95 = 4.89 ms`, `204.2 qps`)
+- **PyTorch FP16 numerical parity (eager and single CUDA Graph identical):** `vis_out` `0.913%` rel-L2, `k_0` `0.170%`, `k_15` `1.620%`, 10-step denoised actions `x_out_10` `0.992%` rel-L2 (`max_abs = 0.01404`, `mean_abs = 0.00101`, `finite = True`)
+
+End-to-end single-`torch.cuda.CUDAGraph()` replay (100 timed iterations after 10 warmup replays, 1 camera, 50-step chunk):
+
+| Configuration | Mean Latency | Median | p95 | Min / Max | Chunk Rate | Action Steps/s | `MemAvailable` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `SmolVLA` TRT (10 denoising steps) | `83.15 ms` | `83.18 ms` | `83.40 ms` | `82.61 / 83.62 ms` | `12.03 Hz` | `601 steps/s` | `5,326 MiB` |
+| `SmolVLA` TRT (5 denoising steps) | `58.79 ms` | `58.82 ms` | `59.07 ms` | `58.12 / 59.09 ms` | `17.01 Hz` | `850 steps/s` | `5,326 MiB` |
+
+## 6. Four-way simultaneous co-residency in 8 GB unified RAM
+
+Loaded all four workloads simultaneously on the Jetson — `ollama` `qwen2.5vl:3b` (`2.7 GB`, `100% GPU`, `4096` context, `keep_alive = 10m`), `Depth-Anything-V2-Small` TRT (`51 MB`), `SmolVLA` TRT (`667 MB`, both 10-step and 5-step combined Depth+VLA CUDA Graphs captured), and `whisper` `base.en` CUDA FP16 — and verified each model ran without evicting `qwen2.5vl:3b`:
+
+| Load stage | `MemAvailable` | `SwapUsed` | Notes |
+| --- | --- | --- | --- |
+| Baseline | `5,704 MiB` | `266 MiB` | GPU `49.1 °C`, CPU `47.8 °C` |
+| `+ ollama qwen2.5vl:3b` | `2,043 MiB` | `266 MiB` | Cold warmup `11,132 ms`, warm `1,374.6 ms` |
+| `+ Depth-Anything-V2-Small` TRT | `1,805 MiB` | `266 MiB` | Zero swap growth |
+| `+ SmolVLA` TRT (10- & 5-step graphs) | `769 MiB` | `319 MiB` | 3-way VLM + Depth + VLA fits with `769 MiB` headroom |
+| `+ whisper base.en` CUDA FP16 | `134 MiB` | `986 MiB` | All 4 models resident (`89 MiB` avail, `1,033 MiB` swap at end) |
+
+Measured throughput with all four models resident simultaneously (50 iterations each for Depth+SmolVLA, 3 runs each for Whisper and Ollama, followed by 20 post-VLM Depth+SmolVLA checks):
+
+| Workload (all 4 resident) | Mean Latency | p95 / Range | Rate / Throughput | Notes |
+| --- | --- | --- | --- | --- |
+| `Depth` + `SmolVLA` (10 steps, single CUDA Graph) | `100.47 ms` | `p95 = 100.84 ms` | `9.95 Hz` (`498 steps/s`) | Post-VLM re-check: `100.70 ms` mean, `100.97 ms` max |
+| `Depth` + `SmolVLA` (5 steps, single CUDA Graph) | `76.06 ms` | `p95 = 76.37 ms` | `13.15 Hz` (`657 steps/s`) | — |
+| `whisper` `base.en` CUDA FP16 (3 s synthetic clip) | `381.0 ms` | `362.2–416.5 ms` | — | 3 runs |
+| `ollama` `qwen2.5vl:3b` (`336×252` pointing JSON) | `1,410.4 ms` | `1,378.4–1,464.1 ms` | `0.71 Hz` | 3/3 valid JSON; `ollama ps` confirmed `100% GPU` after run |
+
+End-of-run temperatures were `57.6 °C` GPU and `53.5 °C` CPU.
+
+## 7. Direct Jetson-to-Pi gigabit Ethernet vs Wi-Fi (`api.sock` read-only `status`)
+
+Measured read-only `status` RPC round-trip latency from the Jetson to the Pi's `/run/robot/api.sock` (`250 Hz` `runtime`, `can0`/`can1` active with `err = 0`, all 10 joints `idle` / `enabled = 0`) over SSH Unix-socket forwarding on Wi-Fi vs a dedicated point-to-point gigabit Ethernet link between the two boards:
+
+| Transport | Raw ICMP Ping | `api.sock` `status` Median | p95 | Max | Spread (24 warm calls) |
+| --- | --- | --- | --- | --- | --- |
+| Wi-Fi | `~11.7 ms` | `13.07 ms` | `26.20 ms` | `212.65 ms` | `>200 ms` |
+| Direct gigabit Ethernet | `0.26–0.30 ms` | `5.03 ms` | `5.07 ms` | `5.09 ms` | `0.14 ms` |
+
+*(No drives were enabled or commanded during this test; all calls were read-only `status` queries.)*
