@@ -1,0 +1,12 @@
+# Left arm CAN bus (config/skeleton.yaml; conventions/deploy.md section 4).
+# Classic CAN at 1 Mbit/s, sample point 0.75, no restart-ms (PLAN item 2 and item 3).
+
+[Match]
+Name=can1
+
+[Link]
+RequiredForOnline=no
+
+[CAN]
+BitRate=1M
+SamplePoint=75%
