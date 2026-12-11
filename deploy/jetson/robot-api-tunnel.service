@@ -1,0 +1,23 @@
+[Unit]
+Description=SSH Unix-socket tunnel from Jetson to Pi runtime api.sock
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run unprivileged as the dedicated tunnel user in group `robot`; UMask=0007 makes the forwarded
+# socket group-accessible (0660) to Jetson inference processes in group `robot`.
+User=robot-jetson
+Group=robot
+UMask=0007
+EnvironmentFile=/etc/robot/jetson-eth.env
+RuntimeDirectory=robot
+RuntimeDirectoryMode=0750
+ExecStartPre=/bin/rm -f /run/robot/api.sock
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/etc/robot/known_hosts -o ServerAliveInterval=5 -o ServerAliveCountMax=3 -i ${PI_SSH_KEY} -L /run/robot/api.sock:/run/robot/api.sock ${PI_SSH_USER}@${PI_ETH_HOST}
+ExecStopPost=/bin/rm -f /run/robot/api.sock
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

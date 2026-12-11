@@ -12,6 +12,7 @@ publish = false
 api = { path = "crates/api" }
 can = { path = "crates/can" }
 candump-rotate = { path = "bins/candump-rotate" }
+control = { path = "crates/control" }
 robot-cli = { path = "bins/robot-cli" }
 robstride = { path = "crates/robstride" }
 runtime = { path = "bins/runtime" }

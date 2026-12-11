@@ -1,0 +1,3 @@
+# Template: install at /etc/chrony/conf.d/10-robot-eth.conf on the Jetson.
+# Replace <PI_ETH_IP> with the Pi's dedicated point-to-point Ethernet address.
+server <PI_ETH_IP> iburst minpoll 2 maxpoll 4 prefer

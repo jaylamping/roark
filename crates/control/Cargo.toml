@@ -1,0 +1,16 @@
+[package]
+name = "control"
+description = "Per-joint control modes, joint-to-motor conversion, soft limits, and total-torque checks (PLAN item 6, Open #19)"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+robstride.workspace = true
+safety.workspace = true
+skeleton.workspace = true
+
+[lints]
+workspace = true
