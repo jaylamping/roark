@@ -359,10 +359,10 @@ def main():
         subtitle="30 SolidWorks STLs — G1 pebble palm, 3 organic TPU pads, pill fingers & TPU tips",
     )
     p2 = render_smooth_scene(
-        build_hand_scene(meshes, {"index": 52, "middle": 28, "ring": 38, "pinky": 48}, 65, 5, include_wrist_forearm=False),
+        build_hand_scene(meshes, {"index": 39, "middle": 24, "ring": 34, "pinky": 44}, 65, 9, include_wrist_forearm=False),
         W_P, H_P, elev_deg=8, azim_deg=48,
-        title="2. Precision Pad-to-Pad Pinch (0.72 mm TPU Gap)",
-        subtitle="Integrated thenar pod @ (X0+34.5,-86,+4.5): Index=52 deg, Opp=65 deg, Flex=5 deg",
+        title="2. Precision Pad-to-Pad Pinch (0.62 mm TPU Gap)",
+        subtitle="Proportional 72 mm thumb @ (X0+34.5,-92,+4.5): Index=39 deg, Opp=65 deg, Flex=9 deg",
     )
     p3 = render_smooth_scene(
         build_hand_scene(meshes, {"index": 6, "middle": 8, "ring": 10, "pinky": 12}, 0, 4, include_wrist_forearm=False),
