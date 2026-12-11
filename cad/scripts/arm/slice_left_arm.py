@@ -8,8 +8,8 @@ Print recipe (Polymaker Fiberon PET-GF15, hardened 0.4 mm steel nozzle, Textured
   - Flow:    10 mm^3/s max volumetric speed, density 1.43 g/cm^3
   - Walls:   6 walls on ALL structural parts (F-23)
   - Infill:  100% zig-zag on shoulder/ring/retainer/spacer/yaw-stack; 50% zig-zag on upper-arm/forearm shells
-  - Support: Hardened Tree Hybrid (2-wall trunks, 0.45 mm width, 80 mm/s support, 60 mm/s interface,
-             35 deg max lean, 5 mm trunk, 0.24 mm top/bottom Z gap, 0.50 mm XY release)
+  - Support: Tree Slim (1-wall trunks, 0.45 mm width, 80 mm/s support, 60 mm/s interface,
+             35 deg max lean, 5 mm trunk, 0.26 mm top/bottom Z gap, 0.65 mm XY release, 0.50 mm interface spacing)
 
 Outputs (cad/_wip/prints/left-arm/):
   - 00_fit_coupons_black.3mf              (6808 fit rings 52.0/52.1/52.2 + 40.0 stub + 2.50 mm rotor spacer)
@@ -120,18 +120,20 @@ PROCESS_BASE = {
     'brim_width': '5',
     'enable_support': '1',
     'support_type': 'tree(auto)',
-    'support_style': 'tree_hybrid',
-    'tree_support_wall_count': '2',
+    'support_style': 'tree_slim',
+    'tree_support_wall_count': '1',
     'support_line_width': '0.45',
     'support_speed': ['80', '80', '80'],
     'support_interface_speed': ['60', '60', '60'],
     'tree_support_branch_angle': '35',
     'tree_support_branch_diameter': '5',
     'tree_support_tip_diameter': '0.8',
-    'support_top_z_distance': '0.24',
-    'support_bottom_z_distance': '0.24',
-    'support_object_xy_distance': '0.5',
-    'support_threshold_angle': '45',
+    'support_top_z_distance': '0.26',
+    'support_bottom_z_distance': '0.26',
+    'support_object_xy_distance': '0.65',
+    'support_interface_top_layers': '2',
+    'support_interface_spacing': '0.5',
+    'support_threshold_angle': '30',
     'support_on_build_plate_only': '0',
 }
 

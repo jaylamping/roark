@@ -68,16 +68,20 @@ def build_drum():
         (DRUM_LIP_RI, DRUM_LIP_Z1 + 1.0), (0.0, DRUM_LIP_Z1 + 1.0),
     ], cut=True)
 
-    # 4. 8x radial RS03 cast-lug slots (r=54.5, 11 mm wide) + 8x M4 low-head stator bolts on PCD 98.0 (r=49.0)
+    # 4. 8x radial RS03 cast-lug slots (r=53.8, 11 mm wide) + 180 deg inboard RS03 front-housing boss slot (r=52.0, 22 mm wide)
+    #    + 8x M4 stator bolts on PCD 98.0 (r=49.0; 4.2 mm CB seats regular DIN 912 M4x10 flush with no washer, or ISO 7984 + Ø8 washer)
     extrude(d, zsk(d, DRUM_Z0 - 0.5, "LUG_SLOTS",
                    lambda s: [s.poly(radial_rect_z(44.0, DRUM_SLOT_R, a, 2.0 * DRUM_SLOT_HALF, DRUM_Z0 - 0.5))
                               for a in DRUM_LUG_ANGLES]),
             "LUG_SLOTS", DRUM_LIP_Z0 - (DRUM_Z0 - 0.5), Z, cut=True)
+    extrude(d, zsk(d, DRUM_Z0 - 0.5, "RS03_BUMP_SLOT",
+                   lambda s: s.poly(radial_rect_z(44.0, 52.0, 180.0, 22.0, DRUM_Z0 - 0.5))),
+            "RS03_BUMP_SLOT", DRUM_LIP_Z0 - (DRUM_Z0 - 0.5), Z, cut=True)
     extrude(d, zsk(d, DRUM_LIP_Z0 - 0.5, "LIP_HOLES",
                    lambda s: [s.circle(pt_z(DRUM_LIP_PCD_R, a, DRUM_LIP_Z0 - 0.5), 2.25) for a in DRUM_LUG_ANGLES]),
             "LIP_HOLES", 12.0, Z, cut=True)
-    extrude(d, zsk(d, DRUM_LIP_Z1 - 3.6, "LIP_CB",
-                   lambda s: [s.circle(pt_z(DRUM_LIP_PCD_R, a, DRUM_LIP_Z1 - 3.6), 4.35) for a in DRUM_LUG_ANGLES]),
+    extrude(d, zsk(d, DRUM_LIP_Z1 - 4.2, "LIP_CB",
+                   lambda s: [s.circle(pt_z(DRUM_LIP_PCD_R, a, DRUM_LIP_Z1 - 4.2), 4.35) for a in DRUM_LUG_ANGLES]),
             "LIP_CB", 8.0, Z, cut=True)
 
     # 5. Pitch rotor mounting pattern at X = 132.5 mm (centered on PITCH_Y = 424.86!):
@@ -191,7 +195,7 @@ def build_rear_cap():
         (51.6, CAP_Z0),
         (53.2, DRUM_Z0),
         (ROLL_STUB_RI, DRUM_Z0),
-    ], radii=[0.4, 0.6, 1.5, 0.8, 1.0, 0])
+    ], radii=[0.4, 0.6, 0.3, 0.8, 1.0, 0])
 
     # Internal clearance recess on +Z face (clears RS03 rear face Z=-25.96 & leaves 1.0 mm floor behind -33..-38 stop slot!)
     rev_z(d, "REAR_RELIEF", [
@@ -446,9 +450,13 @@ def build_yaw_collar_ring():
                    lambda s: [s.circle(pt_y(36.5, a, YAW_SKIRT_Y0 - 0.5), 1.7) for a in YAW_RS02_ANGLES]),
             "RS02_HOLES", 8.0, Y, cut=True)
 
-    # 4x anti-rotation radial key slots on skirt perimeter (0, 90, 180, 270 deg) engaging Dark-Grey bicep shear keys!
-    for a in (0.0, 90.0, 180.0, 270.0):
-        arc_band_y(d, f"KEY_NOTCH_{int(a)}", 38.2, 41.2, a - 6.0, a + 6.0, YAW_SKIRT_Y0 - 0.5, YAW_SKIRT_Y0 + 5.0, cut=True, n=12)
+    # 4x anti-rotation radial key slots on skirt perimeter (45, 135, 225, 315 deg — clear of 90/270 RS02 connector bays!)
+    for a in (45.0, 135.0, 225.0, 315.0):
+        arc_band_y(d, f"KEY_NOTCH_{int(a)}", 38.2, 41.2, a - 5.0, a + 5.0, YAW_SKIRT_Y0 - 0.5, YAW_SKIRT_Y0 + 5.0, cut=True, n=12)
+
+    # Twin RS02 rear connector-shroud relief cutouts at 90 (+Z) & 270 (-Z) deg (clears r=39.3 shroud down to Y=322.5 & r=36.2 body to Y=316.5!)
+    for a in (90.0, 270.0):
+        arc_band_y(d, f"RS02_CONN_{int(a)}", 32.0, 41.0, a - 26.0, a + 26.0, YAW_SKIRT_Y0 - 0.5, YAW_RS02_FLANGE_Y + 0.5, cut=True, n=16)
 
     # Rotating -60..+60 deg yaw hard-stop arm + massive 16 deg lug at +90 deg (+Z front, 82..98 deg) reaching over RS02 front
     # into the Y = 354.8..359.0 chamber -> sweeps +22..+158 deg before contacting yoke_front's twin static blocks!
