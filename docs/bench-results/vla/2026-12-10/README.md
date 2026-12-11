@@ -53,7 +53,16 @@ Each row isolates one change on `MultiverseComputingCAI/Ash-DROID` (1.507B param
 | TensorRT 10.3 `--fp16` (unconstrained) + CUDA Graph | 1 | 10 / 5 | 32 | 128.2 / 109.7 ms | 128.7 / 110.1 ms | 7.80 / 9.12 Hz | yes | FP16 RMSNorm overflow in layers 10–17 (`38.9%` rel-L2 drift); use `--stronglyTyped` |
 | Unfused PyTorch W8A8 INT8 (`torch._int_mm`, 283 layers) + CUDA Graph | 1 | 10 | 32 | 427.7 ms | 427.8 ms | 2.34 Hz | **no** | `1.65 GB` GPU RAM, but unfused quant/dequant doubled latency and overflowed FP16 |
 
-## 3. Observations scoped to these runs
+## 3. Closed-loop MuJoCo + `GR00T-N1.7-3B` rollout (MacBook Pro MPS)
+
+Closed-loop timing driving the 10-DoF dual-arm upper-body tabletop scene (`target/sim/upper_body_tabletop.xml`) for `3.0 s` of simulated time (`20 Hz` control, `dt = 0.002 s` physics, `8`-step receding-horizon chunks = `8` VLA queries, zero-shot pretrained weights clamped to MJCF joint limits):
+
+| Cameras | Sim Time | Wall Time | Real-Time Factor | Render / Query | Preprocess | VLA Inference (mean / p95) | Physics / Ctrl Step | Peak MPS Mem | Hard Limits / Finite |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 (`ego_cam`) | `3.0 s` | `2.133 s` | **1.41×** | `38.5 ms` | `2.9 ms` | **177.7 / 180.0 ms** | `0.24 ms` | `13.30 GB` | pass / pass |
+| 3 (`ego_cam`, `left_wrist_cam`, `right_wrist_cam`) | `3.0 s` | `2.698 s` | **1.11×** | `115.4 ms` | `4.3 ms` | **215.4 / 216.1 ms** | `0.23 ms` | `13.71 GB` | pass / pass |
+
+## 4. Observations scoped to these runs
 
 - **Memory loading on 8 GB Jetson unified RAM:** Loading `Ash-DROID` (`2.81 GB` BF16) with `safetensors.torch.load_file` failed with `NvMapMemAllocInternalTagged error 12` (ENOMEM) because CPU allocation + OS page cache + NvMap GPU allocation exceeded 7.4 GiB simultaneously. Constructing the network inside `torch.device("meta")`, streaming one tensor at a time with `safe_open`, and calling `os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)` every 40 tensors loaded cleanly in `9.6 s` at `2.81 GB` GPU memory.
 - **CUDA Graph capture on `Ash-DROID`:** Two obstacles prevented capture in stock code: (1) `modeling_pi05.py:811` forced `paligemma.language_model._attn_implementation = "eager"`, and (2) `ash_model.py` created a CPU list tensor for the 15-step suffix attention mask inside every denoising step. Pre-allocating the static prefix/suffix masks and timestep schedule on CUDA enabled full end-to-end graph capture with `0.00e+00` numerical diff vs eager FP16 and `0.1–0.2 ms` p95 jitter.
