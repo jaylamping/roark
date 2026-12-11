@@ -25,5 +25,5 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 else
   echo "file size and CAD layout checks: not a git checkout, skipped"
 fi
-# The CAD acceptance and layout tool tests (SolidWorks execution tools live in cad-daddy).
-python3 -m pytest -q tools/cad
+# The CAD acceptance/layout and Jetson API client tests (SolidWorks execution tools live in cad-daddy).
+python3 -m pytest -q tools/cad tools/jetson
