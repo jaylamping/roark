@@ -62,7 +62,39 @@ Closed-loop timing driving the 10-DoF dual-arm upper-body tabletop scene (`targe
 | 1 (`ego_cam`) | `3.0 s` | `2.133 s` | **1.41×** | `38.5 ms` | `2.9 ms` | **177.7 / 180.0 ms** | `0.24 ms` | `13.30 GB` | pass / pass |
 | 3 (`ego_cam`, `left_wrist_cam`, `right_wrist_cam`) | `3.0 s` | `2.698 s` | **1.11×** | `115.4 ms` | `4.3 ms` | **215.4 / 216.1 ms** | `0.23 ms` | `13.71 GB` | pass / pass |
 
-## 4. Observations scoped to these runs
+## 4. Natural-language motion translator & System-1 router benchmarks (MacBook Pro)
+
+Benchmarked local VLMs and lightweight routers on a 10-command MuJoCo living-room suite (4 visually grounded pointing commands: TV, floor lamp, potted plant, red mug; 6 expressive poses/gestures: raise right hand, arms forward, superman, flex biceps, T-pose, wave hello) using `336×252` JPEG `head_cam` inputs, REP-103 3D unprojection, and 5-DoF MuJoCo Jacobian IK with gravity compensation:
+
+### 4a. Full 10-command motion translator suite
+
+| Configuration | Backend | Schema Valid | Collision-Free | Mean Latency | Pointing Hits | Mean Aim Err to GT |
+| --- | --- | --- | --- | --- | --- | --- |
+| `two_brain:Qwen4-35B-A3B-oQ4e-mtp` (text planner + dedicated pointing prompt) | local `oMLX` | **100%** (10/10) | **100%** | **772 ms** | **4/4** | **2.38°** (TV `0.5°` / `5.1 cm`) |
+| `two_brain:Qwen4-35B-A3B-oQ6e-mtp` | local `oMLX` | **100%** (10/10) | **100%** | 770 ms warm | 4/4 | 2.68° (TV `0.3°` / `4.6 cm`) |
+| `Qwen4-35B-A3B-oQ4e-mtp` (single-brain vision on every turn) | local `oMLX` | **100%** (10/10) | **100%** | 1,179 ms | 4/4 | 4.52° |
+| `mlx-community/gemma-4-e4b-it-4bit` | `mlx-vlm` | 90% (9/10) | 100% | 1,796 ms | 0/4 | — |
+| `Inkling-2-Mini-oQ4e-mtp` | local `oMLX` | 70% (7/10) | 100% | 5,484 ms | 4/4 | 8.90° |
+
+### 4b. Dedicated visual pointing specialists (`336×252` JPEG, 4 room objects)
+
+| Model | Footprint | Mean Latency | TV 3D Err | Red Mug 3D Err | Floor Lamp 3D Err | Potted Plant 3D Err | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `mlx-community/Qwen3-VL-4B-Instruct-4bit` | 2.5 GB | **170 ms** (`5.9 Hz`) | `8.7 cm` | **5.1 cm** | `60.2 cm` (pole) | `17.6 cm` | Fastest standalone pointing model |
+| `mlx-community/gemma-4-e4b-it-4bit` | 4.7 GB | 283 ms (`3.5 Hz`) | `17.9 cm` | `17.3 cm` | **6.2 cm** (shade) | `24.5 cm` | — |
+| `Qwen4-35B-A3B-oQ4e-mtp` (Two-Brain) | ~20 GB | ~350 ms | **5.1 cm** | **4.8 cm** | `17.4 cm` | **15.4 cm** | Lowest mean 3D error |
+| `mlx-community/MolmoPoint-8B-4bit` | 7.2 GB | 1,008 ms (`1.0 Hz`) | — | — | — | — | Emits custom `<POINT_i>` ViT patch tokens |
+
+### 4c. Local System-1 intent router benchmark (14 robot commands, zero-shot)
+
+| Model | Params | Median Latency | Schema Valid | 4-Way Route Acc | Arm Acc | `needs_camera` Acc |
+| --- | --- | --- | --- | --- | --- | --- |
+| `aac6fef/laya-mlx` (`laya-mlx`) | 421M | **14.6 ms** | **100%** (discriminative) | 42.9% (6/14) | 71.4% (10/14) | 28.6% (4/14) |
+| `LiquidAI--LFM2.5-350M-MLX-8bit` | 350M | 70.6 ms | 85.7% (12/14) | 50.0% (7/14) | 35.7% (5/14) | 57.1% (8/14) |
+
+Zero-shot 350M–421M routers were fast (`14.6–70.6 ms`) but underperformed on 4-way robotics intent classification without task-specific fine-tuning. Monocular ray-only pointing (assuming `2.0 m` depth) differed from full RGB-D pointing by `0.14°–0.81°` across room-scale targets (`1.8–2.2 m`).
+
+## 5. Observations scoped to these runs
 
 - **Memory loading on 8 GB Jetson unified RAM:** Loading `Ash-DROID` (`2.81 GB` BF16) with `safetensors.torch.load_file` failed with `NvMapMemAllocInternalTagged error 12` (ENOMEM) because CPU allocation + OS page cache + NvMap GPU allocation exceeded 7.4 GiB simultaneously. Constructing the network inside `torch.device("meta")`, streaming one tensor at a time with `safe_open`, and calling `os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)` every 40 tensors loaded cleanly in `9.6 s` at `2.81 GB` GPU memory.
 - **CUDA Graph capture on `Ash-DROID`:** Two obstacles prevented capture in stock code: (1) `modeling_pi05.py:811` forced `paligemma.language_model._attn_implementation = "eager"`, and (2) `ash_model.py` created a CPU list tensor for the 15-step suffix attention mask inside every denoising step. Pre-allocating the static prefix/suffix masks and timestep schedule on CUDA enabled full end-to-end graph capture with `0.00e+00` numerical diff vs eager FP16 and `0.1–0.2 ms` p95 jitter.
