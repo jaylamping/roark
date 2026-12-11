@@ -4,7 +4,7 @@ region = "forearm"
 sides = ["left", "right"]
 status = "draft"
 agreed = ""
-interfaces = ["RS02 elbow output", "RS00 housing", "RS00 output", "6808-2RS", "Ruthex M3 inserts", "wrist flange", "elbow back loop", "clock spring"]
+interfaces = ["RS02 elbow output", "RS00 housing", "RS00 output", "6713-2RS (proximal P1)", "Ruthex M3 inserts", "P1 cartridge flange (Y=68, 6x M3)", "elbow back loop", "hand XT30(2+2) yaw loop"]
 
 # Governing case, Joey 2026-11-07 19:55-19:59Z: arm straight, 5 kg at the outer end, from rest, slow sweep through the
 # full shoulder pitch range. Absolute worst-case sustained load; must not fail.
@@ -83,6 +83,21 @@ The requirements stand; the `[[part]]` tables, the evidence file and the design 
 
 The link from the elbow RS02 output down to the wrist flange, including the RS00 forearm-yaw stage, both arms.
 
+## Architecture update (2026-12-11): Option P1 proximal-RS00 forearm
+
+**CAD status note:** The committed `cad/forearm/` parts and `cad/scripts/arm_v2/build_forearm.py` still hold the legacy distal-`RS00` v2.3 geometry (`RS00` at `Y = 48..100.1 mm`, twin `6808-2RS` at `Y = 12..48 mm`, `0 mm` rotating hand bay). Updating the forearm CAD and FEA to Option P1 below is required before building the lower-forearm hand/wrist cartridge.
+
+To house all eight hand and 2-DOF wrist actuators inside the rotating lower forearm ([hand_requirements.md](../hand/hand_requirements.md), [20261211_architecture-study](../reviews/hand/20261211_architecture-study/README.md)), the forearm yaw stage moves proximal (Option P1):
+
+- **Upper elbow cuff (`Y = 125..172 mm`, static):** Preserves the locked PR #109 elbow discs (`arm_v2_elbow_disc_{inboard,outboard}`), `3x M4` internal clevis bolts (`Y = 132..145 mm`), and cupped circular cradle (`FORE_CUP_R = 43.7 mm`) with zero changes to the upper arm or elbow discs.
+- **Proximal `RS00` & coaxial `6713-2RS` bearings (`Y = 68..128.1 mm`):**
+  - Static `RS00` sits at `Y = 76.0..128.1 mm` inside a `3.4 mm`-wall static PET-GF15 sleeve (`Ø58.2 ID / Ø65.0 OD`).
+  - Twin coaxial thin-section **`6713-2RS`** bearings (`Ø65 ID x Ø80 OD x 7 mm`, `~60 g` each, `C0 ~= 7.0 kN`, `>18x` static SF under the 5 kg load case) sit at `Y = 81..88 mm` and `Y = 107..114 mm` (`26 mm` C-to-C span, `1.44x` wider than v2.3).
+  - The `RS00` `XT30PB(2+2)` connector exits at `Y = 119..123 mm` cleanly above the upper bearing so `RS00` wiring never flexes; `6x M3` stator bolts (`Y = 81 mm`, `PCD 50`) remain accessible from underneath when the lower cartridge is removed.
+  - Matte-Black rotating yaw collar (`Ø86.0..86.4 mm`, flush with the `Ø86.4 mm` elbow discs) carries a `6 mm` splined torque-only coupling disc (`Y = 69..76 mm`) so the `RS00` output bearing carries torque only.
+- **Swappable lower-forearm cartridge (`Y = -15.14..68.0 mm`):** Bolts to a `6x M3` structural ring at `Y = 68.0 mm` with one `XT30(2+2)` (48 V + CAN) break, opening an **`83 mm` tall x `Ø64..74 mm` ID (`~300 cm³`)** unobstructed rotating bay for the hand/wrist actuators and controller PCB (or a weighted bench stub during Milestone 1/2 bring-up).
+- **Length:** `210.0 mm` elbow-to-wrist (`Y_ELBOW = 194.86` to `Y_WRIST = -15.14 mm`, matching `cad/scripts/arm_v2/dims.py`).
+
 ## Load cases
 
 The `[[load_case]]` table above is the list the gate checks. In words:
@@ -148,8 +163,7 @@ As in [upper_arm_requirements.md](../upper-arm/upper_arm_requirements.md#print-r
 
 ## Room to leave
 
-- **Hand actuator bay** (Joey 2026-11-07): the hand's actuators will live in the forearm. Not a constraint while iterating,
-  but don't block it. The Ø34 tube bore (option A) costs bay space; the sleeve stays swappable for that reason.
+- **Hand actuator bay** (updated 2026-12-11, Option P1): moving `RS00` proximal (`Y = 76..128 mm`) on coaxial `6713-2RS` bearings opens the entire `Y = -15.14..68 mm` (`83 mm`, `~300 cm³`) rotating lower-forearm bay for all `6x HLS3606M` finger servos, `2x HLS3915M` 2-DOF wrist servos, and the `48V -> 12V/6V` CAN controller PCB ([hand_requirements.md](../hand/hand_requirements.md)).
 - **Right arm:** mirror, re-checking actuator-specific features.
 
 ## Open
