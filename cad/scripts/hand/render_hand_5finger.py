@@ -1,4 +1,4 @@
-"""4-Panel Studio Renderer & Mass/Envelope Check for the v2 19 mm Motor-Free 5-Finger Hand (100% Real SolidWorks STLs)."""
+"""4-Panel Studio Renderer & Mass/Envelope Check for the v3 19 mm Motor-Free 5-Finger Hand (22 SolidWorks STLs)."""
 from __future__ import annotations
 
 import math
@@ -17,8 +17,6 @@ import solve_hand_5finger as H5  # noqa: E402
 HAND_STL = REPO / "cad" / "_wip" / "hand_5finger" / "stl"
 WRIST_STL = REPO / "cad" / "_wip" / "wrist_2dof" / "stl"
 P1_STL = REPO / "cad" / "_wip" / "forearm_p1" / "stl"
-if not P1_STL.exists():
-    P1_STL = REPO.parent / "roark" / "cad" / "_wip" / "forearm_p1" / "stl"
 
 OUT_DIR = REPO / "cad" / "reviews" / "hand" / "20261211_hand-5finger"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -84,6 +82,7 @@ def pose_finger_meshes(meshes: dict, fname: str, mcp_deg: float) -> list[tuple[n
     R2 = rx(-(mcp_deg + pip_deg))
     R3 = rx(-(mcp_deg + pip_deg + dip_deg))
 
+    p_clev = meshes[f"mcp_{tag}"] + origin
     p_prox = meshes[f"prox_{tag}"] @ R1.T + origin
     pip_pos = origin + R1 @ np.array([0.0, -f["l1"], 0.0], dtype=np.float32)
     p_mid = meshes[f"mid_{tag}"] @ R2.T + pip_pos
@@ -91,6 +90,7 @@ def pose_finger_meshes(meshes: dict, fname: str, mcp_deg: float) -> list[tuple[n
     p_dist = meshes[f"dist_{tag}"] @ R3.T + dip_pos
 
     return [
+        (p_clev, (48, 52, 60)),      # Matte Black modular MCP clevis cartridge
         (p_prox, (104, 110, 120)),   # Dark Grey PET-GF15
         (p_mid,  (104, 110, 120)),   # Dark Grey PET-GF15
         (p_dist, (42, 46, 54)),      # Matte Black fingertip
@@ -166,13 +166,14 @@ def build_hand_scene(
                 np.array([f["x"], f["y_mcp"] + 5.0, 0.0], dtype=np.float32),
             ]
             items.append((make_tube_path(pts, 0.85, segs=8), (235, 240, 250)))
-        for dz in (-1.0, 1.0):
+        for dz in (-0.8, 0.8):
             pts = [
                 np.array([X0 + 1.5, -58.5, dz], dtype=np.float32),
                 np.array([X0 + 10.0, -74.0, dz * 0.5], dtype=np.float32),
                 np.array([X0 + 30.5, -86.0, 0.0], dtype=np.float32),
+                np.array([X0 + 38.0, -86.0, 0.0], dtype=np.float32),
             ]
-            items.append((make_tube_path(pts, 0.85, segs=8), (235, 240, 250)))
+            items.append((make_tube_path(pts, 0.80, segs=8), (235, 240, 250)))
 
     return items
 
@@ -245,6 +246,7 @@ def main():
         "thumb_dist":    load_stl(HAND_STL / "hand_thumb_dist.STL"),
     }
     for tag in ("78", "86", "80", "64"):
+        meshes[f"mcp_{tag}"]  = load_stl(HAND_STL / f"hand_mcp_clevis_{tag}.STL")
         meshes[f"prox_{tag}"] = load_stl(HAND_STL / f"hand_finger_prox_{tag}.STL")
         meshes[f"mid_{tag}"]  = load_stl(HAND_STL / f"hand_finger_mid_{tag}.STL")
         meshes[f"dist_{tag}"] = load_stl(HAND_STL / f"hand_finger_dist_{tag}.STL")
@@ -263,40 +265,42 @@ def main():
 
     rho = 1.43e-3
     m_palm = sum(stl_vol_mm3(meshes[k]) for k in ("palm_chassis", "palm_cover", "thumb_cmc", "thumb_carrier")) * rho
+    m_mcps = sum(stl_vol_mm3(meshes[f"mcp_{t}"]) for t in ("78", "86", "80", "64")) * rho
     m_fingers = sum(stl_vol_mm3(meshes[f"{p}_{t}"]) for t in ("78", "86", "80", "64") for p in ("prox", "mid", "dist")) * rho
     m_thumb = (stl_vol_mm3(meshes["thumb_prox"]) + stl_vol_mm3(meshes["thumb_dist"])) * rho
-    m_total_solid = m_palm + m_fingers + m_thumb
-    print(f"=== v2 5-Finger Motor-Free Hand Mass (PET-GF15 100% solid / ~70% printed) ===")
+    m_total_solid = m_palm + m_mcps + m_fingers + m_thumb
+    print(f"=== v3 5-Finger Motor-Free Hand Mass (22 STLs, PET-GF15 100% solid / ~70% printed) ===")
     print(f"  Palm + cover + thumb CMC + carrier: {m_palm:.1f} g solid / {m_palm*0.70:.1f} g printed")
+    print(f"  4x Modular MCP Clevis Cartridges:   {m_mcps:.1f} g solid / {m_mcps*0.70:.1f} g printed")
     print(f"  4 Size-Specific Fingers (78/86/80/64): {m_fingers:.1f} g solid / {m_fingers*0.70:.1f} g printed")
-    print(f"  Opposable Thumb (prox + dist): {m_thumb:.1f} g solid / {m_thumb*0.70:.1f} g printed")
+    print(f"  Opposable Thumb (prox + dist):      {m_thumb:.1f} g solid / {m_thumb*0.70:.1f} g printed")
     print(f"  TOTAL PRINTED PLASTIC: {m_total_solid:.1f} g solid / {m_total_solid*0.70:.1f} g printed")
 
     W_P, H_P = 800, 620
     p1 = render_scene(
         build_hand_scene(meshes, {"index": 6, "middle": 8, "ring": 10, "pinky": 14}, 10, 5, include_wrist_forearm=True),
         W_P, H_P, elev_deg=6, azim_deg=16,
-        title="1. Full Left Forearm + 2-DOF Wrist + 5-Finger Hand (v2 North Star)",
-        subtitle="100% Real SolidWorks STLs: Option P1 + v3 Wrist + 19.0 mm Zero-Clash Hand",
+        title="1. Left Forearm + 2-DOF Wrist + 5-Finger Hand (v3 North Star)",
+        subtitle="22 Size-Specific SolidWorks STLs: Modular MCP Clevises + 18.9 mm Slim Palm",
     )
     p2 = render_scene(
-        build_hand_scene(meshes, {"index": 58, "middle": 28, "ring": 38, "pinky": 48}, 54, 5, include_wrist_forearm=False),
+        build_hand_scene(meshes, {"index": 56, "middle": 28, "ring": 38, "pinky": 48}, 39, 5, include_wrist_forearm=False),
         W_P, H_P, elev_deg=8, azim_deg=48,
-        title="2. Precision Pad-to-Pad Pinch (Thumb <-> Index = 1.75 mm)",
-        subtitle="Physical World-Y CMC Turret + Moving Carrier: Index=58 deg, Opp=54 deg, Flex=5 deg",
+        title="2. Zero-Overlap Pad-to-Pad Pinch (Thumb <-> Index)",
+        subtitle="Stout 3D-Swept CMC Carrier (0.000 deg bore error): Index=56 deg, Opp=39 deg, Flex=5 deg",
     )
     p3 = render_scene(
-        build_hand_scene(meshes, {"index": 76, "middle": 78, "ring": 80, "pinky": 82}, 70, 55, include_wrist_forearm=False),
+        build_hand_scene(meshes, {"index": 76, "middle": 78, "ring": 80, "pinky": 82}, 69, 55, include_wrist_forearm=False),
         W_P, H_P, elev_deg=12, azim_deg=-148,
-        title="3. Power Grasp & Dorsal North Star Profile (19.0 mm Slim Palm)",
-        subtitle="Complementary Clevis-Fork + Tang Joints w/ Solver-Matched 4-Bar Horns",
+        title="3. Power Grasp & Dorsal North Star Profile (<= 19.00 mm Palm)",
+        subtitle="Slotted 4-Bar Horns + Pin A/C Tang Relief Arcs + Modular MCP Cartridges",
     )
     p4 = render_scene(
         build_hand_scene(meshes, {"index": 10, "middle": 12, "ring": 14, "pinky": 18}, 15, 8,
                          include_wrist_forearm=False, explode_cover=True, show_bowdens=True),
         W_P, H_P, elev_deg=10, azim_deg=34,
-        title="4. Exploded Clamshell Palm — Monolithic Wrist Root & 6x Bowdens",
-        subtitle="All 4x M3 wrist bolts + Ø9.5 tunnel on chassis; continuous bay to all 4 MCPs + thumb",
+        title="4. Exploded Clamshell — Thick Wrist Root & Illustrative Bowdens",
+        subtitle="All 4x M3 wrist bolts (>=2.6 mm wall), 6 solid cover bosses, unobstructed thumb Bowden",
     )
     canvas = Image.new("RGB", (W_P * 2, H_P * 2), (20, 24, 30))
     canvas.paste(p1, (0, 0))
