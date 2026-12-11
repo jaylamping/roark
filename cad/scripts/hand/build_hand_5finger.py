@@ -56,12 +56,12 @@ R_PTFE = 0.92           # Ø1.84 mm anchor/channel for Ø1.6 mm PTFE micro-Bowde
 
 # 6-station compound-curved North Star palm superellipsoid (strictly <= 19.00 mm Z, thick squared wrist root!)
 PALM_LOFT = [
-    (Y_ROOT,  28.0, 28.0, 9.38, 9.38, 5.5),  # 56.0 x 18.76 mm squared root -> >= 2.6 mm wall on all 4x M3 inserts!
+    (Y_ROOT,  28.0, 28.0, 9.38, 9.38, 5.5),  # 56.0 x 18.76 mm squared root -> >= 2.2 mm wall on all 4x M3 inserts!
     (-69.0,   29.5, 29.0, 9.38, 9.38, 4.0),  # Monolithic wrist collar transition
     (-92.0,   37.2, 34.8, 9.38, 9.38, 2.3),  # Sculpted thenar & hypothenar fullness (strictly <= 19.00 mm STL Z!)
-    (-112.0,  37.2, 37.2, 9.35, 9.35, 2.4),  # 74.4 x 18.70 mm mid-metacarpal palm width
-    (-121.0,  36.2, 36.2, 8.80, 8.80, 2.5),  # Distal knuckle arch taper
-    (-125.0,  35.5, 35.5, 8.20, 8.20, 3.0),  # Clean distal shelf for 4x modular bolt-in MCP clevises
+    (-112.0,  37.2, 37.2, 9.35, 9.35, 2.8),  # 74.4 x 18.70 mm mid-metacarpal palm width
+    (-121.0,  36.6, 36.6, 8.85, 8.85, 5.5),  # Squared distal knuckle bar -> 100% dorsal seat on all 8x MCP M2.5 screws!
+    (-125.0,  36.2, 36.2, 8.30, 8.30, 5.5),  # Clean distal shelf for 4x modular bolt-in MCP clevises
 ]
 
 COVER_Y_MAX = -69.2     # 0.2 mm clear of monolithic wrist root collar ending at -69.0
@@ -171,7 +171,7 @@ def build_palm_chassis():
                    ])),
             "CMC_STEP", 15.0, X, cut=True)
 
-    # 4. Continuous internal motor-free Bowden routing bay (Z = -2.2..+2.5, wide enough at Y=-118 for Index/Pinky at +-27.75!)
+    # 4. Continuous internal motor-free Bowden routing bay (Z = -1.4..+2.5 -> keeps Z=-2.2 CMC inserts fully in solid chassis!)
     extrude(d, zsk(d, 3.0, "BOWDEN_BAY",
                    lambda s: s.rpoly([
                        (X0 - 19.0,  -68.0, 3.0),
@@ -181,7 +181,7 @@ def build_palm_chassis():
                        (X0 - 31.0, -121.0, 3.0),
                        (X0 - 31.0, -108.0, 3.0),
                    ], [4.0] * 6)),
-            "BOWDEN_BAY", 5.2, NZ, cut=True)
+            "BOWDEN_BAY", 4.4, NZ, cut=True)
 
     # 5. Add 6x solid full-depth Ø7.2 mm cover-insert bosses BEFORE drilling M2.5 holes -> 360-deg wall on all 6 inserts!
     extrude(d, zsk(d, -4.5, "COVER_BOSSES",
@@ -223,9 +223,9 @@ def build_palm_chassis():
                                          s_.circle((x + 3.6, -121.6, -10.5), 2.5)]),
                 f"MCP_M25_CB_{fname}", 4.3, Z, cut=True)
 
-    # 8. Radial (+X) Thumb CMC 2x M2.5 inserts spaced at Y = -78.5 & -92.5 + centered Ø3.6 mm thumb Bowden exit at Y = -86!
+    # 8. Radial (+X) Thumb CMC 2x M2.5 inserts @ Z=-2.2 (clears turret barrel @ Z>=+0.8!) + Ø3.6 mm thumb Bowden exit @ (Y=-86, Z=0)
     extrude(d, xsk(d, X0 + 31.0, "THUMB_CMC_M25",
-                   lambda s: [s.circle((X0 + 31.0, -78.5, 0.0), 1.8), s.circle((X0 + 31.0, -92.5, 0.0), 1.8)]),
+                   lambda s: [s.circle((X0 + 31.0, -78.5, -2.2), 1.8), s.circle((X0 + 31.0, -92.5, -2.2), 1.8)]),
             "THUMB_CMC_M25", 7.0, NX, cut=True)
     extrude(d, xsk(d, X0 + 31.0, "THUMB_BOWDEN_OUT",
                    lambda s: s.circle((X0 + 31.0, -86.0, 0.0), 1.8)),
@@ -352,9 +352,9 @@ def build_thumb_cmc_mount():
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
     cx, cy, cz = H5.THUMB["cmc_xyz"]  # (242.5, -86.0, 6.0)
 
-    # Flat radial mounting flange (Y in [-95.5, -75.5], 2x M2.5 @ Y=-78.5 & -92.5 -> 14 mm apart around Ø3.6 Bowden exit!)
+    # Flat radial mounting flange (Y in [-95.5, -74.5], Z in [-5.8, +7.2] -> 100% seat @ Z=-2.2, clears carrier hub @ -95.7!)
     extrude(d, xsk(d, X0 + 30.6, "CMC_FLANGE",
-                   lambda s: s.rpoly(rect_pts((X0 + 30.6, cy + 0.5, 1.5), Y, Z, 20.0, 11.5), [2.8] * 4)),
+                   lambda s: s.rpoly(rect_pts((X0 + 30.6, cy + 1.0, 0.7), Y, Z, 21.0, 13.0), [2.5] * 4)),
             "CMC_FLANGE", 3.2, X)
     # Gusset web linking flange to turret barrel at (cx, cy, cz) (Y in [cy-4.0, cy+4.0] -> clears M2.5 cap heads @ -78.5/-92.5!)
     extrude(d, ysk(d, cy - 4.0, "CMC_WEB",
@@ -379,9 +379,9 @@ def build_thumb_cmc_mount():
     rev_y(d, "CMC_BRG_TOP", [(0.0, cy + 3.65), (R_MR52, cy + 3.65), (R_MR52, cy + 6.5), (0.0, cy + 6.5)], cx=cx, cz=cz, cut=True)
     rev_y(d, "CMC_BRG_BOT", [(0.0, cy - 6.5), (R_MR52, cy - 6.5), (R_MR52, cy - 3.65), (0.0, cy - 3.65)], cx=cx, cz=cz, cut=True)
 
-    # 2x M2.5 radial mounting bores (Y = -78.5, -92.5) + unobstructed Ø3.6 mm thumb Bowden pass-through at (Y = -86.0, Z = 0.0)!
+    # 2x M2.5 radial mounting bores @ Z=-2.2 (3.0 mm below turret barrel underside!) + unobstructed Ø3.6 mm thumb Bowden pass-through
     extrude(d, xsk(d, X0 + 30.0, "CMC_M25",
-                   lambda s: [s.circle((X0 + 30.0, -78.5, 0.0), 1.4), s.circle((X0 + 30.0, -92.5, 0.0), 1.4)]),
+                   lambda s: [s.circle((X0 + 30.0, -78.5, -2.2), 1.4), s.circle((X0 + 30.0, -92.5, -2.2), 1.4)]),
             "CMC_M25", 5.5, X, cut=True)
     extrude(d, xsk(d, X0 + 30.0, "CMC_BOWDEN_PASS",
                    lambda s: s.circle((X0 + 30.0, -86.0, 0.0), 1.8)),
@@ -394,7 +394,7 @@ def build_thumb_cmc_carrier():
     """Stout moving thumb CMC carrier in turret frame (origin = cmc_xyz, rotated by rot_y(-opp_deg)).
 
     Uses exact 3D circular-profile sweeps (swFmSweep / swFmSweepCut) along u_flex = H5.thumb_flex_axis_in_carrier()
-    so the flexion bore aligns with thumb_prox to 0.000 deg with >= 3.1 mm radial wall (~1,000 mm^3 solid body).
+    so the flexion bore aligns with thumb_prox with >= 2.8 mm radial wall (~547 mm^3 solid body).
     """
     name = "hand_thumb_cmc_carrier_left"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
@@ -614,7 +614,7 @@ def build_finger_dist(fname: str):
 
 
 def build_thumb_prox():
-    """North Star 34 mm opposable thumb proximal phalanx with 8.2 mm CMC fork (fits 7.0 mm carrier boss) and IP fork."""
+    """North Star 34 mm opposable thumb proximal phalanx with 9.2 mm CMC fork (fits 6.4 mm carrier boss) and IP fork."""
     name = "hand_thumb_prox"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
     L1 = H5.THUMB["l_prox"]
@@ -704,7 +704,7 @@ def main():
     vols = {}
     try:
         for k in sel:
-            log(f"\n==== NORTH STAR HAND v3: {k} ====")
+            log(f"\n==== NORTH STAR HAND v5: {k} ====")
             vols[k] = round(JOBS[k](), 2)
         summary_path = HAND_WIP / "hand_5finger_vol_summary.json"
         if not sys.argv[1:]:
@@ -713,7 +713,7 @@ def main():
             existing = json.loads(summary_path.read_text(encoding="utf8")) if summary_path.exists() else {}
             existing.update(vols)
         summary_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf8")
-        log(f"\nALL NORTH STAR HAND v3 PARTS DONE: {vols}")
+        log(f"\nALL NORTH STAR HAND v5 PARTS DONE: {vols}")
     finally:
         close_sw()
 

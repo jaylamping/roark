@@ -1,4 +1,4 @@
-"""5-Finger Layout 2A Anthropomorphic Hand Kinematics & Pinch-Opposition Verifier (v3, Torso Frame, mm).
+"""5-Finger Layout 2A Anthropomorphic Hand Kinematics & Pinch-Opposition Verifier (v5, Torso Frame, mm).
 
 Scales the verified closed-loop double-4-bar linkage (from solve_4bar.py) across all 4 fingers
 matching cad/hand/hand_requirements.md:
@@ -200,7 +200,7 @@ def thumb_kinematics(opp_deg: float, flex_deg: float):
 
 
 def verify_hand() -> bool:
-    print("=== 5-Finger Layout 2A Anthropomorphic Hand Verification (v3) ===")
+    print("=== 5-Finger Layout 2A Anthropomorphic Hand Verification (v5) ===")
     all_ok = True
     for name in ("index", "middle", "ring", "pinky"):
         f = FINGERS[name]

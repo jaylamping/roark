@@ -120,7 +120,7 @@ def load_mesh(path: Path) -> trimesh.Trimesh:
 
 
 def main() -> int:
-    print("=== v4 5-Finger Hand Comprehensive Audit (22 STLs + Wrist Yoke + Full Cylinders/Drivers + Pinch) ===")
+    print("=== v5 5-Finger Hand Comprehensive Audit (22 STLs + Wrist Yoke + Full Cylinders/Seats + Pinch) ===")
     chassis = load_mesh(HAND_STL / "hand_palm_chassis_left.STL")
     cover = load_mesh(HAND_STL / "hand_palm_cover_left.STL")
     cmc = load_mesh(HAND_STL / "hand_thumb_cmc_mount_left.STL")
@@ -214,9 +214,10 @@ def main() -> int:
     all_ok &= ok_ptfe
     print(f"  [CYL]   4x Finger PTFE Ø1.60 mm : worst={worst_ptfe:.2f} mm^3 -> {'PASS' if ok_ptfe else 'FAIL'}")
 
-    # 3e. 8x MCP dorsal-entry M2.5 cap heads (Ø4.5, Z=-8.7..-6.2) + Ø2.5 driver path (Z=-25..-6.2)
+    # 3e. 8x MCP dorsal-entry M2.5 cap heads (Ø4.5) + driver paths + 100% bearing seat coverage check!
     worst_drv = 0.0
     ok_drv_all = True
+    min_seat_pct = 100.0
     for fname in ("index", "middle", "ring", "pinky"):
         f = H5.FINGERS[fname]
         for dx in (-3.6, 3.6):
@@ -228,9 +229,39 @@ def main() -> int:
                 ok_b, vb = overlap_vol_mm3(body, clevises[fname])
                 ok_drv_all &= ok_a and ok_b
                 worst_drv = max(worst_drv, va, vb)
-    ok_drv = ok_drv_all and worst_drv <= 0.05
+            # Sample 36 points on head bearing annulus (r = 1.65..2.15 mm) at Z = -6.05 & -4.35 -> verify 100% solid seat!
+            ang = np.linspace(0, 2 * math.pi, 36, endpoint=False)
+            ring_pts = np.array([
+                [sx + r * math.cos(a), -121.6 + r * math.sin(a), z_s]
+                for r in (1.65, 2.15) for z_s in (-6.05, -4.35) for a in ang
+            ])
+            pct = 100.0 * float(chassis.contains(ring_pts).mean())
+            min_seat_pct = min(min_seat_pct, pct)
+    ok_drv = ok_drv_all and worst_drv <= 0.05 and min_seat_pct >= 99.0
     all_ok &= ok_drv
-    print(f"  [CYL]   8x MCP M2.5 head+driver : worst={worst_drv:.2f} mm^3 -> {'PASS' if ok_drv else 'FAIL'}")
+    print(f"  [CYL]   8x MCP M2.5 head+seat   : worst={worst_drv:.2f} mm^3, min_seat={min_seat_pct:.1f}% -> {'PASS' if ok_drv else 'FAIL'}")
+
+    # 3f. 2x Thumb CMC radial M2.5 cap heads (Ø4.5 x 2.5 on flange face X0+33.85) + full radial insertion paths + 100% seat!
+    worst_cmc_scr = 0.0
+    ok_cmc_scr_all = True
+    min_cmc_seat = 100.0
+    for sy in (-78.5, -92.5):
+        head_ins = make_cyl_mesh((H5.X0 + 33.85, sy, -2.2), (H5.X0 + 56.0, sy, -2.2), radius=2.25)
+        shank_c = make_cyl_mesh((H5.X0 + 30.65, sy, -2.2), (H5.X0 + 33.85, sy, -2.2), radius=1.25)
+        for body in (head_ins, shank_c):
+            for part in (cmc, chassis, cover):
+                ok_p, vp = overlap_vol_mm3(body, part)
+                ok_cmc_scr_all &= ok_p
+                worst_cmc_scr = max(worst_cmc_scr, vp)
+        ang = np.linspace(0, 2 * math.pi, 36, endpoint=False)
+        ring_c = np.array([
+            [H5.X0 + 33.6, sy + r * math.cos(a), -2.2 + r * math.sin(a)]
+            for r in (1.65, 2.15) for a in ang
+        ])
+        min_cmc_seat = min(min_cmc_seat, 100.0 * float(cmc.contains(ring_c).mean()))
+    ok_cmc_scr = ok_cmc_scr_all and worst_cmc_scr <= 0.05 and min_cmc_seat >= 99.0
+    all_ok &= ok_cmc_scr
+    print(f"  [CYL]   2x CMC M2.5 head+seat   : worst={worst_cmc_scr:.2f} mm^3, min_seat={min_cmc_seat:.1f}% -> {'PASS' if ok_cmc_scr else 'FAIL'}")
 
     # 4. All 4 size-specific fingers across 0/20/45/70/90 deg + Pin A/C + Bar 1 (prox & mid) + Bar 2 (mid & dist)
     finger_meshes = {}
@@ -368,7 +399,7 @@ def main() -> int:
         print(f"  [PINCH]  thumb <-> {target:6s} full : deterministic gap = {best[0]:.2f} mm, max 6-pair overlap = {best[2]:.2f} mm^3 "
               f"@ ({target}={best[1]} deg, opp={opp0:.0f}, tflex={tf0:.0f}) -> {'PASS' if ok_p else 'FAIL'}")
 
-    print(f"  OVERALL v4 HAND AUDIT: {'PASS' if all_ok else 'FAIL'}")
+    print(f"  OVERALL v5 HAND AUDIT: {'PASS' if all_ok else 'FAIL'}")
     return 0 if all_ok else 1
 
 
