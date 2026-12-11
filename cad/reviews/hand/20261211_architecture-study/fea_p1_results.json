@@ -1,0 +1,62 @@
+{
+  "p1_sleeve_5kg": {
+    "case": "p1_sleeve_5kg",
+    "file": "forearm_p1_rs00_sleeve_left.SLDPRT",
+    "nodes": 17621,
+    "elements": 9369,
+    "vm_raw_mpa": 14.31,
+    "vm_p999_mpa": 1.75,
+    "vm_away_mpa": 2.34,
+    "peak_xyz_mm": [
+      192.8,
+      115.6,
+      -29.8
+    ],
+    "layer_tensile_mpa": 1.37,
+    "sf_bulk": 21.38,
+    "sf_layer": 27.76,
+    "max_disp_mm": 0.0,
+    "pass_sf2": true,
+    "elapsed_s": 23.1
+  },
+  "p1_collar_5kg_torque": {
+    "case": "p1_collar_5kg_torque",
+    "file": "forearm_p1_yaw_collar_left.SLDPRT",
+    "nodes": 19022,
+    "elements": 10256,
+    "vm_raw_mpa": 6.97,
+    "vm_p999_mpa": 4.01,
+    "vm_away_mpa": 5.22,
+    "peak_xyz_mm": [
+      206.0,
+      71.7,
+      -34.9
+    ],
+    "layer_tensile_mpa": 2.04,
+    "sf_bulk": 9.57,
+    "sf_layer": 18.6,
+    "max_disp_mm": 0.0,
+    "pass_sf2": true,
+    "elapsed_s": 44.3
+  },
+  "p1_cartridge_5kg_torque": {
+    "case": "p1_cartridge_5kg_torque",
+    "file": "forearm_p1_lower_cartridge_left.SLDPRT",
+    "nodes": 21409,
+    "elements": 11376,
+    "vm_raw_mpa": 16.89,
+    "vm_p999_mpa": 12.79,
+    "vm_away_mpa": 16.89,
+    "peak_xyz_mm": [
+      193.8,
+      -15.1,
+      21.8
+    ],
+    "layer_tensile_mpa": 3.97,
+    "sf_bulk": 2.96,
+    "sf_layer": 9.58,
+    "max_disp_mm": 0.0,
+    "pass_sf2": true,
+    "elapsed_s": 17.7
+  }
+}

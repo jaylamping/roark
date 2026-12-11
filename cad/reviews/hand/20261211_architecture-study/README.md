@@ -20,8 +20,11 @@ Architecture trade study for Roark's anthropomorphic 5-finger hands, 2-DOF paral
    - Verified 4-bar synthesis (`mu_min = 44.5 deg` Loop 1, `60.9 deg` Loop 2): [solve_4bar.py](../../../scripts/hand/solve_4bar.py).
    - Full spec and Phase 1 bench rig gate: [hand_requirements.md](../../../hand/hand_requirements.md).
 
-## Concept renders
+## Concept renders and SolidWorks verification
 
 - **Forearm P1 vs. P2 X-Ray Packaging:** [forearm_p1_vs_p2_xray.jpg](forearm_p1_vs_p2_xray.jpg)
 - **Forearm P1 vs. P2 North Star Exterior:** [forearm_p1_vs_p2_exterior.jpg](forearm_p1_vs_p2_exterior.jpg)
 - **Layout 2A Forearm, 2-DOF Wrist, and Ultra-Slim Hand (Exterior & X-Ray):** [layout_2a_hand_wrist.jpg](layout_2a_hand_wrist.jpg)
+- **Option P1 Forearm Real SolidWorks STLs (7 parts, 349.3 g solid PET-GF15):** [forearm_p1_stl_renders.png](forearm_p1_stl_renders.png)
+- **Phase 1 Single-Finger + 60 deg Bowden Bench Rig Real SolidWorks STLs (9 parts, 17.7 g finger):** [phase1_rig_renders.png](phase1_rig_renders.png)
+- **Option P1 5 kg + 14 N.m SolidWorks FEA Results (min Bulk SF 2.96, min Layer SF 9.58, all PASS):** [fea_p1_results.json](fea_p1_results.json)
