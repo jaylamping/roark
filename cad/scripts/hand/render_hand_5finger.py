@@ -1,7 +1,6 @@
-"""4-Panel Studio Renderer & Mass/Envelope Check for the 19 mm Motor-Free 5-Finger Layout 2A Hand (Real SolidWorks STLs)."""
+"""4-Panel Studio Renderer & Mass/Envelope Check for the v2 19 mm Motor-Free 5-Finger Hand (100% Real SolidWorks STLs)."""
 from __future__ import annotations
 
-import json
 import math
 import struct
 import sys
@@ -47,12 +46,7 @@ def ry(deg: float) -> np.ndarray:
     return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]], dtype=np.float32)
 
 
-def rz(deg: float) -> np.ndarray:
-    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]], dtype=np.float32)
-
-
-def make_cylinder(p0, p1, r: float, segs: int = 10) -> np.ndarray:
+def make_cylinder(p0, p1, r: float, segs: int = 8) -> np.ndarray:
     p0, p1 = np.asarray(p0, dtype=np.float32), np.asarray(p1, dtype=np.float32)
     axis = p1 - p0
     L = float(np.linalg.norm(axis))
@@ -78,61 +72,49 @@ def make_tube_path(pts: list[np.ndarray], r: float, segs: int = 8) -> np.ndarray
     return np.concatenate(parts, axis=0) if parts else np.zeros((0, 3, 3), dtype=np.float32)
 
 
-FINGER_SPLAY_DEG = {"index": 4.5, "middle": 0.5, "ring": -3.5, "pinky": -7.5}
-
-
-def pose_finger_meshes(meshes: dict, fname: str, mcp_deg: float, splay: bool = False) -> list[tuple[np.ndarray, tuple[int, int, int]]]:
+def pose_finger_meshes(meshes: dict, fname: str, mcp_deg: float) -> list[tuple[np.ndarray, tuple[int, int, int]]]:
     f = H5.FINGERS[fname]
+    tag = f["part_tag"]
     res = H5.solve_finger_curl(fname, mcp_deg)
     assert res is not None
-    pip_deg, dip_deg, _, _ = res
-    s = f["scale"]
+    pip_deg, dip_deg, _, _, _, _ = res
 
-    # Local finger frame: origin = MCP, -Y distal, +Z palmar; positive flexion curls toward +Z -> rx(-angle)
     origin = np.array([f["x"], f["y_mcp"], f["z"]], dtype=np.float32)
-    Rs = rz(FINGER_SPLAY_DEG[fname]) if splay else np.eye(3, dtype=np.float32)
-    R1 = Rs @ rx(-mcp_deg)
-    R2 = Rs @ rx(-(mcp_deg + pip_deg))
-    R3 = Rs @ rx(-(mcp_deg + pip_deg + dip_deg))
+    R1 = rx(-mcp_deg)
+    R2 = rx(-(mcp_deg + pip_deg))
+    R3 = rx(-(mcp_deg + pip_deg + dip_deg))
 
-    p_prox = (meshes["finger_prox"] * s) @ R1.T + origin
+    p_prox = meshes[f"prox_{tag}"] @ R1.T + origin
     pip_pos = origin + R1 @ np.array([0.0, -f["l1"], 0.0], dtype=np.float32)
-    p_mid = (meshes["finger_mid"] * s) @ R2.T + pip_pos
+    p_mid = meshes[f"mid_{tag}"] @ R2.T + pip_pos
     dip_pos = pip_pos + R2 @ np.array([0.0, -f["l2"], 0.0], dtype=np.float32)
-    p_dist = (meshes["finger_dist"] * s) @ R3.T + dip_pos
-
-    # Matte-black cylindrical knuckle joint collars (MR52ZZ bearing barrels at MCP/PIP/DIP)
-    x_axis = Rs @ np.array([1.0, 0.0, 0.0], dtype=np.float32)
-    j_mcp = make_cylinder(origin - x_axis * (6.8 * s), origin + x_axis * (6.8 * s), 4.6 * s, segs=12)
-    j_pip = make_cylinder(pip_pos - x_axis * (6.0 * s), pip_pos + x_axis * (6.0 * s), 4.1 * s, segs=12)
-    j_dip = make_cylinder(dip_pos - x_axis * (5.3 * s), dip_pos + x_axis * (5.3 * s), 3.6 * s, segs=12)
+    p_dist = meshes[f"dist_{tag}"] @ R3.T + dip_pos
 
     return [
         (p_prox, (104, 110, 120)),   # Dark Grey PET-GF15
         (p_mid,  (104, 110, 120)),   # Dark Grey PET-GF15
         (p_dist, (42, 46, 54)),      # Matte Black fingertip
-        (j_mcp,  (34, 38, 44)),      # Matte Black knuckle barrel
-        (j_pip,  (34, 38, 44)),
-        (j_dip,  (34, 38, 44)),
     ]
 
 
 def pose_thumb_meshes(meshes: dict, opp_deg: float, flex_deg: float) -> list[tuple[np.ndarray, tuple[int, int, int]]]:
     t = H5.THUMB
-    origin = np.array(t["cmc_xyz"], dtype=np.float32)
-    R_cmc = rx(-t["base_cant_x_deg"]) @ rz(t["base_cant_z_deg"]) @ ry(-opp_deg)
-    R1 = R_cmc @ rx(-flex_deg)
-    R2 = R_cmc @ rx(-(flex_deg * 1.85))
+    cx, cy, cz = t["cmc_xyz"]
+    fo, Rc_tup, _, _, _ = H5.thumb_kinematics(opp_deg, flex_deg)
+    R_opp = ry(-opp_deg)
+    R_c = np.array(Rc_tup, dtype=np.float32)
+    R1 = R_c @ rx(-flex_deg)
+    R2 = R_c @ rx(-(flex_deg * (1.0 + t["ip_ratio"])))
 
-    p_prox = meshes["thumb_prox"] @ R1.T + origin
-    ip_pos = origin + R1 @ np.array([0.0, -t["l_prox"], 0.0], dtype=np.float32)
+    p_car = meshes["thumb_carrier"] @ R_opp.T + np.array([cx, cy, cz], dtype=np.float32)
+    fo_v = np.array(fo, dtype=np.float32)
+    p_prox = meshes["thumb_prox"] @ R1.T + fo_v
+    ip_pos = fo_v + R1 @ np.array([0.0, -t["l_prox"], 0.0], dtype=np.float32)
     p_dist = meshes["thumb_dist"] @ R2.T + ip_pos
-    x_axis = R1 @ np.array([1.0, 0.0, 0.0], dtype=np.float32)
-    j_ip = make_cylinder(ip_pos - x_axis * 6.5, ip_pos + x_axis * 6.5, 4.4, segs=12)
     return [
+        (p_car,  (48, 52, 60)),
         (p_prox, (104, 110, 120)),
         (p_dist, (42, 46, 54)),
-        (j_ip,   (34, 38, 44)),
     ]
 
 
@@ -144,57 +126,53 @@ def build_hand_scene(
     include_wrist_forearm: bool = False,
     explode_cover: bool = False,
     show_bowdens: bool = False,
-    splay: bool = False,
 ):
     items = []
     if include_wrist_forearm:
-        if "cartridge" in meshes:
-            items.append((meshes["cartridge"], (98, 104, 114)))
-        if "base_yoke" in meshes:
-            items.append((meshes["base_yoke"], (44, 48, 56)))
-        if "spider" in meshes:
-            items.append((meshes["spider"], (198, 202, 210)))
-        if "palm_yoke" in meshes:
-            items.append((meshes["palm_yoke"], (44, 48, 56)))
+        for k, col in (
+            ("cartridge", (98, 104, 114)),
+            ("base_yoke", (44, 48, 56)),
+            ("spider",    (198, 202, 210)),
+            ("palm_yoke", (44, 48, 56)),
+        ):
+            if k in meshes:
+                items.append((meshes[k], col))
 
     items.append((meshes["palm_chassis"], (104, 110, 120)))
     cover_off = np.array([0.0, 0.0, 26.0], dtype=np.float32) if explode_cover else np.zeros(3, dtype=np.float32)
     cov = meshes["palm_cover"] + cover_off
-    # Highlight the 3 anatomical North Star palmar grip pad islands (outside the central & distal creases)
     cc = cov.mean(axis=1) - cover_off
     cx, cy, cz = cc[:, 0] - X0, cc[:, 1], cc[:, 2]
-    in_thenar = (cx > 9.0) & (cx < 32.0) & (cy < -74.0) & (cy > -108.0) & (cz > 6.5)
-    in_hypo = (cx < -9.0) & (cx > -31.0) & (cy < -76.0) & (cy > -108.0) & (cz > 6.5)
-    in_distal = (np.abs(cx) < 31.0) & (cy < -114.5) & (cy > -130.5) & (cz > 6.0)
+    in_thenar = (cx > 9.0) & (cx < 29.0) & (cy < -74.0) & (cy > -106.0) & (cz > 6.5)
+    in_hypo = (cx < -9.0) & (cx > -31.0) & (cy < -76.0) & (cy > -106.0) & (cz > 6.5)
+    in_distal = (np.abs(cx) < 31.0) & (cy < -111.5) & (cy > -122.5) & (cz > 6.0)
     is_pad = in_thenar | in_hypo | in_distal
     items.append((cov[~is_pad], (104, 110, 120)))
     items.append((cov[is_pad],  (40, 46, 56)))
     items.append((meshes["thumb_cmc"], (44, 48, 56)))
 
     for fname in ("index", "middle", "ring", "pinky"):
-        items.extend(pose_finger_meshes(meshes, fname, curls[fname], splay=splay))
+        items.extend(pose_finger_meshes(meshes, fname, curls[fname]))
     items.extend(pose_thumb_meshes(meshes, thumb_opp, thumb_flex))
 
     if show_bowdens:
-        # 6x white PTFE Ø1.6 mm Bowden sheaths fanning from wrist entry (X0, -58.5, 0) into 4 MCPs + 2 thumb drives
+        # 4x finger PTFE sheaths routed through centered wrist tunnel (Y=-58.5, Z=0) -> bay -> PTFE ports
         for fname in ("index", "middle", "ring", "pinky"):
             f = H5.FINGERS[fname]
             pts = [
-                np.array([X0, -36.0, 0.0], dtype=np.float32),
-                np.array([X0 + (f["x"] - X0) * 0.15, -62.0, 0.5], dtype=np.float32),
-                np.array([X0 + (f["x"] - X0) * 0.72, -98.0, 0.5], dtype=np.float32),
-                np.array([f["x"], f["y_mcp"] + 12.0, 0.5], dtype=np.float32),
+                np.array([X0, -58.5, 0.0], dtype=np.float32),
+                np.array([X0 + (f["x"] - X0) * 0.25, -72.0, 0.0], dtype=np.float32),
+                np.array([f["x"], -121.0, 0.0], dtype=np.float32),
+                np.array([f["x"], f["y_mcp"] + 5.0, 0.0], dtype=np.float32),
             ]
-            items.append((make_tube_path(pts, 0.9, segs=8), (235, 240, 250)))
-        # 2x thumb Bowden tubes
-        for dz in (-1.2, 1.2):
+            items.append((make_tube_path(pts, 0.85, segs=8), (235, 240, 250)))
+        for dz in (-1.0, 1.0):
             pts = [
-                np.array([X0 + 2.0, -36.0, dz], dtype=np.float32),
-                np.array([X0 + 8.0, -64.0, 0.5 + dz * 0.5], dtype=np.float32),
-                np.array([X0 + 24.0, -86.0, 1.0 + dz * 0.5], dtype=np.float32),
-                np.array([X0 + 34.0, -102.0, 4.0 + dz * 0.5], dtype=np.float32),
+                np.array([X0 + 1.5, -58.5, dz], dtype=np.float32),
+                np.array([X0 + 10.0, -74.0, dz * 0.5], dtype=np.float32),
+                np.array([X0 + 30.5, -86.0, 0.0], dtype=np.float32),
             ]
-            items.append((make_tube_path(pts, 0.9, segs=8), (235, 240, 250)))
+            items.append((make_tube_path(pts, 0.85, segs=8), (235, 240, 250)))
 
     return items
 
@@ -212,7 +190,6 @@ def render_scene(items, width, height, elev_deg, azim_deg, title, subtitle) -> I
     span = max(float(np.ptp(rel_all @ cam_right)), float(np.ptp(rel_all @ cam_up)), 1.0)
     scale = min(width, height) * 0.80 / span
 
-    # Camera-relative 3-point studio lighting so both palmar and dorsal views read with crisp specular/rim contrast
     l1 = 0.55 * cam_dir + 0.52 * cam_up + 0.45 * cam_right; l1 /= np.linalg.norm(l1)
     l2 = 0.25 * cam_dir + 0.15 * cam_up - 0.72 * cam_right; l2 /= np.linalg.norm(l2)
 
@@ -260,15 +237,18 @@ def render_scene(items, width, height, elev_deg, azim_deg, title, subtitle) -> I
 
 def main():
     meshes = {
-        "palm_chassis": load_stl(HAND_STL / "hand_palm_chassis_left.STL"),
-        "palm_cover":   load_stl(HAND_STL / "hand_palm_cover_left.STL"),
-        "thumb_cmc":    load_stl(HAND_STL / "hand_thumb_cmc_mount_left.STL"),
-        "finger_prox":  load_stl(HAND_STL / "hand_finger_prox_78.STL"),
-        "finger_mid":   load_stl(HAND_STL / "hand_finger_mid_78.STL"),
-        "finger_dist":  load_stl(HAND_STL / "hand_finger_dist_78.STL"),
-        "thumb_prox":   load_stl(HAND_STL / "hand_thumb_prox.STL"),
-        "thumb_dist":   load_stl(HAND_STL / "hand_thumb_dist.STL"),
+        "palm_chassis":  load_stl(HAND_STL / "hand_palm_chassis_left.STL"),
+        "palm_cover":    load_stl(HAND_STL / "hand_palm_cover_left.STL"),
+        "thumb_cmc":     load_stl(HAND_STL / "hand_thumb_cmc_mount_left.STL"),
+        "thumb_carrier": load_stl(HAND_STL / "hand_thumb_cmc_carrier_left.STL"),
+        "thumb_prox":    load_stl(HAND_STL / "hand_thumb_prox.STL"),
+        "thumb_dist":    load_stl(HAND_STL / "hand_thumb_dist.STL"),
     }
+    for tag in ("78", "86", "80", "64"):
+        meshes[f"prox_{tag}"] = load_stl(HAND_STL / f"hand_finger_prox_{tag}.STL")
+        meshes[f"mid_{tag}"]  = load_stl(HAND_STL / f"hand_finger_mid_{tag}.STL")
+        meshes[f"dist_{tag}"] = load_stl(HAND_STL / f"hand_finger_dist_{tag}.STL")
+
     for k, p in (
         ("cartridge", P1_STL / "forearm_p1_lower_cartridge_left.STL"),
         ("base_yoke", WRIST_STL / "hand_wrist_base_yoke_left.STL"),
@@ -282,43 +262,41 @@ def main():
         return abs(float(np.einsum("ij,ij->i", tris[:, 0], np.cross(tris[:, 1], tris[:, 2])).sum())) / 6.0
 
     rho = 1.43e-3
-    m_palm = (stl_vol_mm3(meshes["palm_chassis"]) + stl_vol_mm3(meshes["palm_cover"]) + stl_vol_mm3(meshes["thumb_cmc"])) * rho
-    m_f78 = (stl_vol_mm3(meshes["finger_prox"]) + stl_vol_mm3(meshes["finger_mid"]) + stl_vol_mm3(meshes["finger_dist"])) * rho
-    m_fingers = m_f78 * (1.0**3 + 1.077**3 + 1.0**3 + 0.82**3)
+    m_palm = sum(stl_vol_mm3(meshes[k]) for k in ("palm_chassis", "palm_cover", "thumb_cmc", "thumb_carrier")) * rho
+    m_fingers = sum(stl_vol_mm3(meshes[f"{p}_{t}"]) for t in ("78", "86", "80", "64") for p in ("prox", "mid", "dist")) * rho
     m_thumb = (stl_vol_mm3(meshes["thumb_prox"]) + stl_vol_mm3(meshes["thumb_dist"])) * rho
     m_total_solid = m_palm + m_fingers + m_thumb
-    print(f"=== 5-Finger Motor-Free Hand Mass (PET-GF15 100% solid / ~70% printed) ===")
-    print(f"  Palm + cover + thumb CMC: {m_palm:.1f} g solid / {m_palm*0.70:.1f} g printed")
-    print(f"  4 Fingers (Index/Mid/Ring/Pinky): {m_fingers:.1f} g solid / {m_fingers*0.70:.1f} g printed")
-    print(f"  Opposable Thumb: {m_thumb:.1f} g solid / {m_thumb*0.70:.1f} g printed")
-    print(f"  TOTAL PRINTED PLASTIC: {m_total_solid:.1f} g solid / {m_total_solid*0.70:.1f} g printed (+ ~25 g pins/MR52ZZ/springs)")
+    print(f"=== v2 5-Finger Motor-Free Hand Mass (PET-GF15 100% solid / ~70% printed) ===")
+    print(f"  Palm + cover + thumb CMC + carrier: {m_palm:.1f} g solid / {m_palm*0.70:.1f} g printed")
+    print(f"  4 Size-Specific Fingers (78/86/80/64): {m_fingers:.1f} g solid / {m_fingers*0.70:.1f} g printed")
+    print(f"  Opposable Thumb (prox + dist): {m_thumb:.1f} g solid / {m_thumb*0.70:.1f} g printed")
+    print(f"  TOTAL PRINTED PLASTIC: {m_total_solid:.1f} g solid / {m_total_solid*0.70:.1f} g printed")
 
     W_P, H_P = 800, 620
     p1 = render_scene(
-        build_hand_scene(meshes, {"index": 6, "middle": 8, "ring": 10, "pinky": 14}, 18, 8,
-                         include_wrist_forearm=True, splay=True),
+        build_hand_scene(meshes, {"index": 6, "middle": 8, "ring": 10, "pinky": 14}, 10, 5, include_wrist_forearm=True),
         W_P, H_P, elev_deg=6, azim_deg=16,
-        title="1. Full Left Forearm + 2-DOF Wrist + 5-Finger Hand (North Star)",
-        subtitle="Real SolidWorks STLs: Option P1 Cartridge + v3 U-Joint Wrist + Sculpted 19 mm Hand",
+        title="1. Full Left Forearm + 2-DOF Wrist + 5-Finger Hand (v2 North Star)",
+        subtitle="100% Real SolidWorks STLs: Option P1 + v3 Wrist + 19.0 mm Zero-Clash Hand",
     )
     p2 = render_scene(
-        build_hand_scene(meshes, {"index": 57, "middle": 28, "ring": 38, "pinky": 48}, 56, 36, include_wrist_forearm=False),
+        build_hand_scene(meshes, {"index": 58, "middle": 28, "ring": 38, "pinky": 48}, 54, 5, include_wrist_forearm=False),
         W_P, H_P, elev_deg=8, azim_deg=48,
-        title="2. Precision Pinch Pose (Thumb <-> Index = 1.22 mm)",
-        subtitle="Solved via solve_hand_5finger.py: Index=57 deg, Thumb Opp=56 deg / Flex=36 deg",
+        title="2. Precision Pad-to-Pad Pinch (Thumb <-> Index = 1.75 mm)",
+        subtitle="Physical World-Y CMC Turret + Moving Carrier: Index=58 deg, Opp=54 deg, Flex=5 deg",
     )
     p3 = render_scene(
-        build_hand_scene(meshes, {"index": 76, "middle": 78, "ring": 80, "pinky": 82}, 65, 58, include_wrist_forearm=False),
+        build_hand_scene(meshes, {"index": 76, "middle": 78, "ring": 80, "pinky": 82}, 70, 55, include_wrist_forearm=False),
         W_P, H_P, elev_deg=12, azim_deg=-148,
-        title="3. Power Grasp & Dorsal North Star Profile (19 mm Slim Palm)",
-        subtitle="Dark Grey + Matte Black sculpted phalanges with recessed internal 4-bar linkage slots",
+        title="3. Power Grasp & Dorsal North Star Profile (19.0 mm Slim Palm)",
+        subtitle="Complementary Clevis-Fork + Tang Joints w/ Solver-Matched 4-Bar Horns",
     )
     p4 = render_scene(
-        build_hand_scene(meshes, {"index": 12, "middle": 14, "ring": 16, "pinky": 20}, 22, 12,
+        build_hand_scene(meshes, {"index": 10, "middle": 12, "ring": 14, "pinky": 18}, 15, 8,
                          include_wrist_forearm=False, explode_cover=True, show_bowdens=True),
         W_P, H_P, elev_deg=10, azim_deg=34,
-        title="4. Exploded Clamshell Palm — Motor-Free 6x Bowden Routing",
-        subtitle="Removable palmar cover (6x M2.5) exposes 6x Ø1.6 mm PTFE sheaths to 4x MCPs + 2-DOF thumb",
+        title="4. Exploded Clamshell Palm — Monolithic Wrist Root & 6x Bowdens",
+        subtitle="All 4x M3 wrist bolts + Ø9.5 tunnel on chassis; continuous bay to all 4 MCPs + thumb",
     )
     canvas = Image.new("RGB", (W_P * 2, H_P * 2), (20, 24, 30))
     canvas.paste(p1, (0, 0))
