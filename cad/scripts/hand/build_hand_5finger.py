@@ -65,7 +65,7 @@ PALM_LOFT = [
 ]
 
 COVER_Y_MAX = -69.2     # 0.2 mm clear of monolithic wrist root collar ending at -69.0
-COVER_Y_MIN = -121.0    # Distal cover edge
+COVER_Y_MIN = -124.8    # Flush distal palmar brow meeting the modular MCP knuckle line cleanly!
 COVER_M25_PTS = [
     (X0 - 22.0, -75.0), (X0 + 21.0, -75.0),
     (X0 - 28.0, -100.0), (X0 + 22.0, -100.0),
@@ -257,18 +257,32 @@ def build_palm_cover():
                    ])),
             "CMC_COVER_STEP", 15.0, X, cut=True)
 
-    # Recessed anatomical palm creases dividing the 3 North Star palmar grip pads
+    # Organic North Star curved palmar creases carving the 3 signature sculpted grip pads (thenar, hypothenar, distal bar)
     extrude(d, zsk(d, 10.5, "PALM_CREASE_MID",
-                   lambda s: s.rpoly([
-                       (X0 - 7.0, -76.0, 10.5),
-                       (X0 + 6.0, -76.0, 10.5),
-                       (X0 + 8.5, -105.0, 10.5),
-                       (X0 - 9.5, -105.0, 10.5),
-                   ], [4.0] * 4)),
-            "PALM_CREASE_MID", 2.2, NZ, cut=True)
+                   lambda s: s.spline([
+                       (X0 - 5.5,  -75.0, 10.5),
+                       (X0 + 4.5,  -75.0, 10.5),
+                       (X0 + 5.0,  -91.0, 10.5),
+                       (X0 + 9.0, -106.5, 10.5),
+                       (X0 - 0.5, -108.5, 10.5),
+                       (X0 - 9.5, -106.5, 10.5),
+                       (X0 - 6.0,  -91.0, 10.5),
+                   ], closed=True)),
+            "PALM_CREASE_MID", 2.0, NZ, cut=True)
     extrude(d, zsk(d, 10.5, "PALM_CREASE_DIST",
-                   lambda s: s.rpoly(rect_pts((X0, -108.5, 10.5), X, Y, 62.0, 3.0), [1.2] * 4)),
-            "PALM_CREASE_DIST", 2.2, NZ, cut=True)
+                   lambda s: s.spline([
+                       (X0 - 33.0, -108.0, 10.5),
+                       (X0 - 14.0, -110.5, 10.5),
+                       (X0 +  0.0, -111.5, 10.5),
+                       (X0 + 14.0, -110.5, 10.5),
+                       (X0 + 33.0, -108.0, 10.5),
+                       (X0 + 33.0, -110.8, 10.5),
+                       (X0 + 14.0, -113.3, 10.5),
+                       (X0 +  0.0, -114.3, 10.5),
+                       (X0 - 14.0, -113.3, 10.5),
+                       (X0 - 33.0, -110.8, 10.5),
+                   ], closed=True)),
+            "PALM_CREASE_DIST", 2.0, NZ, cut=True)
 
     # 6x M2.5 counterbored cover mounting screws
     extrude(d, zsk(d, 2.0, "COVER_M25_CLR",
@@ -442,10 +456,13 @@ def build_finger_prox(fname: str):
     name = f"hand_finger_prox_{tag}"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
 
+    # Sculpted closed-shell North Star oval capsule (unbroken dorsal & palmar skin over internal 4-bar tunnel!)
     loft_organic_y(d, [
         (  4.4 * s, 5.2 * s, 5.2 * s, 4.6 * s, 4.6 * s, 2.0),
         (  0.0,     7.2 * s, 7.2 * s, 6.4 * s, 6.2 * s, 2.1),
-        (-L1 * 0.5, 6.6 * s, 6.6 * s, 6.0 * s, 5.7 * s, 2.0),
+        (-10.5 * s, 7.4 * s, 7.4 * s, 7.5 * s, 7.3 * s, 2.3),
+        (-L1 * 0.5, 7.1 * s, 7.1 * s, 7.5 * s, 7.3 * s, 2.3),
+        (-L1 + 8.0 * s, 7.0 * s, 7.0 * s, 7.3 * s, 7.1 * s, 2.3),
         ( -L1,      6.5 * s, 6.5 * s, 6.0 * s, 5.6 * s, 2.1),
         (-L1 - 4.4 * s, 4.8 * s, 4.8 * s, 4.6 * s, 4.2 * s, 2.0),
     ], "PROX_LOFT", cx=0.0, cz=0.0, n=36)
@@ -486,9 +503,9 @@ def build_finger_prox(fname: str):
                    lambda s_: s_.rpoly(rect_pts((-fork_w * 0.5, -L1 + 1.8 * s, 0.0), Y, Z, 15.5 * s, 19.0 * s), [2.2] * 4)),
             "PIP_FORK", fork_w, X, cut=True)
 
-    # 5. Continuous central Loop-1 coupler slot (3.2 mm wide, runs ALL THE WAY to Y = +5.5*s past Pin A!)
+    # 5. Internal enclosed Loop-1 coupler tunnel (3.2 mm wide, Z in [-5.8*s, +6.1*s] -> unbroken dorsal/palmar capsule skin!)
     extrude(d, xsk(d, -1.6, "PROX_BAR_SLOT",
-                   lambda s_: s_.rpoly(rect_pts((-1.6, -L1 * 0.5 + 3.0 * s, 0.0), Y, Z, L1 + 6.0 * s, 11.0 * s), [1.5] * 4)),
+                   lambda s_: s_.rpoly(rect_pts((-1.6, -L1 * 0.5 + 3.0 * s, 0.15 * s), Y, Z, L1 + 6.0 * s, 11.9 * s), [1.5] * 4)),
             "PROX_BAR_SLOT", 3.2, X, cut=True)
 
     # 6. Invariant Ø2.06 mm pin bores: MCP (0,0), PIP (-L1,0), Loop-2 Pin C (cy, cz)
@@ -509,10 +526,13 @@ def build_finger_mid(fname: str):
     name = f"hand_finger_mid_{tag}"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
 
+    # Sculpted closed-shell North Star oval capsule (unbroken dorsal & palmar armor over internal Loop-2 tunnel!)
     loft_organic_y(d, [
         (  3.4 * s, 4.4 * s, 4.4 * s, 3.6 * s, 4.0 * s, 2.0),
         (  0.0,     6.2 * s, 6.2 * s, 5.4 * s, 5.3 * s, 2.1),
-        (-L2 * 0.5, 5.8 * s, 5.8 * s, 5.3 * s, 4.9 * s, 2.0),
+        ( -6.5 * s, 6.6 * s, 6.6 * s, 6.8 * s, 7.4 * s, 2.3),
+        (-L2 * 0.5, 6.4 * s, 6.4 * s, 6.7 * s, 7.4 * s, 2.3),
+        (-L2 + 5.5 * s, 6.3 * s, 6.3 * s, 6.5 * s, 7.2 * s, 2.3),
         ( -L2,      5.7 * s, 5.7 * s, 5.1 * s, 4.7 * s, 2.1),
         (-L2 - 3.6 * s, 4.0 * s, 4.0 * s, 3.6 * s, 3.4 * s, 2.0),
     ], "MID_LOFT", cx=0.0, cz=0.0, n=36)
@@ -553,9 +573,9 @@ def build_finger_mid(fname: str):
                    lambda s_: s_.rpoly(rect_pts((-fork_w * 0.5, -L2 + 1.6 * s, 0.0), Y, Z, 14.0 * s, 15.0 * s), [2.2] * 4)),
             "DIP_FORK", fork_w, X, cut=True)
 
-    # 5. Continuous central coupler slot (3.2 mm wide, runs ALL THE WAY through Pin B horn & Loop-2 path!)
+    # 5. Internal enclosed Loop-2 coupler tunnel (3.2 mm wide, Z in [-6.1*s, +5.2*s] -> unbroken dorsal/palmar capsule skin!)
     extrude(d, xsk(d, -1.6, "MID_BAR_SLOT",
-                   lambda s_: s_.rpoly(rect_pts((-1.6, -L2 * 0.5 + 3.5 * s, 0.0), Y, Z, L2 + 10.0 * s, 11.0 * s), [1.5] * 4)),
+                   lambda s_: s_.rpoly(rect_pts((-1.6, -L2 * 0.5 + 3.5 * s, -0.45 * s), Y, Z, L2 + 10.0 * s, 11.3 * s), [1.5] * 4)),
             "MID_BAR_SLOT", 3.2, X, cut=True)
 
     # 6. Invariant Ø2.06 mm pin bores: PIP (0,0), DIP (-L2,0), Loop-1 Pin B (by, bz)
@@ -602,9 +622,9 @@ def build_finger_dist(fname: str):
                    ], [1.0] * 4)),
             "DIST_HORN_D", 2.0 * tang_half, X)
 
-    # 3. Central 2.4 mm coupler slot through Pin D horn extended to Y = -2.8 -> clears Loop-2 bar @ 90 deg with 0.00 mm^3!
+    # 3. Internal 2.4 mm coupler slot through Pin D horn (confined to tang so dorsal fingertip dome stays 100% smooth!)
     extrude(d, xsk(d, -1.2, "DIST_HORN_SLOT",
-                   lambda s_: s_.rpoly(rect_pts((-1.2, dy * 0.5 - 0.5, dz), Y, Z, dy + 8.5, 8.2), [1.0] * 4)),
+                   lambda s_: s_.rpoly(rect_pts((-1.2, dy * 0.5 + 0.2, dz + 0.4), Y, Z, dy + 6.8, 6.8), [1.0] * 4)),
             "DIST_HORN_SLOT", 2.4, X, cut=True)
 
     # 4. Invariant Ø2.06 mm pin bores: DIP (0,0) and Loop-2 Pin D (dy, dz)
@@ -622,10 +642,13 @@ def build_thumb_prox():
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
     L1 = H5.THUMB["l_prox"]
 
+    # Sculpted closed-shell North Star thumb proximal capsule (unbroken dorsal & palmar skin!)
     loft_organic_y(d, [
         (  3.8, 5.4, 5.4, 5.0, 4.6, 2.0),
         (  0.0, 7.8, 7.8, 7.0, 6.4, 2.1),
-        (-17.0, 7.1, 7.1, 6.4, 5.9, 2.0),
+        (-10.0, 7.6, 7.6, 7.4, 7.0, 2.3),
+        (-17.0, 7.3, 7.3, 7.4, 7.0, 2.3),
+        (-24.0, 7.1, 7.1, 7.0, 6.6, 2.3),
         ( -L1,  6.8, 6.8, 6.1, 5.6, 2.1),
         (-L1 - 4.2, 5.0, 5.0, 4.6, 4.2, 2.0),
     ], "TPROX_LOFT", cx=0.0, cz=0.0, n=36)
@@ -638,9 +661,9 @@ def build_thumb_prox():
     extrude(d, xsk(d, -3.5, "TIP_FORK",
                    lambda s: s.rpoly(rect_pts((-3.5, -L1 + 1.0, 0.0), Y, Z, 14.0, 16.0), [2.5] * 4)),
             "TIP_FORK", 7.0, X, cut=True)
-    # 3. Internal tendon slot (3.8 mm wide)
+    # 3. Enclosed internal tendon tunnel (3.8 mm wide, Z in [-3.6, +4.4] -> unbroken dorsal & palmar capsule skin!)
     extrude(d, xsk(d, -1.9, "TPROX_SLOT",
-                   lambda s: s.rpoly(rect_pts((-1.9, -L1 * 0.5, 1.0), Y, Z, L1 - 8.0, 8.6), [2.0] * 4)),
+                   lambda s: s.rpoly(rect_pts((-1.9, -L1 * 0.5, 0.4), Y, Z, L1 - 8.0, 8.0), [1.8] * 4)),
             "TPROX_SLOT", 3.8, X, cut=True)
     extrude(d, xsk(d, -9.0, "TPROX_PINS",
                    lambda s: [s.circle((-9.0, 0.0, 0.0), R_PIN2_FIT),
