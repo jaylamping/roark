@@ -1,0 +1,8 @@
+stress-ng: info:  [1928] setting to a 1 hour, 5 mins run per stressor
+stress-ng: info:  [1928] dispatching hogs: 2 vm, 2 cpu
+stress-ng: info:  [1938] vm: using 905.92M per stressor instance (total 1.77G of 3.50G available memory)
+stress-ng: info:  [1928] skipped: 0
+stress-ng: info:  [1928] passed: 4: vm (2) cpu (2)
+stress-ng: info:  [1928] failed: 0
+stress-ng: info:  [1928] metrics untrustworthy: 0
+stress-ng: info:  [1928] successful run completed in 1 hour, 4.73 secs

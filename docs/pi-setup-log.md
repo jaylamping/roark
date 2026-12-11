@@ -3,6 +3,25 @@
 What was set up on the robot's Pi and when ([pi-setup.md](pi-setup.md) section 13). Newest first. No addresses, keys or
 network names here: the repo is public.
 
+## 2026-12-10: PREEMPT_RT default boot, CAN FD HAT bench, first runtime deploy
+
+- **Default kernel switched to `PREEMPT_RT`:** backed up `/boot/firmware/config.txt` to `config.txt.before-robot-kernel`,
+  added `kernel=kernel8_rt.img` ([pi-setup.md](pi-setup.md) section 3), and rebooted. Verified
+  `6.18.60+rpt-rpi-v8-rt #1 SMP PREEMPT_RT Debian 1:6.18.60-1+rpt1 (2026-11-03) aarch64`, `throttled=0x0`, Active Cooler
+  spinning under load (~2500 RPM, peak `58.7 °C`), and both `mcp251xfd` channels (`can0` on `spi0.0`, `can1` on `spi1.0`)
+  probed cleanly with realtime SPI message pumps.
+- **CAN interface bench:** ran `can-bench` (`e6732961d1e328b9c61a652bc54e147ca1adb6d0`) on the Waveshare 2-CH CAN FD HAT
+  (`can0` ↔ `can1` loopback, 6 slots @ 250 Hz): 10-min quiet, 60 s bus-off short, 1-hour loaded soak, and 5-min loaded run
+  with `kworker/R-spi*-mcp251xfd_wq` promoted to `SCHED_FIFO 85`. Results in
+  [bench-results/can-interfaces/2026-12-10/README.md](bench-results/can-interfaces/2026-12-10/README.md); raw `ticks.csv`
+  kept under `/var/lib/robot/can-bench/2026-12-10/`.
+- **First release deployed:** installed CI's `pi-binaries` release `4c0eacbad41540724a08921377bd9737c10f585c` via
+  `deploy/deploy.sh` into `/opt/robot/releases/<rev>` with atomic `/opt/robot/current` symlink, `/etc/robot/skeleton.yaml`,
+  `systemd-networkd` `.link`/`.network` files (`can0` and `can1` `carrier configured`), `cpu-governor.service`,
+  `candump@can0.service`, `candump@can1.service`, and `runtime.service` (`SCHED_FIFO 80`/`79`, memory locked, watchdog `1s`,
+  nothing enabled).
+- **Still not done:** NVMe drive + separate `/var/lib/robot` partition, wired Ethernet, `tag:agent` tailnet ACLs.
+
 ## 2026-11-13: reflash for the new stack
 
 | | |
