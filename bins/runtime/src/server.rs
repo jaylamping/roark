@@ -22,7 +22,6 @@ use api::{
 };
 use can::{BusError, LimbState, Snapshot};
 use nix::sys::socket::{getsockopt, sockopt::PeerCredentials};
-use nix::time::{ClockId, clock_gettime};
 use robstride::{DeviceId, Mode, StatusFault, Uid};
 use skeleton::LimbName;
 
@@ -588,11 +587,7 @@ fn handle_identity(
 
 fn build_status(state: &ServerState) -> StatusSnapshot {
     let info = state.runtime.info();
-    let now_ns = clock_gettime(ClockId::CLOCK_MONOTONIC).ok().and_then(|ts| {
-        let secs = u64::try_from(ts.tv_sec()).ok()?;
-        let nanos = u64::try_from(ts.tv_nsec()).ok()?;
-        secs.checked_mul(1_000_000_000)?.checked_add(nanos)
-    });
+    let now_ns = info.epoch.ns(mono_now());
 
     let mut buses = Vec::with_capacity(info.plans.len());
     let mut limbs = Vec::new();
@@ -649,10 +644,7 @@ fn build_status(state: &ServerState) -> StatusSnapshot {
                 .ok()
                 .and_then(|t| o.status.feedback(t.drive().model()).ok())
         });
-        let reply_age_ms = match (now_ns, observed) {
-            (Some(now), Some(obs)) => Some(ns_to_ms(now.saturating_sub(obs.read_ns))),
-            _ => None,
-        };
+        let reply_age_ms = observed.map(|obs| ns_to_ms(now_ns.saturating_sub(obs.read_ns)));
         joints.push(JointStatus {
             joint: rj.name.as_str().to_owned(),
             limb: rj.limb.as_str().to_owned(),
