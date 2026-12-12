@@ -44,17 +44,17 @@ ROLL_REAR_Z = -25.96            # Roll RS03 rear face (-Z; axial length 56.60 mm
 DRUM_RI = 48.0                  # Clears Ø93.0 RS03 body (+1.5 mm radial)
 DRUM_RO = 57.0                  # Ø114.0 mm spherical outer crown (4.0 mm wall over Ø106 lugs)
 DRUM_Z0 = -28.5                 # Rear rim face (mates rear cap)
-DRUM_LIP_Z0 = 28.3              # Front stator mounting lip back face
-DRUM_LIP_Z1 = 36.2              # Front stator mounting lip front face (7.9 mm thick lip)
+DRUM_LIP_Z0 = 28.14             # Front stator mounting lip back face (exact ROLL_OUT_Z - 2.50 -> 0.00 mm yoke datum match!)
+DRUM_LIP_Z1 = 36.2              # Front stator mounting lip front face (8.06 mm thick lip)
 DRUM_LIP_RI = 43.0
 DRUM_LUG_ANGLES = [22.5 + 45.0 * k for k in range(8)]
-DRUM_SLOT_R = 53.8              # Clears Ø106.0 cast lugs (r = 53.0 + 0.8 mm radial) with >= 1.7 mm outer wall at Z=28.3!
+DRUM_SLOT_R = 53.8              # Clears Ø106.0 cast lugs (r = 53.0 + 0.8 mm radial) inside r=55.4..57.0 closed crown!
 DRUM_SLOT_HALF = 5.5            # 11.0 mm wide lug slot
-DRUM_LIP_PCD_R = 49.0           # 8x M4 on PCD 98.0 (ISO 7984 low-head M4 + Ø8 washer, 3.5 mm CB)
-DRUM_BEZEL_Z1 = 36.2            # Flat front drum lip (no projecting stationary bezel -> +1.5 mm axial clearance to rotating yoke!)
+DRUM_LIP_PCD_R = 49.0           # 8x M4 on PCD 98.0 (regular DIN 912 M4x10 no washer, Ø8.0 x 4.2 mm CB -> 0.2 mm recessed!)
+DRUM_BEZEL_Z1 = 36.2            # Flat front drum lip (+1.50 mm axial clearance to rotating yoke at Z=37.7!)
 DRUM_GROOVE_RI = 48.6
 
-# Rear cap & 6808-2RS roll bearing + hard stop (-11..+110 deg)
+# Rear cap & 6808-2RS roll bearing + hard stop (0..+155 deg)
 CAP_SCREW_ANGLES = [0.0, 125.0, 270.0]  # 100% solid drum wall (clear of pitch neck 180 deg & top connector bay 90 deg!)
 CAP_SCREW_R = 50.6
 CAP_Z0 = -38.0                  # Flat rear bulkhead face (Z = -28.5..-38.0 -> 9.5 mm thick, +1.5 mm clear of rear yoke!)

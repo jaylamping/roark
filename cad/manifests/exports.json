@@ -1447,18 +1447,18 @@
       "source": "shoulder/left/shoulder_roll_cap_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP203 (Stage 1 torso frame)",
-      "sourceSha256": "3f066f8210300272c3136b55953157bb08c7c9f85c9b3704b94e956eddfe743b",
-      "exportSha256": "642a8d231a0d0f83c8837475e5261e0dbdf69a300b268e0565c5e0cbb6b106eb",
-      "recorded": "2026-12-11T19:44:44Z"
+      "sourceSha256": "0505c557b36b30fc71132de82980fe56aaaf0e78e0610f90ac421ac89b86b7eb",
+      "exportSha256": "32639c100953f16e5e754d3dd9738c5ec1246e3b786f634c59851972631ebb33",
+      "recorded": "2026-12-12T00:51:29Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_cap_left.STL",
       "source": "shoulder/left/shoulder_roll_cap_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary mm custom 0.01 mm / 3 deg (Stage 1 torso frame)",
-      "sourceSha256": "3f066f8210300272c3136b55953157bb08c7c9f85c9b3704b94e956eddfe743b",
-      "exportSha256": "d47b2decf210f733564b1e11486e344b87b1d68c55ac95f5795d83db55ebef11",
-      "recorded": "2026-12-11T19:44:44Z"
+      "sourceSha256": "0505c557b36b30fc71132de82980fe56aaaf0e78e0610f90ac421ac89b86b7eb",
+      "exportSha256": "69792933a4361169568339b27b54c75eaad64aa1c1db2f6444cbb683475d9051",
+      "recorded": "2026-12-12T00:51:28Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_cover_ring_left.STEP",
@@ -1483,36 +1483,36 @@
       "source": "shoulder/left/shoulder_roll_drum_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP203 (Stage 1 torso frame)",
-      "sourceSha256": "7569516ef6c94a6e6b666fc047e0a700359adc2d657aa401159fe5c35403ca63",
-      "exportSha256": "5d459b8de069dbb0d5eb2433875478d8089013ea46e805aaeeb1471e2e2052c3",
-      "recorded": "2026-12-11T19:23:36Z"
+      "sourceSha256": "2503d1539bf5a9446a3c894d81f92480dc1551a9ae982db9453fa9c0070a519b",
+      "exportSha256": "b15ef0c399646c981214d90e0d327f71cc936e8e1d50fc8f9ea99204056e6c9e",
+      "recorded": "2026-12-12T00:51:26Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_drum_left.STL",
       "source": "shoulder/left/shoulder_roll_drum_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary mm custom 0.01 mm / 3 deg (Stage 1 torso frame)",
-      "sourceSha256": "7569516ef6c94a6e6b666fc047e0a700359adc2d657aa401159fe5c35403ca63",
-      "exportSha256": "0b196e31d51e38bbbdfba75a5f429d15c4eaec283cbb399360d427e9c05da1e8",
-      "recorded": "2026-12-11T19:23:35Z"
+      "sourceSha256": "2503d1539bf5a9446a3c894d81f92480dc1551a9ae982db9453fa9c0070a519b",
+      "exportSha256": "5b331a98afd3bc43de0dac03af26f913d70c342c75ceb95e567db21d6201f57f",
+      "recorded": "2026-12-12T00:51:26Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_drum_port_cap_left.STEP",
       "source": "shoulder/left/shoulder_roll_drum_port_cap_left.SLDPRT",
       "config": "Default",
       "settings": "STEP AP203 (Stage 1 torso frame)",
-      "sourceSha256": "deff61f04b63218e67524581657faa67e219ed6b8099ec57069b8f82513c7584",
-      "exportSha256": "2ae9e6301ad57e58a453d08e33bd23eb499aea49fd0c52cd55be9ea46aaa01f0",
-      "recorded": "2026-12-08T06:52:43Z"
+      "sourceSha256": "44768aac8f50652d935282121902e371c34f13847f45a80e9567a0dfab3afa51",
+      "exportSha256": "12c303d14e170357750dc5a8e3e1fc14d4fb26bc51dc8f5443c125caea37192b",
+      "recorded": "2026-12-12T00:51:27Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_drum_port_cap_left.STL",
       "source": "shoulder/left/shoulder_roll_drum_port_cap_left.SLDPRT",
       "config": "Default",
       "settings": "STL binary mm custom 0.01 mm / 3 deg (Stage 1 torso frame)",
-      "sourceSha256": "deff61f04b63218e67524581657faa67e219ed6b8099ec57069b8f82513c7584",
-      "exportSha256": "ba518308a7a75588d00aa983b7fee44abefa54883bda08124f7c40be57e72564",
-      "recorded": "2026-12-08T06:52:43Z"
+      "sourceSha256": "44768aac8f50652d935282121902e371c34f13847f45a80e9567a0dfab3afa51",
+      "exportSha256": "3a5a31ee6b6f7500460b8e868627ba59ac8c4cf1dd5f0c10b4d9a43cfa3d6d90",
+      "recorded": "2026-12-12T00:51:27Z"
     },
     {
       "export": "exports/shoulder/shoulder_roll_drum_top_port_cap_left.STEP",

@@ -40,26 +40,27 @@ def build_drum():
         (0.0, X_ROLL),
     ], cy=PITCH_Y, cz=PITCH_Z, radii=[0, 1.5, 4.0, 4.0, 3.0, 3.0, 0, 0])
 
-    # Trim any pitch neck rear protrusion behind Z = DRUM_Z0 (-28.5) for X >= 152.0 (100% clear of rear_cap!)
+    # Trim any pitch neck rear protrusion behind Z = DRUM_Z0 (-28.5) for X >= 150.0 (+0.6 mm clear of r=55.4 rear_cap at X=150.6!)
     extrude(d, zsk(d, DRUM_Z0, "TRIM_NECK_REAR",
-                   lambda s: s.poly([(152.5, 340.0, DRUM_Z0), (270.0, 340.0, DRUM_Z0), (270.0, 500.0, DRUM_Z0), (152.5, 500.0, DRUM_Z0)])),
+                   lambda s: s.poly([(150.0, 340.0, DRUM_Z0), (270.0, 340.0, DRUM_Z0), (270.0, 500.0, DRUM_Z0), (150.0, 500.0, DRUM_Z0)])),
             "TRIM_NECK_REAR", 40.0, NZ, cut=True)
 
-    # 2. True Spherical-Crowned Ø114.0 mm Roll Ball (locked v2.3: Z = -28.5 .. +36.2 mm)
-    # Front lip ends cleanly at DRUM_LIP_Z1 = 36.2 so 8x M4 lip bolts have full tool access before snapping on bezel_ring!
+    # 2. True Spherical-Crowned Ø114.0 mm Roll Ball (Z = -28.5 .. +36.2 mm):
+    #    Rear rim widened to r=55.4 (fully encloses all 8 LUG_SLOTS r=54.08 corners & CAP_COLLARS r=53.05, +3.4 mm clear of r=58.8 yoke!)
+    #    Front lip widened to r=54.2 (fully encloses all 8 Ø8.0 LIP_CB pockets r=53.0 with >=1.2 mm solid wall, +4.6 mm clear of yoke!)
     rev_z(d, "ROLL_SPHERE", [
         (0.0, DRUM_Z0),
-        (53.2, DRUM_Z0),
-        (55.7, -23.0),
+        (55.4, DRUM_Z0),
+        (56.2, -23.0),
         (56.8, -14.0),
         (57.0, -4.0),
         (57.0, 10.0),
         (56.5, 18.5),
         (55.8, 28.5),
-        (53.4, 33.8),
-        (51.6, DRUM_LIP_Z1),
+        (55.0, 33.8),
+        (54.2, DRUM_LIP_Z1),
         (0.0, DRUM_LIP_Z1),
-    ], radii=[0, 2.0, 6.0, 8.0, 8.0, 8.0, 6.0, 5.0, 3.0, 0.6, 0])
+    ], radii=[0, 1.0, 4.0, 8.0, 8.0, 8.0, 6.0, 5.0, 1.2, 0.5, 0])
 
     # 3. Central roll bore (Ø96.0 mm over RS03 body) + clean flat front lip bore (Ø86.0 mm, ends flush at Z=36.2!)
     rev_z(d, "ROLL_BORE", [
@@ -81,7 +82,7 @@ def build_drum():
                    lambda s: [s.circle(pt_z(DRUM_LIP_PCD_R, a, DRUM_LIP_Z0 - 0.5), 2.25) for a in DRUM_LUG_ANGLES]),
             "LIP_HOLES", 12.0, Z, cut=True)
     extrude(d, zsk(d, DRUM_LIP_Z1 - 4.2, "LIP_CB",
-                   lambda s: [s.circle(pt_z(DRUM_LIP_PCD_R, a, DRUM_LIP_Z1 - 4.2), 4.35) for a in DRUM_LUG_ANGLES]),
+                   lambda s: [s.circle(pt_z(DRUM_LIP_PCD_R, a, DRUM_LIP_Z1 - 4.2), 4.0) for a in DRUM_LUG_ANGLES]),
             "LIP_CB", 8.0, Z, cut=True)
 
     # 5. Pitch rotor mounting pattern at X = 132.5 mm (centered on PITCH_Y = 424.86!):
@@ -96,51 +97,47 @@ def build_drum():
             "PAD_HOLES", PAD_X1 - PAD_X0 + 2.0, X, cut=True)
     extrude(d, xsk(d, PAD_X0 - 0.5, "PAD_PINS",
                    lambda s: [s.circle(pt_x(PAD_PCD_R, a, PAD_X0 - 0.5), 2.01) for a in PAD_PINS]),
-            "PAD_PINS", 7.5, X, cut=True)
+            "PAD_PINS", 8.0, X, cut=True)
 
-    # Outboard hex-driver access port (Ø32 through + Ø36 x 2.4 flush step for port_cap)
+    # Outboard hex-driver access port (Ø36 through clears straight 3 mm hex key on PCD 30.36; Ø40 step at X=257.5 keeps >=1.8 mm cap flange!)
     rev_x(d, "DRIVER_PORT", [
-        (0.0, X_ROLL + DRUM_RI - 2.0), (16.0, X_ROLL + DRUM_RI - 2.0),
-        (16.0, X_ROLL + DRUM_RO - 2.5), (18.0, X_ROLL + DRUM_RO - 2.5),
-        (18.0, X_ROLL + DRUM_RO + 2.0), (0.0, X_ROLL + DRUM_RO + 2.0),
+        (0.0, X_ROLL + DRUM_RI - 2.0), (18.0, X_ROLL + DRUM_RI - 2.0),
+        (18.0, X_ROLL + DRUM_RO - 5.5), (20.0, X_ROLL + DRUM_RO - 5.5),
+        (20.0, X_ROLL + DRUM_RO + 2.0), (0.0, X_ROLL + DRUM_RO + 2.0),
     ], cy=PITCH_Y, cz=PITCH_Z, cut=True)
 
-    # 6. Internal smooth cable passage strictly INSIDE the r = 33.0 neck (r_max = 24.0 -> 9 mm outer wall preserved, zero stress riser!)
-    extrude(d, xsk(d, PAD_X1 - 0.5, "CABLE_TUNNEL_X",
-                   lambda s: s.rpoly(rect_pts((PAD_X1 - 0.5, PITCH_Y + 8.0, -14.0), Z, Y, 10.0, 12.0), [2.5] * 4)),
-            "CABLE_TUNNEL_X", X_ROLL - PAD_X1 + 2.0, X, cut=True)
-    # Torso-to-Drum braided trunk entry port at ~135 deg (top-inboard-rear, strictly clear of 125 deg cap screw & r=33 pitch neck!)
-    # Cuts cleanly from hollow Ø96 roll bay (r=43.8) out toward Stage 1 Torso rear wiring bay (10x14 mm rounded stadium)!
+    # 6. Torso-to-Drum braided trunk entry port at ~135 deg (top-inboard-rear, strictly clear of 125 deg cap screw & pitch flare!)
+    #    Extrudes 20.0 mm in -X (X=178->158) so it exits cleanly into open air without cutting the back of the flared pitch neck!
     extrude(d, xsk(d, X_ROLL - 28.0, "TORSO_CABLE_ENTRY",
                    lambda s: s.rpoly(rect_pts((X_ROLL - 28.0, Y_ROLL + 33.6, -19.5), Y, Z, 10.0, 14.0), [4.0] * 4)),
-            "TORSO_CABLE_ENTRY", 30.0, NX, cut=True)
+            "TORSO_CABLE_ENTRY", 20.0, NX, cut=True)
     # Rear top connector relief for roll RS03 XT30 + GH1.25 (Z = -28.5..-10.5, X = X_ROLL +- 12.5)
     extrude(d, zsk(d, DRUM_Z0 - 0.5, "TOP_CONN_BAY",
                    lambda s: s.rpoly(rect_pts((X_ROLL, Y_ROLL + 44.0, DRUM_Z0 - 0.5), X, Y, 25.0, 15.0), [3.0] * 4)),
             "TOP_CONN_BAY", 18.5, Z, cut=True)
 
-    # 7. Rear cap mounting: 3x Ø2.1 M2.5 pilots + locating shear collars on Z = -28.5 (r=2.45 -> strictly clear of r=48 bore!)
+    # 7. Rear cap mounting: 3x Ø2.1 M2.5 pilots (to Z=-20.5, clear of Ø36 DRIVER_PORT at Z=-18.0!) + locating shear collars on Z = -28.5
     extrude(d, zsk(d, DRUM_Z0, "CAP_COLLARS",
                    lambda s: [s.circle(pt_z(CAP_SCREW_R, a, DRUM_Z0), 2.45) for a in CAP_SCREW_ANGLES]),
             "CAP_COLLARS", 2.5, NZ)
     extrude(d, zsk(d, DRUM_Z0 - 3.0, "CAP_PILOTS",
                    lambda s: [s.circle(pt_z(CAP_SCREW_R, a, DRUM_Z0 - 3.0), 1.05) for a in CAP_SCREW_ANGLES]),
-            "CAP_PILOTS", 13.0, Z, cut=True)
+            "CAP_PILOTS", 11.0, Z, cut=True)
 
-    # 8. 4x Stadium Chimney-Convection Cooling Slots (90 deg top, 270 deg bottom, 45 deg upper-outboard, 315 deg lower-outboard)
+    # 8. 4x Stadium Chimney-Convection Cooling Slots (Z = -8.0..+13.0 -> 2.5 mm solid bridge behind TOP_CONN_BAY at Z=-10.5!)
     #    Strictly in low-stress bays between the 22.5+45k RS03 lug ribs (inboard load path 135..225 deg stays 100% solid!)
     extrude(d, ysk(d, Y_ROLL + 44.0, "VENT_TOP",
-                   lambda s: s.rpoly(rect_pts((X_ROLL, Y_ROLL + 44.0, 1.0), X, Z, 9.5, 22.0), [4.5] * 4)),
+                   lambda s: s.rpoly(rect_pts((X_ROLL, Y_ROLL + 44.0, 2.5), X, Z, 9.5, 21.0), [4.5] * 4)),
             "VENT_TOP", 18.0, Y, cut=True)
     extrude(d, ysk(d, Y_ROLL - 44.0, "VENT_BOT",
-                   lambda s: s.rpoly(rect_pts((X_ROLL, Y_ROLL - 44.0, 1.0), X, Z, 9.5, 22.0), [4.5] * 4)),
+                   lambda s: s.rpoly(rect_pts((X_ROLL, Y_ROLL - 44.0, 2.5), X, Z, 9.5, 21.0), [4.5] * 4)),
             "VENT_BOT", 18.0, NY, cut=True)
-    extrude(d, xsk(d, X_ROLL + 25.0, "VENT_OUT_UP",
-                   lambda s: s.rpoly(rect_pts((X_ROLL + 25.0, Y_ROLL + 37.5, 1.0), Y, Z, 6.8, 22.0), [3.2] * 4)),
-            "VENT_OUT_UP", 38.0, X, cut=True)
-    extrude(d, xsk(d, X_ROLL + 25.0, "VENT_OUT_DN",
-                   lambda s: s.rpoly(rect_pts((X_ROLL + 25.0, Y_ROLL - 37.5, 1.0), Y, Z, 6.8, 22.0), [3.2] * 4)),
-            "VENT_OUT_DN", 38.0, X, cut=True)
+    extrude(d, xsk(d, X_ROLL + 22.0, "VENT_OUT_UP",
+                   lambda s: s.rpoly(rect_pts((X_ROLL + 22.0, Y_ROLL + 37.5, 2.5), Y, Z, 6.8, 21.0), [3.2] * 4)),
+            "VENT_OUT_UP", 41.0, X, cut=True)
+    extrude(d, xsk(d, X_ROLL + 22.0, "VENT_OUT_DN",
+                   lambda s: s.rpoly(rect_pts((X_ROLL + 22.0, Y_ROLL - 37.5, 2.5), Y, Z, 6.8, 21.0), [3.2] * 4)),
+            "VENT_OUT_DN", 41.0, X, cut=True)
 
     return finish_part(d, name, "North Star R01-D v2.3 vented spherical Ø114 shoulder drum & convex pitch bridge")
 
@@ -148,19 +145,28 @@ def build_drum():
 def build_port_cap():
     name = "arm_v2_shoulder_drum_port_cap_left"
     d = new_part(PARTS_DIR / f"{name}.SLDPRT")
+    # Matches Ø36 through-port / Ø40 x X=257.5 step (minimum >=1.8 mm solid flange at r=20 edges!)
     rev_x(d, "PLUG", [
-        (0.0, X_ROLL + DRUM_RO - 5.0), (15.85, X_ROLL + DRUM_RO - 5.0),
-        (15.85, X_ROLL + DRUM_RO - 2.4), (17.90, X_ROLL + DRUM_RO - 2.4),
-        (17.90, X_ROLL + DRUM_RO + 2.0), (0.0, X_ROLL + DRUM_RO + 2.0),
+        (0.0, X_ROLL + DRUM_RI + 0.3), (17.85, X_ROLL + DRUM_RI + 0.3),
+        (17.85, X_ROLL + DRUM_RO - 5.4), (19.85, X_ROLL + DRUM_RO - 5.4),
+        (19.85, X_ROLL + DRUM_RO + 2.0), (0.0, X_ROLL + DRUM_RO + 2.0),
     ], cy=PITCH_Y, cz=PITCH_Z)
-    # Trim outboard face flush with Ø114.0 mm roll sphere
+    # Trim outboard face flush with exact ROLL_SPHERE crown profile (never proud away from Z=0!)
     rev_z(d, "TRIM_SPHERE", [
-        (DRUM_RO, -30.0), (DRUM_RO + 10.0, -30.0), (DRUM_RO + 10.0, 30.0), (DRUM_RO, 30.0),
+        (55.4, DRUM_Z0 - 2.0),
+        (56.2, -23.0),
+        (56.8, -14.0),
+        (57.0, -4.0),
+        (57.0, 10.0),
+        (56.5, 18.5),
+        (55.8, 28.5),
+        (68.0, 28.5),
+        (68.0, DRUM_Z0 - 2.0),
     ], cut=True)
-    # 5th matching stadium cooling vent dead-center outboard (0 deg) while keeping full Ø32 removable pitch-bolt access!
-    extrude(d, xsk(d, X_ROLL + DRUM_RO - 6.0, "VENT_OUT_MID",
-                   lambda s: s.rpoly(rect_pts((X_ROLL + DRUM_RO - 6.0, Y_ROLL, 1.0), Y, Z, 9.5, 22.0), [4.5] * 4)),
-            "VENT_OUT_MID", 10.0, X, cut=True)
+    # 5th matching stadium cooling vent dead-center outboard (0 deg) while keeping full Ø36 removable pitch-bolt access!
+    extrude(d, xsk(d, X_ROLL + DRUM_RI - 1.0, "VENT_OUT_MID",
+                   lambda s: s.rpoly(rect_pts((X_ROLL + DRUM_RI - 1.0, Y_ROLL, 2.5), Y, Z, 9.5, 21.0), [4.5] * 4)),
+            "VENT_OUT_MID", 14.0, X, cut=True)
     return finish_part(d, name, "Vented flush outboard driver port cap for spherical Ø114 drum (5th stadium slot)")
 
 
@@ -192,8 +198,8 @@ def build_rear_cap():
         (ROLL_STUB_RI, ROLL_BRG_Z0),
         (ROLL_STUB_RO, ROLL_BRG_Z0),
         (ROLL_STUB_RO, CAP_Z0),
-        (51.6, CAP_Z0),
-        (53.2, DRUM_Z0),
+        (54.0, CAP_Z0),
+        (55.4, DRUM_Z0),
         (ROLL_STUB_RI, DRUM_Z0),
     ], radii=[0.4, 0.6, 0.3, 0.8, 1.0, 0])
 
@@ -202,9 +208,9 @@ def build_rear_cap():
         (0.0, DRUM_Z0 + 0.5), (44.0, DRUM_Z0 + 0.5), (44.0, DRUM_Z0 - 3.5), (0.0, DRUM_Z0 - 3.5),
     ], cut=True)
 
-    # 3x M2.5 mounting holes + shear collar pockets + countersunk head pockets on -Z
+    # 3x M2.5 mounting holes + tight locating shear collar sockets (Ø5.30 over Ø4.90 collars -> +0.20 mm radial slip fit!)
     extrude(d, zsk(d, DRUM_Z0 + 0.5, "COLLAR_SOCKETS",
-                   lambda s: [s.circle(pt_z(CAP_SCREW_R, a, DRUM_Z0 + 0.5), 3.55) for a in CAP_SCREW_ANGLES]),
+                   lambda s: [s.circle(pt_z(CAP_SCREW_R, a, DRUM_Z0 + 0.5), 2.65) for a in CAP_SCREW_ANGLES]),
             "COLLAR_SOCKETS", 3.2, NZ, cut=True)
     extrude(d, zsk(d, DRUM_Z0 + 0.5, "CAP_HOLES",
                    lambda s: [s.circle(pt_z(CAP_SCREW_R, a, DRUM_Z0 + 0.5), 1.45) for a in CAP_SCREW_ANGLES]),
